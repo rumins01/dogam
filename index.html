@@ -5003,17 +5003,182 @@ function applyRoute(){
       if(el && d.value>0){ el.textContent='오늘 '+Number(d.value).toLocaleString('ko-KR')+'명'; el.hidden=false; } })
     .catch(()=>{});
 
-  /* Mixpanel — 아래 토큰을 채우면 켜진다 (비우면 아무것도 로드 안 함) */
-  const MX_TOKEN='';
-  if(!MX_TOKEN) return;
-  const s=document.createElement('script');
-  s.src='https://cdn.mxpnl.com/libs/mixpanel-2-latest.min.js';
-  s.onload=function(){
-    mixpanel.init(MX_TOKEN,{autocapture:true,track_pageview:true,persistence:'localStorage'});
-    mixpanel.track('페이지 열림');
-    addEventListener('hashchange',function(){ mixpanel.track('화면 이동',{hash:location.hash}); });
+  /* Mixpanel — 공식 로더 스니펫(mixpanel-js, Apache-2.0) + snake_case 수동 이벤트, 전부 익명 */
+  var MIXPANEL_LIB_URL='https://cdn.mxpnl.com/libs/mixpanel-2-latest.min.js';
+(function(document, mixpanel) {
+    // Only stub out if this is the first time running the snippet.
+    if (!mixpanel['__SV']) {
+        var script, first_script, gen_fn, functions, i, lib_name = "mixpanel";
+        window[lib_name] = mixpanel;
+
+        mixpanel['_i'] = [];
+
+        mixpanel['init'] = function (token, config, name) {
+            // support multiple mixpanel instances
+            var target = mixpanel;
+            if (typeof(name) !== 'undefined') {
+                target = mixpanel[name] = [];
+            } else {
+                name = lib_name;
+            }
+
+            // Pass in current people object if it exists
+            target['people'] = target['people'] || [];
+            target['toString'] = function(no_stub) {
+                var str = lib_name;
+                if (name !== lib_name) {
+                    str += "." + name;
+                }
+                if (!no_stub) {
+                    str += " (stub)";
+                }
+                return str;
+            };
+            target['people']['toString'] = function() {
+                // 1 instead of true for minifying
+                return target.toString(1) + ".people (stub)";
+            };
+
+            function _set_and_defer(target, fn) {
+                var split = fn.split(".");
+                if (split.length == 2) {
+                    target = target[split[0]];
+                    fn = split[1];
+                }
+                target[fn] = function() {
+                    target.push([fn].concat(Array.prototype.slice.call(arguments, 0)));
+                };
+            }
+
+            // create shallow clone of the public mixpanel interface
+            // Note: only supports 1 additional level atm, e.g. mixpanel.people.set, not mixpanel.people.set.do_something_else.
+            functions = "disable time_event track track_pageview track_links track_forms track_with_groups add_group set_group remove_group register register_once alias unregister identify name_tag set_config reset opt_in_tracking opt_out_tracking has_opted_in_tracking has_opted_out_tracking clear_opt_in_out_tracking start_batch_senders start_session_recording stop_session_recording people.set people.set_once people.unset people.increment people.append people.union people.track_charge people.clear_charges people.delete_user people.remove".split(' ');
+            for (i = 0; i < functions.length; i++) {
+                _set_and_defer(target, functions[i]);
+            }
+
+            // special case for get_group(): chain method calls like mixpanel.get_group('foo', 'bar').unset('baz')
+            var group_functions = "set set_once union unset remove delete".split(' ');
+            target['get_group'] = function() {
+                var mock_group = {};
+
+                var call1_args = arguments;
+                var call1 = ['get_group'].concat(Array.prototype.slice.call(call1_args, 0));
+
+                function _set_and_defer_chained(fn_name) {
+                    mock_group[fn_name] = function() {
+                        var call2_args = arguments;
+                        var call2 = [fn_name].concat(Array.prototype.slice.call(call2_args, 0));
+                        target.push([call1, call2]);
+                    };
+                }
+                for (var i = 0; i < group_functions.length; i++) {
+                    _set_and_defer_chained(group_functions[i]);
+                }
+                return mock_group;
+            };
+
+            // register mixpanel instance
+            mixpanel['_i'].push([token, config, name]);
+        };
+
+        // Snippet version, used to fail on new features w/ old snippet
+        mixpanel['__SV'] = 1.2;
+
+        script = document.createElement("script");
+        script.type = "text/javascript";
+        script.async = true;
+
+        if (typeof MIXPANEL_CUSTOM_LIB_URL !== 'undefined') {
+            script.src = MIXPANEL_CUSTOM_LIB_URL;
+        } else if (document.location.protocol === 'file:' && MIXPANEL_LIB_URL.match(/^\/\//)) {
+            script.src = 'https:' + MIXPANEL_LIB_URL;
+        } else {
+            script.src = MIXPANEL_LIB_URL;
+        }
+
+        first_script = document.getElementsByTagName("script")[0];
+        first_script.parentNode.insertBefore(script, first_script);
+    }
+// Pass in current Mixpanel object if it exists (for ppl like Optimizely)
+})(document, window['mixpanel'] || []);
+
+  mixpanel.init('0ae4a4cf9b65206d1af1d563565c66f6',{persistence:'localStorage'});
+  var track=function(n,p){ try{ mixpanel.track(n,p); }catch(e){} };
+  var curScreen=function(){ return (typeof viewMode!=='undefined')?viewMode:''; };
+
+  track('page_viewed',{referrer:document.referrer||'direct'});
+
+  /* 모든 클릭 — 버튼·링크뿐 아니라 카드(div)·지도 지역구(svg path)·칩까지 위임으로 전수 */
+  document.addEventListener('click',function(e){
+    var t=e.target.closest('button,a,select,summary,[role=button],[data-c],[data-cd],.card,.chip,.lg,.tab');
+    if(!t) return;
+    var label=(t.dataset&&(t.dataset.n||t.dataset.p))||t.getAttribute('aria-label')||t.title
+      ||(t.textContent||'').replace(/\s+/g,' ').trim().slice(0,60)||t.id||t.tagName;
+    var cls=(t.className&&t.className.baseVal!==undefined?t.className.baseVal:String(t.className||'')).slice(0,80);
+    track('ui_clicked',{label:label, tag:t.tagName.toLowerCase(),
+      id:t.id||undefined, cls:cls||undefined, screen:curScreen(), path:location.hash});
+  },{capture:true,passive:true});
+
+  /* 스크롤 깊이 — 화면(라우트)마다 25/50/75/100% 최초 도달 시 1회 */
+  var sdSeen={};
+  var sdCheck=function(){
+    var max=document.documentElement.scrollHeight-innerHeight;
+    if(max<200) return;
+    var pct=Math.round(scrollY/max*100);
+    [25,50,75,100].forEach(function(m){
+      if(pct>=m && !sdSeen[m]){ sdSeen[m]=1;
+        track('scroll_depth_reached',{depth_pct:m, screen:curScreen(), path:location.hash}); }
+    });
   };
-  document.head.appendChild(s);
+  var sdT=null;
+  addEventListener('scroll',function(){ if(sdT) return;
+    sdT=setTimeout(function(){ sdT=null; sdCheck(); },400); },{passive:true});
+
+  /* 화면 이동 — pushState 라우팅이라 hashchange만으론 못 잡아 pushRoute를 감싼다 */
+  var lastH='';
+  var emitRoute=function(){
+    var h=location.hash||'#/의원';
+    if(h===lastH) return; lastH=h;
+    sdSeen={};
+    var p=[]; try{ p=decodeURIComponent(h.replace(/^#\/?/,'')).split('/').filter(Boolean); }catch(e){}
+    var mi=p.indexOf('의원');
+    var nm=(mi>=0 && p[mi+1] && !SLUG_VIEW[p[mi+1]]) ? p[mi+1] : null;
+    var props={screen:p[0]||'의원', path:h};
+    if(nm) props.member_name=nm;
+    track('screen_viewed', props);
+    if(nm){
+      var m=(typeof CURM!=='undefined'&&CURM&&CURM.name===nm)?CURM:null;
+      track('member_opened',{member_name:nm, party:m?m.party:undefined, dist:m?(m.dist||'비례'):undefined});
+    }
+  };
+  if(typeof pushRoute==='function'){
+    var _pr=pushRoute;
+    pushRoute=function(r){ _pr(r); emitRoute(); };
+  }
+  addEventListener('hashchange', emitRoute);
+  addEventListener('popstate', emitRoute);
+  emitRoute();
+
+  /* 검색 — 입력 멈추고 1초 뒤 1회 */
+  var q=document.getElementById('q'); var qTimer=null;
+  if(q) q.addEventListener('input',function(){
+    clearTimeout(qTimer);
+    qTimer=setTimeout(function(){
+      var v=q.value.trim();
+      if(v.length>=2) track('search_performed',{query:v, screen:curScreen()});
+    },1000);
+  });
+
+  /* 매칭 결과 도달 = value moment (3문항 이상 답하면 결과가 뜬다) */
+  if(typeof quizScore==='function'){
+    var _qs=quizScore; var matched=false;
+    quizScore=function(){ _qs();
+      try{ var n=Object.keys(ANS||{}).length;
+        if(!matched && n>=3){ matched=true; track('match_completed',{answers:n}); }
+      }catch(e){}
+    };
+  }
 })();
 </script>
 </body>
