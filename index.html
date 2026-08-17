@@ -2869,6 +2869,7 @@ function quizScore(){
 const byCode = {}; D.members.forEach(x=>{ if(x.sgg) byCode[x.sgg]=x; });
 const MID = Math.cos(35.9*Math.PI/180);
 let mapBuilt=false, mapVB=null, curVB=null, selCode=null, setVB=()=>{};
+let mapNavKey='', mapNavIdx=0, mapZoomToCode=()=>{}, mapZoomReset=()=>{};
 
 function proj(c){ return [c[0]*MID, -c[1]]; }
 function pathOf(geom){
@@ -2994,6 +2995,13 @@ function buildMap(){
     if(nw>mapVB[2]*1.6 || nw<mapVB[2]*0.02) return;
     glideVB([cx-(cx-x)*k, cy-(cy-y)*k, nw, nh], 200);
   };
+  // 검색 → 지역구 확대 (render의 지도 분기에서 호출)
+  mapZoomToCode=code=>{
+    const p=svg.querySelector('#mFill path[data-c="'+code+'"]'); if(!p) return;
+    const bb=p.getBBox(), pad=Math.max(bb.width,bb.height)*0.9;
+    glideVB([bb.x-pad, bb.y-pad, bb.width+pad*2, bb.height+pad*2], 380);
+  };
+  mapZoomReset=()=>glideVB([...mapVB], 380);
   // 광역시 바로 확대 — 조밀한 도시 지역구를 누르기 쉽게
   const JUMP=['서울','경기','인천','부산','대구','광주','대전','울산'];
   document.getElementById('mapjump').innerHTML =
@@ -3238,8 +3246,28 @@ function render(){
     buildMap(); paintMap(list); fitMap();
     if(!selCode) document.getElementById('mapinfo').innerHTML =
       '<div class="ph0"><b>지역구를 누르면</b><br>여기에 그 지역 의원이 나와요</div>';
-    document.getElementById('idx').innerHTML =
-      `<span class="lbl">지역구를 눌러 보세요</span>`;
+    // 검색이 지역구에 걸리면 지도를 그 지역으로 확대, 여러 곳이면 ‹ ›로 순환
+    const distName={}; list.forEach(x=>{ if(x.sgg && !(x.sgg in distName)) distName[x.sgg]=x.dist||x.name; });
+    const codes=Object.keys(distName).sort((a,b)=>distName[a].localeCompare(distName[b],'ko'));
+    const idxEl=document.getElementById('idx');
+    if(kw && codes.length){
+      const key2=kw+'|'+codes.join(',');
+      if(key2!==mapNavKey){ mapNavKey=key2; mapNavIdx=0; }
+      if(mapNavIdx>=codes.length) mapNavIdx=0;
+      mapZoomToCode(codes[mapNavIdx]);
+      idxEl.innerHTML = codes.length>1
+        ? `<button data-mn="-1" aria-label="이전 지역구" style="width:auto;padding:0 12px">‹</button>
+           <span class="lbl">${esc(distName[codes[mapNavIdx]])} · ${mapNavIdx+1}/${codes.length}곳</span>
+           <button data-mn="1" aria-label="다음 지역구" style="width:auto;padding:0 12px">›</button>`
+        : `<span class="lbl">${esc(distName[codes[0]])}(으)로 확대했어요</span>`;
+      idxEl.querySelectorAll('button[data-mn]').forEach(b=>b.onclick=()=>{
+        mapNavIdx=(mapNavIdx + +b.dataset.mn + codes.length)%codes.length;
+        render();
+      });
+    } else {
+      if(mapNavKey){ mapNavKey=''; mapNavIdx=0; mapZoomReset(); }
+      idxEl.innerHTML=`<span class="lbl">지역구를 눌러 보세요</span>`;
+    }
     return;
   }
   grid.className = 'grid' + (viewMode==='compact' ? ' compact' : '');
