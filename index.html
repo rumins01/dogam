@@ -2201,7 +2201,7 @@ function profileCharts(x){
     <div class="chart">
       <h5>발의 법안 소관 위원회</h5>
       <div class="cs">상위 7개. 소속 위원회와 얼마나 겹치는지 보세요.</div>
-      ${cmtItems.length? hbar(cmtItems, pc(x.party)) : '<div class="empty">자료 없음</div>'}
+      ${cmtItems.length? hbar(cmtItems, pc(x.party), 'cf') : '<div class="empty">자료 없음</div>'}
     </div>
 
     <div class="chart wide">
@@ -3819,8 +3819,8 @@ function billCharts(x){
   const cmtItems=Object.entries(PD.cmt).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v])=>({k:k.replace('위원회',''),v}));
   if(!resItems.length) return '';
   return `<div class="chartgrid" style="margin-bottom:12px">
-    <div class="chart"><h5><svg class="ic" aria-hidden="true"><use href="#i-scale"/></svg>처리 결과</h5>${donut(resItems,52)}</div>
-    <div class="chart"><h5><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>어느 위원회 법안일까</h5>${hbar(cmtItems, pc(x.party))}</div>
+    <div class="chart"><h5><svg class="ic" aria-hidden="true"><use href="#i-scale"/></svg>처리 결과</h5><div class="cs">눌러서 그 법안들만 봐요</div>${donut(resItems,52,'bf')}</div>
+    <div class="chart"><h5><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>어느 위원회 법안일까</h5><div class="cs">눌러서 그 위원회 법안만 봐요</div>${hbar(cmtItems, pc(x.party))}</div>
   </div>`;
 }
 function voteCharts(x){
@@ -4891,7 +4891,25 @@ function renderActs(x){
   box.querySelectorAll('.t[data-x]').forEach(t=>t.onclick=()=>{
     const e=document.getElementById(t.dataset.x); if(e) e.classList.toggle('on'); });
   const f=document.getElementById('actf');
-  if(f) [...f.querySelectorAll('button')].forEach(b=>b.setAttribute('aria-pressed', String((b.dataset.f||'')===(ACT_F||''))));
+  if(f){
+    [...f.querySelectorAll('button')].forEach(b=>b.setAttribute('aria-pressed', String((b.dataset.f||'')===(ACT_F||''))));
+    const old=f.querySelector('#actfTag'); if(old) old.remove();
+    if(ACT_F && /^[BC]:/.test(ACT_F)){
+      const tag=document.createElement('button');
+      tag.id='actfTag'; tag.dataset.f=ACT_F; tag.setAttribute('aria-pressed','true');
+      tag.innerHTML='#'+esc(ACT_F.slice(2))+' <span style="opacity:.75;margin-left:2px">×</span>';
+      f.appendChild(tag);
+    }
+  }
+}
+/* 의정활동 목록을 시트 고정 헤더 바로 아래로 스크롤 */
+function showActs(){
+  const sh2=document.getElementById('sheet'), af2=document.getElementById('actf');
+  if(!sh2||!af2) return;
+  const hd=sh2.querySelector('.sh-hd'), tb=sh2.querySelector('.tabs');
+  const eff = innerWidth<=640 ? (tb?tb.getBoundingClientRect().height:0)
+                              : (hd?hd.getBoundingClientRect().height:0);
+  sh2.scrollTop += af2.getBoundingClientRect().top - sh2.getBoundingClientRect().top - eff - 8;
 }
 document.addEventListener('click',e=>{
   const qc=e.target.closest('.qclick');
@@ -4938,8 +4956,16 @@ document.addEventListener('click',e=>{
       document.getElementById('alist').scrollIntoView({behavior:'smooth', block:'center'}); }
     return; }
   const fb=e.target.closest('#actf button');
-  if(fb && CURM){ ACT_F=fb.dataset.f||null; renderActs(CURM); return; }
+  if(fb && CURM){ const v=fb.dataset.f||null; ACT_F=(v===ACT_F)?null:v; renderActs(CURM); return; }
   /* 그래프 클릭으로 필터·정렬을 바꾸는 동작은 제거했다(사용자 요청). 그래프는 표시 전용. */
+  /* 예외(사용자 요청): 의정활동의 [처리 결과]·[어느 위원회 법안일까] 차트는
+     클릭 시 하단 목록의 필터 태그가 연동되고 그 목록으로 스크롤한다. */
+  const bf=e.target.closest('[data-bf]');
+  if(bf && CURM){ ACT_F='B:'+bf.dataset.bf;
+    renderActs(CURM); setTimeout(showActs,60); return; }
+  const cf=e.target.closest('[data-cf]');
+  if(cf && CURM){ ACT_F='C:'+cf.dataset.cf;
+    renderActs(CURM); setTimeout(showActs,60); return; }
   /* 예외(사용자 요청): '의견이 갈린 법안에서는' 도넛만 클릭 시 바로 아래에
      그 의원의 찬성/반대/기권/불참 법안을 펼쳐 보여준다. */
   const seg=e.target.closest('[data-vf]');
