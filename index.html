@@ -761,6 +761,8 @@ a.calev .go2{margin-left:auto;color:var(--ink3);font-size:11px}
 
 .acard{margin-top:9px;padding-top:9px;border-top:1px solid var(--line)}
 .acard.none{opacity:.45;display:flex;justify-content:space-between;align-items:center;font-size:11px}
+.acard.none:has(.nvnote){opacity:.85}
+.acard .nvnote{font-size:11.5px;font-weight:600;color:var(--ink2);letter-spacing:-.01em;text-align:right}
 .acard .ah{display:flex;align-items:baseline;gap:6px}
 .acard .al{font-size:11px;color:var(--ink3);font-weight:600}
 .acard .ah b{font-family:var(--mono);font-size:14px;font-weight:700;margin-left:auto}
@@ -924,6 +926,7 @@ a.calev .go2{margin-left:auto;color:var(--ink3);font-size:11px}
   border-radius:12px;padding:13px 15px;box-shadow:var(--sh);margin-bottom:12px}
 /* 의원 뷰 필터(#fRow) — 정당·지역을 한 줄 가로 배치, 칩은 줄바꿈 */
 .ctrl.frow{display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-start;gap:10px 26px}
+.ctrl.frow[hidden]{display:none}
 .ctrl.frow .fgrp.wide{flex:1 1 420px;min-width:0}
 @media(max-width:640px){
   .ctrl.frow{flex-direction:column;align-items:stretch;gap:10px}
@@ -3319,7 +3322,8 @@ function voteCard(x){
   const rk=(()=>{ const R=rankOf('part', x.party); return (R&&R.pos)? R.pos[x.cd] : null; })();
   const seg=(val,cls,nm)=> val>0 ? `<i class="vx-${cls}" style="width:${(val/sum*100).toFixed(1)}%"
       data-tip="${nm} ${nf(val)}건 · 던진 표의 ${Math.round(val/sum*100)}%"></i>` : '';
-  if(!tot) return `<div class="acard vcard none"><span class="al">표결</span><b>–</b></div>`;
+  if(!tot) return `<div class="acard vcard none" data-tip="재보궐·승계로 새로 합류한 의원이에요. 아직 참여한 기명표결이 없어서 기록이 비어 있어요. 첫 표결부터 자동으로 쌓여요.">
+      <span class="al">표결</span><b class="nvnote">이제 막 등원했어요 · 집계 전</b></div>`;
   return `<div class="acard vcard" data-msort="part"
       data-tip="표결 참여율 ${v.part??0}% · 전체 ${nf(tot)}건 중 ${nf(cast)}건 참여 · 찬성 ${nf(y)} 반대 ${nf(nn)} 기권 ${nf(a2)} · 눌러서 참여율순 정렬">
     <div class="arow1">
@@ -3339,8 +3343,12 @@ function voteCard(x){
 /* 카드용 재산 요약 — 총액 · 순위 · 구성 비율 막대 */
 function assetCard(x){
   const a=(D.assets||{})[x.cd];
-  if(!a) return `<div class="acard none" data-tip="재산 신고 자료가 없어요 (장관 겸직 등은 정부공직자윤리위원회 공개)">
+  if(!a){
+    if(!(x.vote&&x.vote.tot)) return `<div class="acard none" data-tip="재산 공개는 1년에 한 번, 3월에 이뤄져요. 새로 합류한 의원은 다음 공개 때 실려요.">
+      <span class="al">재산</span><b class="nvnote">다음 공개 때 실려요</b></div>`;
+    return `<div class="acard none" data-tip="재산 신고 자료가 없어요 (장관 겸직 등은 정부공직자윤리위원회 공개)">
     <span class="al">재산</span><b>–</b></div>`;
+  }
   const n=Object.keys(D.assets||{}).length;
   const pctTop=Math.max(1,Math.round(a.rk/n*100));
   const diff=a.t-a.p;
