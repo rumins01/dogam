@@ -62,6 +62,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* ---------- controls ---------- */
 .ctrl{background:var(--bg);border-bottom:0;
+  max-width:1440px;margin-left:auto;margin-right:auto;
   padding:0 24px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .ctrl input[type=search],.ctrl select{background:var(--panel);border:0;box-shadow:var(--sh);
   border-radius:var(--r3);padding:11px 14px;color:var(--ink);font-size:14px;outline:none;font-weight:500}
@@ -547,7 +548,8 @@ footer b{color:var(--ink2);font-weight:600}
   .kpis{grid-template-columns:repeat(2,1fr)}
   .kpi:nth-child(2){border-right:0}
   .sh-hd,.sh-bd{padding-left:18px;padding-right:18px}
-  .mast-in,.ctrl,.wrap{padding-left:16px;padding-right:16px}
+  .mast-in,.ctrl,.wrap,.navbar,#insBox{padding-left:16px;padding-right:16px}
+  .heroq{margin-left:16px;margin-right:16px;max-width:none}
 }
 
 /* ===== V2: 바텀시트·전환 애니메이션 ===== */
@@ -643,7 +645,7 @@ u.p{background:var(--accent)} u.c{background:var(--pos)}
 .fold summary::after{content:"▾";float:right;color:var(--ink3);transition:transform .2s}
 .fold[open] summary::after{transform:rotate(180deg)}
 .heroq{display:flex;align-items:center;gap:12px;border:0;border-radius:var(--r);
-  padding:13px 18px;margin:0 24px 12px;color:#fff;cursor:pointer;position:relative;overflow:hidden;
+  padding:13px 18px;max-width:calc(1440px - 48px);margin:0 auto 12px;color:#fff;cursor:pointer;position:relative;overflow:hidden;
   background:linear-gradient(103deg,#2E6BD0 0%,#1F4B99 46%,#6B3FA0 100%);
   transition:transform .18s cubic-bezier(.2,0,0,1),filter .18s}
 .heroq::after{content:"";position:absolute;inset:0;pointer-events:none;
@@ -915,8 +917,10 @@ a.calev .go2{margin-left:auto;color:var(--ink3);font-size:11px}
   .toolbar .sortwrap select{max-width:130px}
 }
 /* ── 컨트롤 계층 정리 ── */
-.navbar{position:sticky;top:0;z-index:60;background:var(--bg);padding:10px 24px 8px;
-  border-bottom:1px solid var(--line);margin-bottom:12px}
+/* 내비 — 본문(.wrap·.mast-in)과 같은 폭·같은 좌우 여백으로 맞춘다 */
+.navbar{position:sticky;top:0;z-index:60;background:var(--bg);
+  max-width:1440px;margin:0 auto 12px;padding:10px 24px 8px;
+  border-bottom:1px solid var(--line)}
 .navbar .seg{display:inline-flex}
 .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:9px}
 .toolbar #q{flex:1;min-width:0}
@@ -937,7 +941,7 @@ a.calev .go2{margin-left:auto;color:var(--ink3);font-size:11px}
 .fgrp.wide{align-items:flex-start}
 .fgrp .fl{font-size:11.5px;color:var(--ink3);font-weight:700;white-space:nowrap;min-width:46px}
 @media(max-width:560px){
-  .navbar{padding:8px 0 6px}
+  .navbar{padding:8px 16px 6px}
   .toolbar2 #dens{margin-left:0}
   .fgrp .fl{min-width:auto}
 }
@@ -1125,7 +1129,7 @@ h3 .ic,h5 .ic{margin-right:7px;color:var(--ink3);vertical-align:-3px}
 @media(max-width:560px){ .grid{gap:0} }
 
 /* 인사이트 1행 — 검색창 위, 절반 폭 압축 */
-#insBox{padding:0 24px}
+#insBox{max-width:1440px;margin:0 auto;padding:0 24px}
 .insight{margin:2px 0 12px}
 .insight .ih{display:flex;align-items:center;gap:7px;font-size:12.5px;margin-bottom:7px}
 .insight .ih .ic{width:14px;height:14px}
@@ -1393,6 +1397,10 @@ footer{background:transparent!important;padding:0!important;margin:28px auto 0!i
   .visbadge{ position:fixed; right:16px; top:14px; margin-left:0; font-size:11px; z-index:70;
     background:var(--bg); padding:2px 0 }
   .visbadge~.themebtn{ margin-left:auto }
+  /* 더블탭 확대만 막고 스크롤·관성은 그대로 둔다 */
+  body{ touch-action:manipulation }
+  /* 시트 관성 스크롤 */
+  #sheet{ -webkit-overflow-scrolling:touch }
   /* 지도 — touch-action:none이 세로 스와이프를 삼켜 페이지가 안 내려갔다.
      한 손가락 세로 스와이프는 페이지 스크롤로 넘기고,
      두 손가락 핀치 확대·패닝은 지도가 직접 처리한다(touchstart/move 핸들러). */
@@ -1405,20 +1413,16 @@ footer{background:transparent!important;padding:0!important;margin:28px auto 0!i
   #sheet .tabs{ background:var(--bg); box-shadow:0 1px 0 var(--line);
     margin-left:-16px; margin-right:-16px; padding:6px 16px }
 
-  /* ── 검색·컨트롤 ── */
-  .ctrl.toolbar{ flex-wrap:wrap; gap:8px }
-  .ctrl.toolbar #q{ flex:1 1 100%!important; width:100%!important; max-width:none!important;
-    height:44px; font-size:15px; box-sizing:border-box }
-  /* 정렬·정당·보기방식은 2행에 균등 배치 */
-  .ctrl.toolbar .sortwrap{ flex:1 1 46%!important }
-  .ctrl.toolbar #fBtn{ flex:1 1 46%!important; justify-content:center }
-  .ctrl.toolbar #dens{ flex:0 0 auto!important }
-  .ctrl.toolbar .count{ flex:1 1 100%!important; margin-left:0!important; text-align:right }
-  .ctrl.toolbar .sortwrap,.ctrl.toolbar #fBtn{ flex:1 1 auto; min-width:0 }
-  .ctrl.toolbar #fBtn{ height:40px; font-size:13px }
-  .ctrl.toolbar select,.ctrl.toolbar .sortbtn{ width:100%; height:40px; font-size:13px }
-  .ctrl.toolbar #dens{ flex:0 0 auto }
-  .ctrl.toolbar .count{ flex:0 0 auto; margin-left:auto; font-size:12px }
+  /* ── 검색·컨트롤 — 전부 한 행, 넘치면 가로 스크롤 ── */
+  .ctrl.toolbar{ flex-wrap:nowrap; gap:8px; overflow-x:auto;
+    scrollbar-width:none; -webkit-overflow-scrolling:touch; padding-bottom:4px }
+  .ctrl.toolbar::-webkit-scrollbar{ display:none }
+  .ctrl.toolbar #q{ flex:1 1 150px!important; min-width:150px!important; max-width:none!important;
+    height:40px; font-size:14px; box-sizing:border-box }
+  .ctrl.toolbar .sortwrap,.ctrl.toolbar #fBtn,.ctrl.toolbar #dens{ flex:0 0 auto!important }
+  .ctrl.toolbar #fBtn{ height:40px; font-size:13px; justify-content:center; white-space:nowrap }
+  .ctrl.toolbar select,.ctrl.toolbar .sortbtn{ height:40px; font-size:13px; white-space:nowrap }
+  .ctrl.toolbar .count{ flex:0 0 auto; margin-left:2px; font-size:12px; white-space:nowrap }
 
   /* ── 인사이트: 2열 + 카드 높이 1/2 (라벨·값 한 줄 배치) ── */
   .insight{ padding:11px 14px 9px; margin-bottom:10px }
@@ -3491,6 +3495,12 @@ scrim.addEventListener('click', close);
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') close(); });
 function close(){ sheet.classList.remove('on'); scrim.classList.remove('on'); document.body.style.overflow='';
   CURM=null; pushRoute(); }
+/* 시트가 닫히는 프레임에는 scrollTo가 무효가 되는 브라우저가 있다 → 몇 번 재시도 */
+function topAfterSheet(){
+  window.scrollTo({top:0});
+  requestAnimationFrame(()=>window.scrollTo({top:0}));
+  setTimeout(()=>window.scrollTo({top:0}), 140);
+}
 
 const VT = {'찬성':'y','반대':'n','기권':'a','불참':'x'};
 function sessOfDate(d){ const s=(D.sessions||[]).find(x=>d>=x.bg && d<=x.ed); return s? s.sess+(s.type==='정기회'?'(정기)':'') : ''; }
@@ -3782,7 +3792,18 @@ render=function(){
       ib2.parentNode.insertBefore(hero, ib2.nextSibling);
     }
   }
+  // 모바일은 화면이 좁아 요약 카드가 본 내용을 밀어낸다 → 의원 탭에서만 보여준다.
+  // (isMember 블록 밖이어야 다른 탭에서도 실행된다)
+  insVis();
 };
+function insVis(){
+  const ib=document.getElementById('insBox');
+  const hero=window.__heroEl||document.getElementById('heroq');
+  const hide = innerWidth<=640 && viewMode!=='card';
+  if(ib) ib.hidden=hide;
+  if(hero) hero.hidden=hide;
+}
+addEventListener('resize', insVis);
 // 발의 관련 차트 → 법안 탭 / 표결 차트 → 표결 탭
 function billCharts(x){
   const PD=x.propD||{res:{},cmt:{},yr:{}};
@@ -4865,23 +4886,26 @@ document.addEventListener('click',e=>{
   const fb=e.target.closest('#actf button');
   if(fb && CURM){ ACT_F=fb.dataset.f||null; renderActs(CURM); return; }
   const ms=e.target.closest('[data-msort]');
+  /* topAfterSheet: 시트 닫기(body overflow 해제) 도중의 scrollTo는 무효 → 풀린 뒤 재시도 */
   if(ms){ try{ close(); }catch(_){}
     const sel=document.getElementById('sort'); if(sel) sel.value=ms.dataset.msort;
     viewMode='card';
     [...document.querySelectorAll('#view button')].forEach(z=>z.setAttribute('aria-pressed', z.dataset.v==='card'));
-    render(); window.scrollTo({top:0}); return; }
+    render();
+    // 시트가 닫히며 body 스크롤 잠금이 풀리는 사이에 scrollTo가 무효화된다 → 풀린 뒤 다시
+    topAfterSheet(); return; }
   const gp=e.target.closest('[data-gparty]');
   if(gp){ try{ close(); }catch(_){}
     activeParty=gp.dataset.gparty;
     [...document.querySelectorAll('#parties .chip')].forEach(c=>c.setAttribute('aria-pressed', c.dataset.p===activeParty));
     viewMode='card';
     [...document.querySelectorAll('#view button')].forEach(z=>z.setAttribute('aria-pressed', z.dataset.v==='card'));
-    render(); window.scrollTo({top:0}); return; }
+    render(); topAfterSheet(); return; }
   const gs=e.target.closest('[data-gsess]');
   if(gs){ try{ close(); }catch(_){}
     curSess=gs.dataset.gsess; sesFilter='all'; viewMode='sess';
     [...document.querySelectorAll('#view button')].forEach(z=>z.setAttribute('aria-pressed', z.dataset.v==='sess'));
-    render(); window.scrollTo({top:0}); return; }
+    render(); topAfterSheet(); return; }
   const bf=e.target.closest('[data-bf]');
   if(bf && CURM){ ACT_F='B:'+bf.dataset.bf;
     document.querySelector('.tab[data-t=b]')?.click(); renderActs(CURM);
@@ -5018,14 +5042,8 @@ function applyRoute(){
 document.addEventListener('touchmove', e=>{
   if(e.touches.length>1 && !e.target.closest('#map')) e.preventDefault();
 }, {passive:false});
-/* 더블탭 확대 차단 */
-(function(){ let last=0;
-  document.addEventListener('touchend', e=>{
-    const now=Date.now();
-    if(now-last<=300 && !e.target.closest('#map')) e.preventDefault();
-    last=now;
-  }, {passive:false});
-})();
+/* 더블탭 확대 차단은 touch-action:manipulation(아래 CSS)이 맡는다.
+   touchend를 preventDefault로 막으면 관성 스크롤까지 죽어 시트가 뚝뚝 끊긴다. */
 
 /* 모바일 의원 상세 — 아래로 끌어내려 닫기.
    시트가 맨 위에 있을 때만 시작한다(내용 스크롤과 충돌 방지). */
