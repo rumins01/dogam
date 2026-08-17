@@ -5000,7 +5000,7 @@ function applyRoute(){
   fetch('https://abacus.jasoncameron.dev/'+(seen?'get':'hit')+'/dogam-rumins01/d'+kst)
     .then(r=>r.json())
     .then(d=>{ sessionStorage.setItem('vis-'+kst,'1');
-      if(el && d.value>0){ el.textContent='오늘 '+Number(d.value).toLocaleString('ko-KR')+'명'; el.hidden=false; } })
+      if(el && d.value>0){ el.textContent='오늘 방문자 '+Number(d.value).toLocaleString('ko-KR')+'명'; el.hidden=false; } })
     .catch(()=>{});
 
   /* Mixpanel — 공식 로더 스니펫(mixpanel-js, Apache-2.0) + snake_case 수동 이벤트, 전부 익명 */
