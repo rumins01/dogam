@@ -1406,9 +1406,9 @@ footer{background:transparent!important;padding:0!important;margin:28px auto 0!i
   body{ touch-action:manipulation }
   /* 시트 관성 스크롤 */
   #sheet{ -webkit-overflow-scrolling:touch }
-  /* 지도 — 브라우저 제스처를 전부 끊는다(touch-action:none).
-     한 손가락 세로 스와이프는 JS가 페이지 스크롤로 직접 전달하고(관성 포함),
-     두 손가락 핀치는 지도 확대·패닝. 핀치 중 페이지가 따라 움직이는 문제의 근본 차단. */
+  /* 지도 — 브라우저 제스처 차단(touch-action:none).
+     한 손가락 드래그 = 지도 이동, 두 손가락 핀치 = 확대·축소.
+     지도 안 제스처는 페이지 스크롤로 새지 않는다. 페이지는 지도 밖에서 스크롤. */
   #map{ touch-action:none }
   .mapbox{ height:min(58vh,460px)!important; min-height:300px }
   /* 의원 상세 — 프로필·지표는 함께 위로 밀려 올라가고, 탭 줄만 상단에 고정.
@@ -3126,13 +3126,10 @@ function buildMap(){
   // 클릭과 드래그를 이동 임계값으로 분리한다.
   /* 모바일 — 두 손가락 핀치로 확대·축소, 두 손가락 이동으로 패닝.
      한 손가락 세로 스와이프는 touch-action:pan-y가 페이지 스크롤로 넘긴다. */
-  let pinch=null, swy=null, swv=0, swT=0, swRaf=null;
+  let pinch=null;
   const dist2=t=>Math.hypot(t[0].clientX-t[1].clientX, t[0].clientY-t[1].clientY);
   const mid2=t=>({x:(t[0].clientX+t[1].clientX)/2, y:(t[0].clientY+t[1].clientY)/2});
   svg.addEventListener('touchstart',e=>{
-    if(swRaf){ cancelAnimationFrame(swRaf); swRaf=null; }
-    if(e.touches.length===1){ swy=e.touches[0].clientY; swv=0; swT=performance.now(); return; }
-    swy=null;
     if(e.touches.length!==2) return;
     e.preventDefault();
     if(followId){ cancelAnimationFrame(followId); followId=null; } tgtVB=null;
@@ -3140,17 +3137,7 @@ function buildMap(){
     pinch={ d:dist2(t), m:mid2(t), vb:[...curVB] };
   },{passive:false});
   svg.addEventListener('touchmove',e=>{
-    // 한 손가락 세로 — 페이지 스크롤을 JS가 대신한다
-    if(e.touches.length===1 && swy!=null && !pinch){
-      e.preventDefault();
-      const y=e.touches[0].clientY, now=performance.now();
-      const dy=swy-y;
-      window.scrollBy(0, dy);
-      const dt=Math.max(1, now-swT);
-      swv=swv*0.35 + (dy/dt)*0.65;             // px/ms 지수평활
-      swy=y; swT=now;
-      return;
-    }
+    if(e.touches.length===1 && !pinch){ e.preventDefault(); return; }  // 한 손가락은 pointermove가 지도를 팬다
     if(!pinch || e.touches.length!==2) return;
     e.preventDefault();
     const t=[e.touches[0],e.touches[1]];
@@ -3167,20 +3154,7 @@ function buildMap(){
     curVB=[nx, ny, nw, pinch.vb[3]*s];
     setVB();
   },{passive:false});
-  const endPinch=e=>{
-    if(pinch && (!e.touches || e.touches.length<2)) pinch=null;
-    // 한 손가락 스와이프 종료 → 관성 스크롤
-    if(swy!=null && (!e.touches || e.touches.length===0)){
-      swy=null;
-      let v=swv*16;                            // px/frame
-      if(Math.abs(v)>1.5){
-        const glide=()=>{ window.scrollBy(0,v); v*=0.94;
-          if(Math.abs(v)>0.5) swRaf=requestAnimationFrame(glide); else swRaf=null; };
-        swRaf=requestAnimationFrame(glide);
-      }
-      swv=0;
-    }
-  };
+  const endPinch=e=>{ if(pinch && (!e.touches || e.touches.length<2)) pinch=null; };
   svg.addEventListener('touchend',endPinch,{passive:true});
   svg.addEventListener('touchcancel',endPinch,{passive:true});
 
@@ -3189,7 +3163,6 @@ function buildMap(){
   let drag=null;
   const MOVE_TH = 4;
   svg.addEventListener('pointerdown',e=>{
-    if(e.pointerType==='touch' && innerWidth<=640) return;   // 모바일: 한 손가락=페이지 스크롤, 두 손가락=핀치
     drag={ x:e.clientX, y:e.clientY, vb:[...curVB],
            target:e.target.closest('path'), moved:false, id:e.pointerId };
   });
@@ -3876,9 +3849,9 @@ profileCharts=function(x){
   const totC=C.y+C.n+C.a+C.x;
   return `<div class="chartgrid">
     <div class="chart"><h5><svg class="ic" aria-hidden="true"><use href="#i-scale"/></svg>의견이 갈린 법안에서는</h5>
-      <div class="cs">쟁점 ${nf(totC)}건에서의 선택이에요</div>
+      <div class="cs">쟁점 ${nf(totC)}건에서의 선택 · <b>찬성·반대·기권을 누르면</b> 그 표결만 아래에 모아 봐요</div>
       ${totC? donut([{k:'찬성',v:C.y,c:'var(--pos)'},{k:'반대',v:C.n,c:'var(--neg)'},
-               {k:'기권',v:C.a,c:'var(--neu)'},{k:'불참',v:C.x,c:'var(--absent)'}],52)
+               {k:'기권',v:C.a,c:'var(--neu)'},{k:'불참',v:C.x,c:'var(--absent)'}],52,'vf')
             : '<div class="empty">쟁점 표결 기록이 없어요</div>'}
       <div class="vfsum" id="vfSum" hidden></div></div>
     <div class="chart"><h5><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>299명 중 어디쯤일까</h5>
@@ -4327,6 +4300,53 @@ function metaBullets(meta){
    + '<p class="ezfoot">* 국회가 이 안건의 제안이유를 등록하지 않아, 의안 종류·소관 위원회·표결 결과로 정리했어요.</p>';
 }
 
+/* 정밀 라운드 문항 설명 — 제안이유 요약을 첫 5문항과 같은 가벼운 해요체 2~3줄로.
+   법률 문어체 어미를 구어체로 바꾸고, 숫자·기한은 굵게 강조한다. */
+function easyize(sum, meta){
+  if(!sum) return bulletize(sum, meta);
+  let t=String(sum).replace(/^대안의\s*제안이유\s*(및\s*주요내용)?/,'')
+    .replace(/^제안이유\s*(및\s*주요내용)?/,'')
+    .replace(/참고사항[\s\S]*$/,'').replace(/주요내용/g,' ')
+    .replace(/\(안\s*제[^)]*\)/g,'').replace(/\(제\d+조[^)]*\)/g,'')
+    .replace(/["“”]/g,'').replace(/\s+/g,' ').trim();
+  let parts=t.split(/(?<=[임함음됨다])\.\s*/).map(x=>x.trim().replace(/\.$/,''))
+    .filter(x=>x.length>=12).slice(0,3);
+  if(!parts.length) return bulletize(sum, meta);
+  const soft=s=>{
+    let x=s
+      .replace(/하고자 하는 것임$|하려는 것임$|하고자 함$/,'하려는 법이에요')
+      .replace(/마련하려는 것$|하려는 것$/,'하려는 거예요')
+      .replace(/려는 것임$/,'려는 법이에요')
+      .replace(/필요가 있음$|필요함$/,'필요하다는 거예요')
+      .replace(/제기되고 있음$/,'제기돼요').replace(/지적이 있음$/,'지적이 있어요')
+      .replace(/제기됨$/,'제기돼요')
+      .replace(/실정임$/,'실정이에요').replace(/상황임$/,'상황이에요')
+      .replace(/하였음$/,'했어요').replace(/되었음$/,'됐어요')
+      .replace(/있음$/,'있어요').replace(/없음$/,'없어요')
+      .replace(/있다$/,'있어요').replace(/없다$/,'없어요')
+      .replace(/한다$/,'해요').replace(/된다$/,'돼요').replace(/이다$/,'이에요')
+      .replace(/였음$/,'였어요').replace(/발생함$/,'생겼어요').replace(/발생하였음$/,'생겼어요')
+      .replace(/규정하고 있음$/,'정하고 있어요').replace(/규정함$/,'정했어요')
+      .replace(/않음$/,'않아요').replace(/많음$/,'많아요').replace(/같음$/,'같아요')
+      .replace(/받음$/,'받아요').replace(/았음$/,'았어요')
+      .replace(/함$/,'해요').replace(/됨$/,'돼요').replace(/음$/,'어요').replace(/임$/,'이에요');
+    return x;
+  };
+  // 너무 긴 문장은 앞쪽 절만 남긴다 (5문항 수준의 호흡)
+  const trim1=s=>{
+    if(s.length<=120) return s;
+    const cut=s.slice(0,120);
+    const i=Math.max(cut.lastIndexOf('며 '),cut.lastIndexOf('고 '),cut.lastIndexOf(', '));
+    return (i>40? s.slice(0,i+1) : cut).trim().replace(/[,며고]$/,'')+'…';
+  };
+  const bold=s=>{
+    let n=0;
+    return s.replace(/(\d[\d,.]*\s?(?:년|개월|월|일|%|억\s?원|만\s?원|천\s?원|원|명|건|배|회|시간|세)(?:까지|부터|간|씩)?)/g,
+      m=>(++n<=2? '<b>'+m+'</b>' : m));
+  };
+  const out=parts.map(p=>bold(esc(trim1(soft(p)))));
+  return '<ul class="ezb">'+out.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+}
 function bulletize(sum, meta){
   if(!sum) return metaBullets(meta);
   let t=String(sum).replace(/^대안의\s*제안이유\s*(및\s*주요내용)?/,'').replace(/^제안이유\s*(및\s*주요내용)?/,'')
@@ -4506,7 +4526,7 @@ quizRender=function(){
       <h3 class="q2t">${esc(q.name)}</h3>
       <div class="q2m">${esc(q.dt)} 본회의 · 찬성 ${nf(q.yes)} · 반대 ${nf(q.nay)}${q.blank?` · 기권 ${nf(q.blank)}`:''}</div>
       ${q.easy? `<ul class="q2s">${q.easy.map(b=>`<li>${esc(b).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}</li>`).join('')}</ul>`
-        : `<div class="q2s" style="list-style:none">${bulletize((D.vsums||{})[q.id]||D.sums[q.billNo], q)}</div>`}
+        : `<div class="q2s" style="list-style:none">${easyize((D.vsums||{})[q.id]||D.sums[q.billNo], q)}</div>`}
       <div class="q2a">
         <button data-a="y" class="${ANS[q.id]==='y'?'on y':''}"><i></i>찬성</button>
         <button data-a="n" class="${ANS[q.id]==='n'?'on n':''}"><i></i>반대</button>
@@ -4920,6 +4940,37 @@ document.addEventListener('click',e=>{
   const fb=e.target.closest('#actf button');
   if(fb && CURM){ ACT_F=fb.dataset.f||null; renderActs(CURM); return; }
   /* 그래프 클릭으로 필터·정렬을 바꾸는 동작은 제거했다(사용자 요청). 그래프는 표시 전용. */
+  /* 예외(사용자 요청): '의견이 갈린 법안에서는' 도넛만 클릭 시 바로 아래에
+     그 의원의 찬성/반대/기권/불참 법안을 펼쳐 보여준다. */
+  const seg=e.target.closest('[data-vf]');
+  if(seg && CURM){
+    const vf=seg.dataset.vf;
+    const box=document.getElementById('vfSum');
+    if(!box) return;
+    if(vf==='불참'){
+      box.hidden=false;
+      box.innerHTML='<div class="vfh">불참 <b>'+nf((CURM.cvote||{}).x||0)+'건</b></div>'
+        +'<p class="vfp">표결에 참여하지 않은 건이라 개별 안건 기록이 없어요.</p>';
+      return;
+    }
+    const NM={'찬성':'1','반대':'2','기권':'3'};
+    const pos=(D.midx||[]).indexOf(CURM.cd);
+    const hits=[];
+    (D.bills||[]).forEach(b=>{ if(!b.c) return;
+      const v=((D.vfull||{})[b.id]||'')[pos];
+      if(v===NM[vf]) hits.push(b); });
+    hits.sort((a,b)=>(b.dt||'').localeCompare(a.dt||''));
+    box.hidden=false;
+    box.innerHTML =
+      '<div class="vfh"><span class="vfd vf-'+NM[vf]+'"></span>'+esc(vf)+' <b>'+nf(hits.length)+'건</b>'
+      + '<button class="vfx2" id="vfClose" aria-label="닫기"><svg class="ic-sm" aria-hidden="true"><use href="#i-x"/></svg></button></div>'
+      + (hits.length? '<ul class="vfl">'+hits.slice(0,3).map(b=>
+          '<li>'+esc(b.name.replace(/\(.*$/,'').slice(0,34))+'<em>'+esc(b.dt||'')+'</em></li>').join('')+'</ul>'
+          + (hits.length>3? '<div class="vfmore">외 '+nf(hits.length-3)+'건</div>':'')
+        : '<p class="vfp">해당하는 쟁점 표결이 없어요.</p>');
+    return;
+  }
+  if(e.target.closest('#vfClose')){ const b2=document.getElementById('vfSum'); if(b2){ b2.hidden=true; b2.innerHTML=''; } }
 });
 const _open0=open;
 open=function(m){ CURM=m; ACT_F=null; _open0(m); renderCal(m); renderActs(m); };
