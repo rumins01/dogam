@@ -684,6 +684,8 @@ u.p{background:var(--accent)} u.c{background:var(--pos)}
   display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;
   transition:border-color .16s,color .16s}
 .themebtn:hover{border-color:var(--ink3);color:var(--ink)}
+.visbadge{margin-left:auto;font-size:12px;color:var(--ink3);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.visbadge~.themebtn{margin-left:0}
 .navbar{display:flex;align-items:center;gap:12px}
 
 button{transition:transform .1s ease}
@@ -1762,6 +1764,7 @@ footer{background:transparent!important;padding:0!important;margin:28px auto 0!i
     <button data-v="quiz" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg><span>매칭</span></button>
     <button data-v="my" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg><span>내 의원</span></button>
   </div>
+  <span class="visbadge" id="visToday" hidden title="오늘 이 페이지를 연 사람 수"></span>
   <button class="themebtn" id="themeBtn" aria-label="어두운 화면으로" title="화면 밝기 전환"></button>
 </nav>
 <!-- 2단: 찾기·다듬기 (한 줄, 높이 40px로 통일) -->
@@ -4985,5 +4988,33 @@ function applyRoute(){
   </div>
   <div class="msdim" id="mSheetDim"></div>
 </div>
+<script>
+/* ── 방문 집계 · 분석 — 웹 배포에서만 동작, file:// 열람은 침묵 ── */
+(function(){
+  if(!/^https?:$/.test(location.protocol)) return;
+
+  /* 오늘 방문자 배지 — Abacus 무료 카운터(키=KST 날짜라 자정에 자동 리셋) */
+  const kst=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+  const el=document.getElementById('visToday');
+  const seen=sessionStorage.getItem('vis-'+kst);
+  fetch('https://abacus.jasoncameron.dev/'+(seen?'get':'hit')+'/dogam-rumins01/d'+kst)
+    .then(r=>r.json())
+    .then(d=>{ sessionStorage.setItem('vis-'+kst,'1');
+      if(el && d.value>0){ el.textContent='오늘 '+Number(d.value).toLocaleString('ko-KR')+'명'; el.hidden=false; } })
+    .catch(()=>{});
+
+  /* Mixpanel — 아래 토큰을 채우면 켜진다 (비우면 아무것도 로드 안 함) */
+  const MX_TOKEN='';
+  if(!MX_TOKEN) return;
+  const s=document.createElement('script');
+  s.src='https://cdn.mxpnl.com/libs/mixpanel-2-latest.min.js';
+  s.onload=function(){
+    mixpanel.init(MX_TOKEN,{autocapture:true,track_pageview:true,persistence:'localStorage'});
+    mixpanel.track('페이지 열림');
+    addEventListener('hashchange',function(){ mixpanel.track('화면 이동',{hash:location.hash}); });
+  };
+  document.head.appendChild(s);
+})();
+</script>
 </body>
 </html>
