@@ -5163,14 +5163,20 @@ addEventListener('resize', shOffset);
 (function(){
   if(!/^https?:$/.test(location.protocol)) return;
 
-  /* 오늘 방문자 배지 — Abacus 무료 카운터(키=KST 날짜라 자정에 자동 리셋) */
+  /* 오늘 방문자 배지 — Abacus 무료 카운터(키=KST 날짜라 자정에 자동 리셋).
+     집계는 모든 방문자에게 하되, 표시는 주인 브라우저에서만:
+     ?owner=1 로 한 번 접속하면 이 브라우저에 플래그가 남아 계속 보인다. ?owner=0 은 해제. */
+  const qsOwner=new URLSearchParams(location.search).get('owner');
+  if(qsOwner==='1') localStorage.setItem('dogamOwner','1');
+  if(qsOwner==='0') localStorage.removeItem('dogamOwner');
+  const isOwner=localStorage.getItem('dogamOwner')==='1';
   const kst=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
   const el=document.getElementById('visToday');
   const seen=sessionStorage.getItem('vis-'+kst);
   fetch('https://abacus.jasoncameron.dev/'+(seen?'get':'hit')+'/dogam-rumins01/d'+kst)
     .then(r=>r.json())
     .then(d=>{ sessionStorage.setItem('vis-'+kst,'1');
-      if(el && d.value>0){ el.textContent='오늘 방문자 '+Number(d.value).toLocaleString('ko-KR')+'명'; el.hidden=false; } })
+      if(el && isOwner && d.value>0){ el.textContent='오늘 방문자 '+Number(d.value).toLocaleString('ko-KR')+'명'; el.hidden=false; } })
     .catch(()=>{});
 
   /* Mixpanel — 공식 로더 스니펫(mixpanel-js, Apache-2.0) + snake_case 수동 이벤트, 전부 익명 */
