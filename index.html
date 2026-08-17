@@ -1249,10 +1249,15 @@ h3 .ic,h5 .ic{margin-right:7px;color:var(--ink3);vertical-align:-3px}
 .vfx2{margin-left:auto;background:none;border:0;color:var(--ink3);cursor:pointer;padding:2px}
 .vfx2:hover{color:var(--ink)}
 .vfl{list-style:none;margin:8px 0 0;padding:0}
-.vfl li{font-size:12px;color:var(--ink2);padding:4px 0;border-bottom:1px solid var(--line2);
-  display:flex;gap:8px;align-items:baseline;line-height:1.5}
-.vfl li em{margin-left:auto;font-style:normal;font-size:10.5px;color:var(--ink3);
+.vfl li{font-size:12px;color:var(--ink2);padding:5px 0;border-bottom:1px solid var(--line2);line-height:1.55}
+.vfl li .vfr{display:flex;gap:8px;align-items:baseline}
+.vfl li .vfn{min-width:0;overflow-wrap:anywhere;word-break:keep-all}
+.vfl li em{margin-left:auto;flex:none;font-style:normal;font-size:10.5px;color:var(--ink3);
   white-space:nowrap;font-variant-numeric:tabular-nums}
+.vfxp{margin:2px 0 4px;font-size:12px;color:var(--ink2)}
+.vfxp .ezb{margin:0;padding-left:0}
+.vfxp .ezb li{display:block;border-bottom:0;padding:2px 0 2px 11px;position:relative;font-size:12px}
+.vfxp .ezb li::before{content:"";position:absolute;left:0;top:11px;width:5px;height:1.5px;background:var(--ink3)}
 .vfmore{font-size:11px;color:var(--ink3);margin-top:5px}
 .vfp{margin:7px 0 0;font-size:12px;color:var(--ink3);line-height:1.6}
 .vfgo{margin-top:10px;width:100%;padding:9px;border:1px solid var(--accent);border-radius:var(--r3);
@@ -4995,7 +5000,8 @@ document.addEventListener('click',e=>{
       + '<button class="vfx2" id="vfClose" aria-label="닫기"><svg class="ic-sm" aria-hidden="true"><use href="#i-x"/></svg></button></div>'
       + (hits.length? '<ul class="vfl">'+hits.slice(0,5).map(b=>
           '<li data-vfb="'+esc(b.id)+'" data-vfno="'+esc(String(b.no||''))+'" style="cursor:pointer">'
-          + esc(b.name.replace(/\(.*$/,'').slice(0,34))+'<em>'+esc(b.dt||'')+'</em>'
+          + '<div class="vfr"><span class="vfn">'+esc(b.name.replace(/\(.*$/,'').slice(0,40))+'</span>'
+          + '<em>'+esc(b.dt||'')+'</em></div>'
           + '<div class="vfxp" hidden></div></li>').join('')+'</ul>'
           + (hits.length>5? '<div class="vfmore">외 '+nf(hits.length-5)+'건 · 의정활동 탭에서 전부 볼 수 있어요</div>':'')
         : '<p class="vfp">해당하는 쟁점 표결이 없어요.</p>');
