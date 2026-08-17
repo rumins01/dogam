@@ -2276,7 +2276,7 @@ function pctBar(label, val, unit, pAll, pParty, party, key){
   const fmt  = v => (v==null?'–': (Math.round(v*10)/10)+(unit||''));
   const better = (avg!=null && METRIC_VAL[key] && CURM) ? (METRIC_VAL[key](CURM) >= avg) : null;
   return `<div class="pctrow2" style="--pc3:${pc(party)}"
-    data-tip="${esc(label)} ${val}${unit||''} · ${noRank?'순위 없음(기록 미보유)':nf(nAll)+'명 중 '+rk+'위'}${avg!=null?' · 전체 평균 '+fmt(avg):''}${key?' · 눌러서 이 기준으로 정렬':''}">
+    data-tip="${esc(label)} ${val}${unit||''} · ${noRank?'순위 없음(기록 미보유)':nf(nAll)+'명 중 '+rk+'위'}${avg!=null?' · 전체 평균 '+fmt(avg):''}">
     <div class="ph2">
       <span class="pl3">${esc(label)}</span>
       <b class="pv2">${val}${unit||''}</b>
