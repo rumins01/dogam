@@ -3677,7 +3677,8 @@ function open(x){
   sheet.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
     sheet.querySelectorAll('.tab').forEach(z=>z.setAttribute('aria-selected', z===t));
     sheet.querySelectorAll('.sec').forEach(s=>s.hidden = s.dataset.p!==t.dataset.t);
-    sheet.scrollTop = sheet.querySelector('.sh-hd').offsetHeight;
+    // 모바일은 보던 위치 유지(강제 상단 이동 금지). 데스크톱만 헤더 아래로 정렬.
+    if(innerWidth>640) sheet.scrollTop = sheet.querySelector('.sh-hd').offsetHeight;
     pushRoute(true);
   });
   sheet.querySelectorAll('.t[data-x]').forEach(t=>t.onclick=()=>{
@@ -4304,8 +4305,10 @@ function metaBullets(meta){
    법률 문어체 어미를 구어체로 바꾸고, 숫자·기한은 굵게 강조한다. */
 function easyize(sum, meta){
   if(!sum) return bulletize(sum, meta);
-  let t=String(sum).replace(/^대안의\s*제안이유\s*(및\s*주요내용)?/,'')
+  let t=String(sum).replace(/^\s*\d+\.\s*/,'')
+    .replace(/^대안의\s*제안이유\s*(및\s*주요내용)?/,'')
     .replace(/^제안이유\s*(및\s*주요내용)?/,'')
+    .replace(/\d+\.\s*주요내용/g,' ')
     .replace(/참고사항[\s\S]*$/,'').replace(/주요내용/g,' ')
     .replace(/\(안\s*제[^)]*\)/g,'').replace(/\(제\d+조[^)]*\)/g,'')
     .replace(/["“”]/g,'').replace(/\s+/g,' ').trim();
@@ -4990,10 +4993,33 @@ document.addEventListener('click',e=>{
     box.innerHTML =
       '<div class="vfh"><span class="vfd vf-'+NM[vf]+'"></span>'+esc(vf)+' <b>'+nf(hits.length)+'건</b>'
       + '<button class="vfx2" id="vfClose" aria-label="닫기"><svg class="ic-sm" aria-hidden="true"><use href="#i-x"/></svg></button></div>'
-      + (hits.length? '<ul class="vfl">'+hits.slice(0,3).map(b=>
-          '<li>'+esc(b.name.replace(/\(.*$/,'').slice(0,34))+'<em>'+esc(b.dt||'')+'</em></li>').join('')+'</ul>'
-          + (hits.length>3? '<div class="vfmore">외 '+nf(hits.length-3)+'건</div>':'')
+      + (hits.length? '<ul class="vfl">'+hits.slice(0,5).map(b=>
+          '<li data-vfb="'+esc(b.id)+'" data-vfno="'+esc(String(b.no||''))+'" style="cursor:pointer">'
+          + esc(b.name.replace(/\(.*$/,'').slice(0,34))+'<em>'+esc(b.dt||'')+'</em>'
+          + '<div class="vfxp" hidden></div></li>').join('')+'</ul>'
+          + (hits.length>5? '<div class="vfmore">외 '+nf(hits.length-5)+'건 · 의정활동 탭에서 전부 볼 수 있어요</div>':'')
         : '<p class="vfp">해당하는 쟁점 표결이 없어요.</p>');
+    return;
+  }
+  /* vfSum 목록의 법안 클릭 → 그 의원의 표결 + 핵심 3줄 요약 펼침 */
+  const vb=e.target.closest('[data-vfb]');
+  if(vb && CURM){
+    const d2=vb.querySelector('.vfxp');
+    if(d2){
+      if(!d2.dataset.done){
+        const bid=vb.dataset.vfb;
+        const pos=(D.midx||[]).indexOf(CURM.cd);
+        const NM2={'1':'찬성','2':'반대','3':'기권','0':'불참'};
+        const v=((D.vfull||{})[bid]||'')[pos];
+        const verdict=NM2[v]||'기록 없음';
+        const col=v==='1'?'var(--pos)':v==='2'?'var(--neg)':'var(--neu)';
+        const sum=(D.vsums||{})[bid]||(D.sums||{})[vb.dataset.vfno];
+        d2.innerHTML='<div style="margin:8px 0 6px;font-weight:700">'+esc(CURM.name)+' 의원은 <b style="color:'+col+'">'+esc(verdict)+'</b>했어요</div>'
+          + (sum? easyize(sum,{}) : '<p class="vfp">등록된 요약이 없어요.</p>');
+        d2.dataset.done='1';
+      }
+      d2.hidden=!d2.hidden;
+    }
     return;
   }
   if(e.target.closest('#vfClose')){ const b2=document.getElementById('vfSum'); if(b2){ b2.hidden=true; b2.innerHTML=''; } }
