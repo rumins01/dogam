@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>정치인 도감 · 제22대 국회</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%23C8342C'/%3E%3Cpath d='M0 30h30l8-8h26v6H40.5l-8 8H0z' fill='%23A3271F'/%3E%3Ccircle cx='20' cy='19' r='11.5' fill='%23fff'/%3E%3Ccircle cx='20' cy='19' r='8.4' fill='%231F4B99'/%3E%3Ccircle cx='16.8' cy='15.8' r='2.6' fill='%23fff' opacity='.85'/%3E%3Ccircle cx='41' cy='12' r='3.1' fill='%23F2C14E'/%3E%3Ccircle cx='50.5' cy='12' r='3.1' fill='%235CA96B'/%3E%3Crect x='12' y='41' width='40' height='12' rx='3' fill='%23fff' opacity='.92'/%3E%3Crect x='16' y='45' width='22' height='1.8' rx='.9' fill='%23C8342C' opacity='.55'/%3E%3Crect x='16' y='48.5' width='14' height='1.8' rx='.9' fill='%23C8342C' opacity='.35'/%3E%3C/svg%3E">
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAD6UlEQVR4nOxVbWxTVRh+3ttLO7eVhQ0XjKPNmNlnx9xX5IfG4UckCxLRgVFiMk00kY0EnQtTEwY/jCRqjHEgURMXQY0SkSxoNBgJRLPVSnA4ZYORFSwMGQFGGVu7e+/xvXfpbNeuH7awPzzJ6Zv7vO85z9Nz33OujCC4akocKkzNQqCWgHIQ5hkJgUkB/EEElwlqR+1vx/uQItDU+qBfa0qbNNBbBEqLNkFATJBAy7Ijf+5ACiDpP87q0k0C0vuxxKcccw3R9p6qso1IAainyrEUJFy8qHm2IkveYiP6PH//RwqMyUBFzZG+U0gCMkh7DiSFiZPZjLwX1iN31WrIC7INTrl8CRe6voHnwx0Qfn+GIrQNTE/vxLWD9Ys0Mq2ShNqVufy78zq37qvmcgGtehKWL/esfXc83ABo2Uwys6wcBVvfAN1hw859x9A74DL4iqJcPP9UI7LrHsCp9tdxre/Y9FxuXLp6yNRDRHaVTG38XLBub5MNitYrGdvrr+Oyxpla3ANUHPrXCfbWV/GPOQfrtx3A0NlR9J4cwQHnabz9qQsrN+41cvaWTVwrFYdOJePUBHpJCLqN9AWnHiL2F5tDVjCR80i9sQObP/gZK+8rQNPaSqx5qGg6f/LMZWzrdCKzvALZDz6cFeSbD4jWwEqtHJ/Qn79o6OjnTANnWoQsXotkQJ5JzK+swrhPweGjHtTfu8Tg/IoaUvNDtxtj45PIKCkNnVu3v5tDdzC3+8mOrxEFYQbSC4txfOiS/k6xeecvWJxrxdC50ZAaTRNwD19FXmExkoXESs5g4vqJfpTkZxtvzudXMei5ApUFg2Exm1BwZxZ8Zz3nkCT4GNLvHO8JEGMDA8h9XEbjow580hX5xn16RQnSLDJGzg//FeB2Fdq28FrtSBCSJpTtvAv+AHHx2y5MuIfQ8kwtFswPb9xFORl4hXPXB/rFlcM/tiUjrsM4Ij3VpW18pN4MkGn2fDg6P4NiTsdHxj1wweCNe+CxpTCNjeLEyxu2lnV+viUZ8WkD+sfIWV32oiC8EzjD+k1oa34JC1fUh9yEI/v3KcOdH7dW/dT93u5CW/sM8e8VH61+1u2eiFMftKvILmIVWW12I3rPnI5WlrC4DjmeohjC/1s8bgM3SlwHYY4hYY4x6ysQQizksIaHFcnBy2MPfykvRkpSFAMHOTiQGvSxgeVI0MCIHr29R2XV643ZKyarVVgrKpXZ8mzg9kh8zFMgNA3xIN66hA1IkgTNFN6rcnqGyIzyj1NhYJDHXWn5S1Qx6Q9L0jwzEsDgbIloPXA3h/t5WJAcfDwO0dRnP34DNwtzfhHdMjDnBv4FAAD//wfFT0AAAAAGSURBVAMABIliOkYjDKEAAAAASUVORK5CYII=">
@@ -1394,8 +1394,9 @@ footer{background:transparent!important;padding:0!important;margin:28px auto 0!i
     background:var(--bg); padding:2px 0 }
   .visbadge~.themebtn{ margin-left:auto }
   /* 지도 — touch-action:none이 세로 스와이프를 삼켜 페이지가 안 내려갔다.
-     세로 스크롤은 페이지에 넘기고, 확대는 핀치로 한다 */
-  #map{ touch-action:pan-y pinch-zoom }
+     한 손가락 세로 스와이프는 페이지 스크롤로 넘기고,
+     두 손가락 핀치 확대·패닝은 지도가 직접 처리한다(touchstart/move 핸들러). */
+  #map{ touch-action:pan-y }
   .mapbox{ height:min(58vh,460px)!important; min-height:300px }
   /* 의원 상세 — 프로필·지표는 함께 위로 밀려 올라가고, 탭 줄만 상단에 고정.
      .tabs가 .sh-hd 안에 있어 탭만 sticky로는 부모와 함께 사라진다.
@@ -1501,15 +1502,17 @@ footer{background:transparent!important;padding:0!important;margin:28px auto 0!i
   /* ── 상세 모달 헤더 재배치 ── */
   #sheet .sh-hd .row{
     display:grid!important;
-    grid-template-columns:auto 1fr auto auto;
-    grid-template-areas:"ph info close star";
+    grid-template-columns:auto 1fr auto;
+    grid-template-areas:"close . star" "ph info info";
     align-items:start; gap:10px; row-gap:6px;
   }
   #sheet .sh-hd .row > .phL{ grid-area:ph }
   #sheet .sh-hd .row > div:not(.phL){ grid-area:info; min-width:0 }
-  #sheet .sh-hd .row > .close{ grid-area:close; width:36px; height:36px; font-size:22px;
+  /* 닫기는 엄지가 닿는 좌측 상단으로 */
+  #sheet .sh-hd .row > .close{ grid-area:close; margin-left:0!important;
+    width:36px; height:36px; font-size:22px; margin-top:-4px;
     line-height:1; display:flex; align-items:center; justify-content:center }
-  #sheet .sh-hd .row > .starbtn{ grid-area:star; margin-left:0!important }
+  #sheet .sh-hd .row > .starbtn{ grid-area:star; margin-left:auto!important; margin-top:2px }
   #sheet .sh-hd h2{ font-size:20px!important; display:flex; flex-wrap:wrap;
     align-items:center; gap:6px; margin:0 0 4px }
   #sheet .sh-hd h2 .pill{ font-size:11px!important; padding:3px 8px }
@@ -3103,6 +3106,39 @@ function buildMap(){
     glideVB([cx-(cx-curVB[0])*0.5, cy-(cy-curVB[1])*0.5, curVB[2]*0.5, curVB[3]*0.5], 260);
   });
   // 클릭과 드래그를 이동 임계값으로 분리한다.
+  /* 모바일 — 두 손가락 핀치로 확대·축소, 두 손가락 이동으로 패닝.
+     한 손가락 세로 스와이프는 touch-action:pan-y가 페이지 스크롤로 넘긴다. */
+  let pinch=null;
+  const dist2=t=>Math.hypot(t[0].clientX-t[1].clientX, t[0].clientY-t[1].clientY);
+  const mid2=t=>({x:(t[0].clientX+t[1].clientX)/2, y:(t[0].clientY+t[1].clientY)/2});
+  svg.addEventListener('touchstart',e=>{
+    if(e.touches.length!==2) return;
+    e.preventDefault();
+    if(followId){ cancelAnimationFrame(followId); followId=null; } tgtVB=null;
+    const t=[e.touches[0],e.touches[1]];
+    pinch={ d:dist2(t), m:mid2(t), vb:[...curVB] };
+  },{passive:false});
+  svg.addEventListener('touchmove',e=>{
+    if(!pinch || e.touches.length!==2) return;
+    e.preventDefault();
+    const t=[e.touches[0],e.touches[1]];
+    const r=svg.getBoundingClientRect();
+    const k=Math.max(0.02, Math.min(50, pinch.d/Math.max(1,dist2(t))));   // 벌리면 확대(k<1)
+    const nw=Math.max(mapVB[2]*0.02, Math.min(mapVB[2]*1.6, pinch.vb[2]*k));
+    const s=nw/pinch.vb[2];
+    // 손가락 중점이 잡고 있던 지점을 고정한 채 배율 적용
+    const cx=pinch.vb[0]+(pinch.m.x-r.left)/r.width*pinch.vb[2];
+    const cy=pinch.vb[1]+(pinch.m.y-r.top)/r.height*pinch.vb[3];
+    const m=mid2(t);
+    const nx=cx-(m.x-r.left)/r.width*nw;
+    const ny=cy-(m.y-r.top)/r.height*(pinch.vb[3]*s);
+    curVB=[nx, ny, nw, pinch.vb[3]*s];
+    setVB();
+  },{passive:false});
+  const endPinch=e=>{ if(pinch && (!e.touches || e.touches.length<2)) pinch=null; };
+  svg.addEventListener('touchend',endPinch,{passive:true});
+  svg.addEventListener('touchcancel',endPinch,{passive:true});
+
   // setPointerCapture를 pointerdown에서 즉시 걸면 click 이벤트의 target이 SVG로 바뀌어
   // path 선택이 통째로 죽는다. 실제로 움직였을 때만 캡처한다.
   let drag=null;
@@ -3711,8 +3747,21 @@ render=function(){
       h.innerHTML=`<div class="ht"><b>나와 가장 비슷한 국회의원 찾기</b>
         <span>5문항 · 15초</span></div><span class="ha">→</span>`;
       h.onclick=()=>{ viewMode='quiz';
-        [...document.querySelectorAll('#view button')].forEach(z=>z.setAttribute('aria-pressed','false'));
-        render(); window.scrollTo({top:0}); };
+        [...document.querySelectorAll('#view button')].forEach(z=>
+          z.setAttribute('aria-pressed', z.dataset.v==='quiz'));
+        render();
+        // 모바일에서는 첫 문항 진행 바가 화면 맨 위에 오도록 맞춘다
+        const go=()=>{
+          if(innerWidth>640){ scrollTo({top:0}); return; }
+          const p=document.querySelector('.q2top')||document.querySelector('.q2wrap');
+          if(!p){ scrollTo({top:0}); return; }
+          const nav=document.querySelector('.navbar');
+          const off=(nav?nav.getBoundingClientRect().height:0)+8;
+          scrollTo({top:Math.max(0, p.getBoundingClientRect().top+scrollY-off)});
+        };
+        // 렌더 직후엔 smooth 스크롤이 취소된다 → 즉시 이동으로, 레이아웃 확정 뒤 한 번 더
+        requestAnimationFrame(go); setTimeout(go,120); setTimeout(go,320);
+        pushRoute(); };
       // 배치는 아래 insBox 생성 뒤에 함께 처리한다
       window.__heroEl = h;
     }
@@ -4961,6 +5010,54 @@ function applyRoute(){
     } else if(sheet.classList.contains('on')) close();
   } finally { ROUTE_LOCK = false; }
 }
+
+/* 페이지 전체 확대 차단 — iOS Safari는 user-scalable=no를 무시하므로 제스처를 직접 막는다.
+   지도(#map)의 두 손가락 확대는 그대로 살린다. */
+['gesturestart','gesturechange','gestureend'].forEach(t=>
+  document.addEventListener(t, e=>{ if(!e.target.closest('#map')) e.preventDefault(); }, {passive:false}));
+document.addEventListener('touchmove', e=>{
+  if(e.touches.length>1 && !e.target.closest('#map')) e.preventDefault();
+}, {passive:false});
+/* 더블탭 확대 차단 */
+(function(){ let last=0;
+  document.addEventListener('touchend', e=>{
+    const now=Date.now();
+    if(now-last<=300 && !e.target.closest('#map')) e.preventDefault();
+    last=now;
+  }, {passive:false});
+})();
+
+/* 모바일 의원 상세 — 아래로 끌어내려 닫기.
+   시트가 맨 위에 있을 때만 시작한다(내용 스크롤과 충돌 방지). */
+(function(){
+  const sh=document.getElementById('sheet'); if(!sh) return;
+  let sy=0, dy=0, on=false;
+  const TH=90;                                   // 이 이상 끌면 닫는다
+  const reset=snap=>{
+    sh.style.transition = snap ? 'transform .22s cubic-bezier(.2,0,0,1)' : '';
+    sh.style.transform='';
+    if(snap) setTimeout(()=>{ sh.style.transition=''; },240);
+  };
+  sh.addEventListener('touchstart',e=>{
+    if(innerWidth>640 || e.touches.length!==1 || sh.scrollTop>0){ on=false; return; }
+    on=true; sy=e.touches[0].clientY; dy=0; sh.style.transition='none';
+  },{passive:true});
+  sh.addEventListener('touchmove',e=>{
+    if(!on) return;
+    dy=e.touches[0].clientY-sy;
+    if(dy<=0){ sh.style.transform=''; return; }
+    if(sh.scrollTop>0){ on=false; reset(); return; }
+    sh.style.transform='translate(-50%,'+dy+'px)';
+  },{passive:true});
+  const end=()=>{
+    if(!on) return; on=false;
+    if(dy>TH){ reset(false); close(); }          // close()가 .on을 떼며 원래 애니메이션으로 내려간다
+    else reset(true);
+    dy=0;
+  };
+  sh.addEventListener('touchend',end,{passive:true});
+  sh.addEventListener('touchcancel',end,{passive:true});
+})();
 
 /* 모바일 의원 상세 — 헤더가 위로 밀려 올라가되 탭 줄은 남도록 오프셋 계산.
    sticky top = -(헤더높이 - 탭줄높이) */
