@@ -1339,6 +1339,16 @@ footer{background:transparent!important;padding:0!important;margin:28px auto 0!i
 .icard .id2{min-height:24px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
   overflow:hidden;word-break:keep-all}
 
+/* 인사이트 카드 — 수치를 강조색으로, 누를 수 있다는 신호(밑줄·화살표) */
+.icard{cursor:pointer;position:relative;transition:border-top-color .15s ease}
+.icard b{color:var(--accent);border-bottom:1.5px solid transparent;align-self:flex-start;
+  padding-bottom:1px;transition:border-color .15s ease}
+.icard:hover b,.icard:focus-visible b{border-bottom-color:var(--accent)}
+.icard .it::after{content:"›";margin-left:4px;color:var(--ink3);font-weight:700;
+  opacity:.6;transition:transform .15s ease,opacity .15s ease;display:inline-block}
+.icard:hover .it::after{opacity:1;transform:translateX(2px)}
+.icard:active{transform:translateY(1px)}
+
 .prk .pnr{font-size:11px;color:var(--ink3);font-weight:600;font-family:inherit}
 
 /* ══════════════════════════════════════════════════════════
@@ -1379,6 +1389,20 @@ footer{background:transparent!important;padding:0!important;margin:28px auto 0!i
   .navbar{ display:flex; align-items:center; gap:6px;
     padding-top:8px!important; padding-bottom:8px!important; overflow:hidden }
   .themebtn{ flex:0 0 auto; width:40px; height:40px; margin-left:6px }
+  /* 방문자 배지 — 좁은 내비를 밀어내지 않게 마스트헤드 제목 줄 오른쪽으로 옮긴다 */
+  .visbadge{ position:fixed; right:16px; top:14px; margin-left:0; font-size:11px; z-index:70;
+    background:var(--bg); padding:2px 0 }
+  .visbadge~.themebtn{ margin-left:auto }
+  /* 지도 — touch-action:none이 세로 스와이프를 삼켜 페이지가 안 내려갔다.
+     세로 스크롤은 페이지에 넘기고, 확대는 핀치로 한다 */
+  #map{ touch-action:pan-y pinch-zoom }
+  .mapbox{ height:min(58vh,460px)!important; min-height:300px }
+  /* 의원 상세 — 프로필·지표는 함께 위로 밀려 올라가고, 탭 줄만 상단에 고정.
+     .tabs가 .sh-hd 안에 있어 탭만 sticky로는 부모와 함께 사라진다.
+     헤더 전체를 sticky로 두고 top을 -(헤더높이-탭높이)로 밀어 탭 줄만 남긴다. (--shOff는 JS가 갱신) */
+  #sheet .sh-hd{ position:sticky; top:calc(-1 * var(--shOff, 0px)); z-index:3; background:var(--bg) }
+  #sheet .tabs{ background:var(--bg); box-shadow:0 1px 0 var(--line);
+    margin-left:-16px; margin-right:-16px; padding:6px 16px }
 
   /* ── 검색·컨트롤 ── */
   .ctrl.toolbar{ flex-wrap:wrap; gap:8px }
@@ -1886,7 +1910,7 @@ footer{background:transparent!important;padding:0!important;margin:28px auto 0!i
       <ul>
         <li><b>표결 참여율</b>은 본회의 출석률이 아니라 기명표결에 실제 참여한 비율이에요. 국회는 출석률 API를 제공하지 않아요.</li>
         <li><b>당론 이탈률</b>은 같은 정당 다수와 다르게 투표한 비율로, 공식 지표가 아니라 이 대시보드가 계산한 값이에요.</li>
-        <li><b>쟁점 법안</b>은 기명표결 중 찬반이 갈린 113건이에요. 나머지 93%는 만장일치라 비교에 쓰지 않았어요.</li>
+        <li><b>쟁점 법안</b>은 반대표가 10표 이상 나온 113건(6.8%)이에요. 기명표결 1,656건 중 반대표가 한 표도 없는 건 1,098건(66.3%), 1~9표는 445건(26.9%)이라 의원 간 변별력이 거의 없어 비교에서 뺐어요.</li>
         <li><b>재산 미수록 22명</b>은 장관 등을 겸직해 정부공직자윤리위원회가 따로 공개해요.</li>
         <li><b>국정감사 발언 수는 의원당 최대 40건까지만</b> 수집돼 있어요. 98명이 40건에 걸려 있어서, 발언 <u>건수</u>로 의원을 줄 세우는 건 정확하지 않아요. 발언 <u>내용</u>을 보는 용도로 써 주세요.</li>
         <li>지역구 화면의 회색 구역은 의석이 비어 있는 곳이고, <b>비례대표 46명</b>은 지도 아래에 따로 표시해요.</li>
@@ -2379,12 +2403,12 @@ const METRIC_DOC = [
  ['발의 성사율','대표발의 중 「원안가결·수정가결·대안반영」이 된 비율',
   '대안반영은 내 법안이 통째로 통과된 게 아니라 위원회 통합안에 내용이 들어간 경우예요. 성사로 넓게 잡은 값이에요.'],
  ['당론 이탈률','쟁점 의안에서 같은 당 다수와 다르게 투표한 비율',
-  '공식 당론 자료가 아니라 이 대시보드가 계산한 값이에요. 분모는 전체 표결이 아니라 반대 10표 이상 나온 쟁점 의안이에요. 전체 기준으로 계산하면 만장일치에 희석돼 변별력이 없어요.'],
+  '공식 당론 자료가 아니라 이 대시보드가 계산한 값이에요. 분모는 전체 표결이 아니라 반대 10표 이상 나온 쟁점 의안이에요. 전체 기준으로 계산하면 반대표가 거의 없는 표결에 희석돼 변별력이 없어요.'],
  ['발언','국정감사 회의록에서 뽑은 발언 문장 수','발언 시간이나 횟수가 아니에요. 2024·2025년 국정감사만 대상이고 상임위 일반 회의는 빠져 있어요.'],
  ['신고 재산','본인·배우자·직계존비속 재산 합계에서 채무를 뺀 금액',
   '2026년 3월 공개, 2025-12-31 기준이에요. 장관 겸직 등 22명은 정부공직자윤리위원회가 따로 공개해 여기 없어요. 순위는 자료가 있는 277명 기준이에요.'],
  ['쟁점 의안','본회의 기명표결에서 반대가 10표 이상 나온 의안',
-  '전체 1,656건 중 113건(6.8%)이에요. 나머지는 사실상 만장일치라 성향 비교에 쓰기 어려워요.'],
+  '전체 1,656건 중 113건(6.8%)이에요. 나머지 중 1,098건은 반대표가 0표, 445건은 1~9표라 성향 비교에 쓰기 어려워요.'],
  ['뉴스','구글 뉴스에서 「의원명 의원」으로 검색한 최근 5년 기사',
   '구간당 상위 6건씩만 모아 최대 30건이에요. 동명이인이 섞일 수 있고, 보도량 비교는 상한 때문에 부정확해요.']
 ];
@@ -2408,6 +2432,7 @@ function insightCards(){
   // 표결 1,656건 중 찬반이 갈린 건 113건뿐 — 이 대시보드의 전제
   const allV=(D.bills||[]).length, cV=(D.bills||[]).filter(b=>b.c).length;
   const unan=allV?Math.round((allV-cV)/allV*100):0;
+  const unanZero=(D.bills||[]).filter(b=>(b.n||0)===0).length;   // 반대 0표 = 진짜 만장일치
   // 대표발의 쏠림 — 상위 30명이 전체의 몇 %인가
   const props=M.map(m=>num(m.prop&&m.prop.n)).sort((a,b)=>b-a);
   const sumP=props.reduce((a,b)=>a+b,0);
@@ -2417,7 +2442,7 @@ function insightCards(){
   const hi=av.slice().sort((a,b)=>b.t-a.t)[0], lo=av.slice().sort((a,b)=>a.t-b.t)[0];
   const hiM=hi?M.find(m=>m.cd===hi.cd):null, loM=lo?M.find(m=>m.cd===lo.cd):null;
   const cards=[
-   ['scale','찬반이 갈린 표결', nf(cV)+'건', allV?('전체 '+nf(allV)+'건의 '+(100-unan)+'%뿐 · 나머지는 만장일치'):'',"hot"],
+   ['scale','찬반이 갈린 표결', nf(cV)+'건', allV?('전체 '+nf(allV)+'건의 '+(100-unan)+'%뿐 · 반대표 0표가 '+nf(unanZero)+'건'):'',"hot"],
    ['vote','표결 참여율 중앙값', med+'%', '절반은 이보다 낮아요 · 50%도 안 되는 의원 '+low+'명',"sort:part_a"],
    defTop? ['split','당론 최다 이탈', defTop.name, defTop.party+' · 쟁점 '+defTop.cdefect.n+'건 중 '+defTop.cdefect.rate+'%',"open:"+defTop.cd] : null,
    ['pen','대표발의 상위 30명', top30+'%', '299명이 낸 '+nf(sumP)+'건 중 30명 몫',"sort:prop"],
@@ -2780,7 +2805,7 @@ function quizRender(){
       <p>실제 본회의에서 <b>의견이 갈렸던 법안</b>입니다. 어려운 법조문 대신 <b>핵심만 3~5줄</b>로 정리했습니다.
          내가 국회의원이었다면 어떻게 했을지 골라 보세요. 답한 문항만으로 299명 전원과의 일치율을 계산합니다.</p>
       <div class="why">제22대 기명표결 ${nf(D.meta.nVoteBill)}건 중 반대가 10표 이상 나온 <b>쟁점은 ${nf((D.contested||[]).length)}건, 6.8%</b>뿐입니다.
-        나머지는 사실상 만장일치예요. 아래 ${Q.length}문항은 그 쟁점에서 골고루 뽑았어요.</div>
+        나머지는 반대표가 거의 없어요. 아래 ${Q.length}문항은 그 쟁점에서 골고루 뽑았어요.</div>
       <div class="qbar"><i style="width:${Q.length?done/Q.length*100:0}%"></i></div>
     </div>
     <div id="qresult"></div>
@@ -3139,6 +3164,13 @@ function showMapInfo(x, distName){
 function fitMap(){
   const box=document.querySelector('.mapbox'); if(!box) return;
   const side=document.querySelector('.mapside');
+  // 모바일에서 화면 전체를 채우면 지도가 스크롤을 가로채 아래 내용에 닿지 못한다
+  if(innerWidth<=640){
+    const h2=Math.max(300, Math.round(Math.min(innerHeight*0.58, 460)));
+    box.style.height=h2+'px'; if(side) side.style.height='auto';
+    requestAnimationFrame(()=>setVB());
+    return;
+  }
   const top=box.getBoundingClientRect().top + window.scrollY;
   const h=Math.max(380, Math.round(window.innerHeight - top + window.scrollY - 20));
   box.style.height=h+'px'; if(side) side.style.height=h+'px';
@@ -3591,6 +3623,9 @@ function open(x){
     const e = sheet.querySelector('#'+t.dataset.x); if(e) e.classList.toggle('on');
   });
   sheet.classList.add('on'); scrim.classList.add('on');
+  // 시트 내용·이미지가 자리 잡은 뒤라야 헤더 높이가 확정된다
+  requestAnimationFrame(()=>{ try{ shOffset(); }catch(e){} });
+  setTimeout(()=>{ try{ shOffset(); }catch(e){} }, 260);
   document.body.style.overflow='hidden'; sheet.scrollTop=0;
   pushRoute();
 }
@@ -3673,7 +3708,7 @@ render=function(){
     if(g && !document.getElementById('heroq')){
       const h=document.createElement('div');
       h.className='heroq'; h.id='heroq';
-      h.innerHTML=`<div class="ht"><b>나와 가까운 의원 찾기</b>
+      h.innerHTML=`<div class="ht"><b>나와 가장 비슷한 국회의원 찾기</b>
         <span>5문항 · 15초</span></div><span class="ha">→</span>`;
       h.onclick=()=>{ viewMode='quiz';
         [...document.querySelectorAll('#view button')].forEach(z=>z.setAttribute('aria-pressed','false'));
@@ -4926,6 +4961,34 @@ function applyRoute(){
     } else if(sheet.classList.contains('on')) close();
   } finally { ROUTE_LOCK = false; }
 }
+
+/* 모바일 의원 상세 — 헤더가 위로 밀려 올라가되 탭 줄은 남도록 오프셋 계산.
+   sticky top = -(헤더높이 - 탭줄높이) */
+function shOffset(){
+  const sh=document.getElementById('sheet'); if(!sh) return;
+  const hd=sh.querySelector('.sh-hd'), tb=sh.querySelector('.tabs');
+  if(!hd||!tb || innerWidth>640){ sh.style.removeProperty('--shOff'); return; }
+  const off=Math.max(0, Math.round(hd.getBoundingClientRect().height - tb.getBoundingClientRect().height));
+  sh.style.setProperty('--shOff', off+'px');
+}
+addEventListener('resize', shOffset);
+
+/* 마스트헤드 제목 → 홈(첫 화면). 검색·정당·지역 필터도 초기화 */
+(function(){
+  const h=document.querySelector('.mast h1'); if(!h) return;
+  h.style.cursor='pointer';
+  h.setAttribute('role','link'); h.setAttribute('tabindex','0'); h.title='첫 화면으로';
+  const go=()=>{
+    q.value=''; activeParty=null;
+    if(typeof sidoSel!=='undefined' && sidoSel) sidoSel.value='';
+    [...document.querySelectorAll('#parties .chip')].forEach(c=>c.setAttribute('aria-pressed','false'));
+    try{ history.pushState({},'','#/의원'); }catch(e){ location.hash='#/의원'; }
+    applyRoute();
+    scrollTo(0,0);
+  };
+  h.addEventListener('click',go);
+  h.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } });
+})();
 
 /* 지표 설명 바텀시트 */
 (function(){
