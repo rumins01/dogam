@@ -84,6 +84,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* ---------- 가나다 색인 ---------- */
 .idx{position:sticky;top:var(--navh,62px);z-index:25;background:var(--bg);border-bottom:1px solid var(--line2);
+  max-width:1440px;margin:0 auto;
   padding:7px 24px;display:flex;gap:3px;flex-wrap:wrap;align-items:center}
 .idx button{width:27px;height:27px;border-radius:var(--r);font-size:13px;font-weight:600;
   color:var(--ink3);border:1px solid transparent}
@@ -705,6 +706,11 @@ button:active{transform:scale(.965)}
   white-space:nowrap;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;
   box-shadow:0 6px 20px rgba(0,0,0,.22);max-width:80vw;overflow:hidden;text-overflow:ellipsis}
 #gtip.on{opacity:1;transform:none}
+/* 모바일 — 길게 누르면 하단 토스트로 표시 */
+#gtip.toast{left:50%!important;right:auto;top:auto!important;bottom:max(20px,env(safe-area-inset-bottom));
+  transform:translate(-50%,8px);white-space:normal;max-width:min(88vw,420px);text-align:center}
+#gtip.toast.on{transform:translate(-50%,0)}
+@media(hover:none){ [data-tip]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none} }
 
 /* ── 아이콘 ── */
 .seg button i{font-style:normal;font-size:14px;line-height:1;margin-right:5px;display:inline-block;
@@ -1401,10 +1407,10 @@ footer{background:transparent!important;padding:0!important;margin:28px auto 0!i
   body{ touch-action:manipulation }
   /* 시트 관성 스크롤 */
   #sheet{ -webkit-overflow-scrolling:touch }
-  /* 지도 — touch-action:none이 세로 스와이프를 삼켜 페이지가 안 내려갔다.
-     한 손가락 세로 스와이프는 페이지 스크롤로 넘기고,
-     두 손가락 핀치 확대·패닝은 지도가 직접 처리한다(touchstart/move 핸들러). */
-  #map{ touch-action:pan-y }
+  /* 지도 — 브라우저 제스처를 전부 끊는다(touch-action:none).
+     한 손가락 세로 스와이프는 JS가 페이지 스크롤로 직접 전달하고(관성 포함),
+     두 손가락 핀치는 지도 확대·패닝. 핀치 중 페이지가 따라 움직이는 문제의 근본 차단. */
+  #map{ touch-action:none }
   .mapbox{ height:min(58vh,460px)!important; min-height:300px }
   /* 의원 상세 — 프로필·지표는 함께 위로 밀려 올라가고, 탭 줄만 상단에 고정.
      .tabs가 .sh-hd 안에 있어 탭만 sticky로는 부모와 함께 사라진다.
@@ -2785,6 +2791,15 @@ function toggleVotes(billId){
 
 /* ================= 쟁점 표결 매칭 ================= */
 const ANS = {};                     // billId -> 'y'|'n'|'s'
+/* 매칭 화면 공통 스크롤 — 항상 진행 바(.q2top)가 내비 바로 아래 최상단에 오게.
+   전환마다 top:0으로 튀던 것을 이 함수 하나로 통일한다. */
+function quizScroll(){
+  const p=document.querySelector('.q2top')||document.querySelector('.q2wrap');
+  if(!p){ scrollTo({top:0}); return; }
+  const nav=document.querySelector('.navbar');
+  const off=(nav?nav.getBoundingClientRect().height:0)+8;
+  scrollTo({top:Math.max(0, p.getBoundingClientRect().top+scrollY-off)});
+}
 function quizRender(){
   const w=document.getElementById('quizwrap');
   const Q=D.quiz||[];
@@ -2897,7 +2912,7 @@ function quizScore(){
     </div>`;
   box.querySelectorAll('.qrow').forEach(r=>r.onclick=()=>open(D.members.find(m=>m.cd===r.dataset.cd)));
   const rb=document.getElementById('qReset');
-  if(rb) rb.onclick=()=>{ Object.keys(ANS).forEach(k=>delete ANS[k]); quizRender(); window.scrollTo({top:0,behavior:'smooth'}); };
+  if(rb) rb.onclick=()=>{ Object.keys(ANS).forEach(k=>delete ANS[k]); quizRender(); quizScroll(); };
 }
 
 /* ================= 지도 ================= */
@@ -3112,10 +3127,13 @@ function buildMap(){
   // 클릭과 드래그를 이동 임계값으로 분리한다.
   /* 모바일 — 두 손가락 핀치로 확대·축소, 두 손가락 이동으로 패닝.
      한 손가락 세로 스와이프는 touch-action:pan-y가 페이지 스크롤로 넘긴다. */
-  let pinch=null;
+  let pinch=null, swy=null, swv=0, swT=0, swRaf=null;
   const dist2=t=>Math.hypot(t[0].clientX-t[1].clientX, t[0].clientY-t[1].clientY);
   const mid2=t=>({x:(t[0].clientX+t[1].clientX)/2, y:(t[0].clientY+t[1].clientY)/2});
   svg.addEventListener('touchstart',e=>{
+    if(swRaf){ cancelAnimationFrame(swRaf); swRaf=null; }
+    if(e.touches.length===1){ swy=e.touches[0].clientY; swv=0; swT=performance.now(); return; }
+    swy=null;
     if(e.touches.length!==2) return;
     e.preventDefault();
     if(followId){ cancelAnimationFrame(followId); followId=null; } tgtVB=null;
@@ -3123,6 +3141,17 @@ function buildMap(){
     pinch={ d:dist2(t), m:mid2(t), vb:[...curVB] };
   },{passive:false});
   svg.addEventListener('touchmove',e=>{
+    // 한 손가락 세로 — 페이지 스크롤을 JS가 대신한다
+    if(e.touches.length===1 && swy!=null && !pinch){
+      e.preventDefault();
+      const y=e.touches[0].clientY, now=performance.now();
+      const dy=swy-y;
+      window.scrollBy(0, dy);
+      const dt=Math.max(1, now-swT);
+      swv=swv*0.35 + (dy/dt)*0.65;             // px/ms 지수평활
+      swy=y; swT=now;
+      return;
+    }
     if(!pinch || e.touches.length!==2) return;
     e.preventDefault();
     const t=[e.touches[0],e.touches[1]];
@@ -3139,7 +3168,20 @@ function buildMap(){
     curVB=[nx, ny, nw, pinch.vb[3]*s];
     setVB();
   },{passive:false});
-  const endPinch=e=>{ if(pinch && (!e.touches || e.touches.length<2)) pinch=null; };
+  const endPinch=e=>{
+    if(pinch && (!e.touches || e.touches.length<2)) pinch=null;
+    // 한 손가락 스와이프 종료 → 관성 스크롤
+    if(swy!=null && (!e.touches || e.touches.length===0)){
+      swy=null;
+      let v=swv*16;                            // px/frame
+      if(Math.abs(v)>1.5){
+        const glide=()=>{ window.scrollBy(0,v); v*=0.94;
+          if(Math.abs(v)>0.5) swRaf=requestAnimationFrame(glide); else swRaf=null; };
+        swRaf=requestAnimationFrame(glide);
+      }
+      swv=0;
+    }
+  };
   svg.addEventListener('touchend',endPinch,{passive:true});
   svg.addEventListener('touchcancel',endPinch,{passive:true});
 
@@ -3148,6 +3190,7 @@ function buildMap(){
   let drag=null;
   const MOVE_TH = 4;
   svg.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='touch' && innerWidth<=640) return;   // 모바일: 한 손가락=페이지 스크롤, 두 손가락=핀치
     drag={ x:e.clientX, y:e.clientY, vb:[...curVB],
            target:e.target.closest('path'), moved:false, id:e.pointerId };
   });
@@ -3761,16 +3804,8 @@ render=function(){
           z.setAttribute('aria-pressed', z.dataset.v==='quiz'));
         render();
         // 모바일에서는 첫 문항 진행 바가 화면 맨 위에 오도록 맞춘다
-        const go=()=>{
-          if(innerWidth>640){ scrollTo({top:0}); return; }
-          const p=document.querySelector('.q2top')||document.querySelector('.q2wrap');
-          if(!p){ scrollTo({top:0}); return; }
-          const nav=document.querySelector('.navbar');
-          const off=(nav?nav.getBoundingClientRect().height:0)+8;
-          scrollTo({top:Math.max(0, p.getBoundingClientRect().top+scrollY-off)});
-        };
         // 렌더 직후엔 smooth 스크롤이 취소된다 → 즉시 이동으로, 레이아웃 확정 뒤 한 번 더
-        requestAnimationFrame(go); setTimeout(go,120); setTimeout(go,320);
+        requestAnimationFrame(quizScroll); setTimeout(quizScroll,120); setTimeout(quizScroll,320);
         pushRoute(); };
       // 배치는 아래 insBox 생성 뒤에 함께 처리한다
       window.__heroEl = h;
@@ -4438,7 +4473,7 @@ quizRender=function(){
     w.innerHTML='<div class="q2wrap"><div id="qresult"></div></div>';
     quizScore();
     ['qReset','qReset0'].forEach(id=>{ const b=document.getElementById(id);
-      if(b) b.onclick=()=>{ Object.keys(ANS).forEach(k=>delete ANS[k]); QZ=[...(D.quiz||[])]; qIdx=0; quizRender(); window.scrollTo({top:0}); }; });
+      if(b) b.onclick=()=>{ Object.keys(ANS).forEach(k=>delete ANS[k]); QZ=[...(D.quiz||[])]; qIdx=0; quizRender(); quizScroll(); }; });
     const qm=document.getElementById('qMore');
     if(qm) qm.onclick=()=>{
       const ansQ=QZ.filter(q=>ANS[q.id]);
@@ -4455,7 +4490,7 @@ quizRender=function(){
       const tiedCds=rows2.filter(x=>Math.abs(x.r-top2)<1e-9).map(x=>x.cd);
       const extra=pickSplitters(tiedCds, 5);
       if(!extra.length){ alert('더 가를 수 있는 법안이 없어요'); return; }
-      const at=QZ.length; QZ.push(...extra); qIdx=at; quizRender(); window.scrollTo({top:0});
+      const at=QZ.length; QZ.push(...extra); qIdx=at; quizRender(); quizScroll();
     };
     return;
   }
@@ -4485,9 +4520,9 @@ quizRender=function(){
     ANS[q.id]=b.dataset.a;
     [...w.querySelectorAll('.q2a button')].forEach(z=>z.className='');
     b.classList.add('on', b.dataset.a==='y'?'y':b.dataset.a==='n'?'n':'a');
-    setTimeout(()=>{ qIdx++; quizRender(); window.scrollTo({top:0,behavior:'smooth'}); },280); };
-  document.getElementById('q2skip').onclick=()=>{ delete ANS[q.id]; qIdx++; quizRender(); };
-  document.getElementById('q2back').onclick=()=>{ qIdx=Math.max(0,qIdx-1); quizRender(); };
+    setTimeout(()=>{ qIdx++; quizRender(); quizScroll(); },280); };
+  document.getElementById('q2skip').onclick=()=>{ delete ANS[q.id]; qIdx++; quizRender(); quizScroll(); };
+  document.getElementById('q2back').onclick=()=>{ qIdx=Math.max(0,qIdx-1); quizRender(); quizScroll(); };
   if(qIdx===0){ const bb=document.getElementById('q2back'); bb.style.visibility='visible'; bb.textContent='×';
     bb.onclick=()=>{ viewMode='card';
       [...document.querySelectorAll('#view button')].forEach(z=>z.setAttribute('aria-pressed', z.dataset.v==='card'));
@@ -5136,25 +5171,51 @@ addEventListener('resize', shOffset);
 })();
 
 
-/* ── 즉시 표시 커스텀 툴팁 ── */
+/* ── 즉시 표시 커스텀 툴팁 ──
+   호버가 있는 기기: 마우스를 따라다니는 말풍선.
+   호버가 없는 기기(모바일): 마우스 경로는 끄고, 길게 누르면(0.5초) 하단 토스트로 보여준다.
+   짧은 탭은 원래 클릭 동작(정렬 등)을 그대로 수행하므로 충돌이 없다. */
 (function(){
   let tip=document.getElementById('gtip');
   if(!tip){ tip=document.createElement('div'); tip.id='gtip'; document.body.appendChild(tip); }
-  let cur=null;
-  const place=e=>{ const pad=14;
-    const r=tip.getBoundingClientRect();
-    let x=e.clientX+pad, y=e.clientY+pad;
-    if(x+r.width>innerWidth-8) x=e.clientX-r.width-pad;
-    if(y+r.height>innerHeight-8) y=e.clientY-r.height-pad;
-    tip.style.left=Math.max(6,x)+'px'; tip.style.top=Math.max(6,y)+'px'; };
-  document.addEventListener('mousemove',e=>{
-    const el=(e.target&&e.target.closest)?e.target.closest('[data-tip]'):null;
-    if(el!==cur){ cur=el;
-      if(el){ tip.textContent=el.getAttribute('data-tip'); tip.classList.add('on'); }
-      else tip.classList.remove('on'); }
-    if(el) place(e);
-  }, true);
-  document.addEventListener('scroll',()=>{ cur=null; tip.classList.remove('on'); }, true);
+  const noHover = matchMedia('(hover: none)').matches;
+
+  if(!noHover){
+    let cur=null;
+    const place=e=>{ const pad=14;
+      const r=tip.getBoundingClientRect();
+      let x=e.clientX+pad, y=e.clientY+pad;
+      if(x+r.width>innerWidth-8) x=e.clientX-r.width-pad;
+      if(y+r.height>innerHeight-8) y=e.clientY-r.height-pad;
+      tip.style.left=Math.max(6,x)+'px'; tip.style.top=Math.max(6,y)+'px'; };
+    document.addEventListener('mousemove',e=>{
+      const el=(e.target&&e.target.closest)?e.target.closest('[data-tip]'):null;
+      if(el!==cur){ cur=el;
+        if(el){ tip.textContent=el.getAttribute('data-tip'); tip.classList.add('on'); }
+        else tip.classList.remove('on'); }
+      if(el) place(e);
+    }, true);
+    document.addEventListener('scroll',()=>{ cur=null; tip.classList.remove('on'); }, true);
+    return;
+  }
+
+  // 모바일: 길게 누르면 하단 토스트
+  tip.classList.add('toast');
+  let timer=null, hideT=null;
+  const show=el=>{
+    tip.textContent=el.getAttribute('data-tip');
+    tip.style.left=''; tip.style.top='';
+    tip.classList.add('on');
+    clearTimeout(hideT); hideT=setTimeout(()=>tip.classList.remove('on'), 3000);
+    if(navigator.vibrate) navigator.vibrate(8);
+  };
+  document.addEventListener('touchstart',e=>{
+    const el=e.target.closest && e.target.closest('[data-tip]');
+    clearTimeout(timer);
+    if(el) timer=setTimeout(()=>show(el), 500);
+  }, {capture:true, passive:true});
+  ['touchmove','touchend','touchcancel'].forEach(t=>
+    document.addEventListener(t, ()=>clearTimeout(timer), {capture:true, passive:true}));
 })();
 
 </script>
