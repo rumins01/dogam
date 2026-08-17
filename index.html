@@ -955,8 +955,7 @@ a.calev .go2{margin-left:auto;color:var(--ink3);font-size:11px}
 /* ── 백분위 막대 (한눈에 구분되도록 재설계) ── */
 .pctrow2{padding:9px 0 27px;border-bottom:1px solid var(--line2)}
 .pctrow2:last-child{border-bottom:0}
-.pctrow2[data-msort]{cursor:pointer;border-radius:8px}
-.pctrow2[data-msort]:hover{background:var(--hi)}
+.pctrow2{border-radius:8px}
 .ph2{display:flex;align-items:baseline;gap:8px;margin-bottom:7px}
 .ph2 .pl3{font-size:12.5px;color:var(--ink2);font-weight:600}
 .ph2 .pv2{font-family:var(--mono);font-size:15px;font-weight:800}
@@ -2276,7 +2275,7 @@ function pctBar(label, val, unit, pAll, pParty, party, key){
   const avgP = R? R.avgPct : null;
   const fmt  = v => (v==null?'–': (Math.round(v*10)/10)+(unit||''));
   const better = (avg!=null && METRIC_VAL[key] && CURM) ? (METRIC_VAL[key](CURM) >= avg) : null;
-  return `<div class="pctrow2" ${key?`data-msort="${key}" style="--pc3:${pc(party)};cursor:pointer"`:`style="--pc3:${pc(party)}"`}
+  return `<div class="pctrow2" style="--pc3:${pc(party)}"
     data-tip="${esc(label)} ${val}${unit||''} · ${noRank?'순위 없음(기록 미보유)':nf(nAll)+'명 중 '+rk+'위'}${avg!=null?' · 전체 평균 '+fmt(avg):''}${key?' · 눌러서 이 기준으로 정렬':''}">
     <div class="ph2">
       <span class="pl3">${esc(label)}</span>
@@ -3470,8 +3469,8 @@ function voteCard(x){
       data-tip="${nm} ${nf(val)}건 · 던진 표의 ${Math.round(val/sum*100)}%"></i>` : '';
   if(!tot) return `<div class="acard vcard none" data-tip="재보궐·승계로 새로 합류한 의원이에요. 아직 참여한 기명표결이 없어서 기록이 비어 있어요. 첫 표결부터 자동으로 쌓여요.">
       <span class="al">표결</span><b class="nvnote">이제 막 등원했어요 · 집계 전</b></div>`;
-  return `<div class="acard vcard" data-msort="part"
-      data-tip="표결 참여율 ${v.part??0}% · 전체 ${nf(tot)}건 중 ${nf(cast)}건 참여 · 찬성 ${nf(y)} 반대 ${nf(nn)} 기권 ${nf(a2)} · 눌러서 참여율순 정렬">
+  return `<div class="acard vcard"
+      data-tip="표결 참여율 ${v.part??0}% · 전체 ${nf(tot)}건 중 ${nf(cast)}건 참여 · 찬성 ${nf(y)} 반대 ${nf(nn)} 기권 ${nf(a2)}">
     <div class="arow1">
       <span class="al">표결 참여</span>
       <b>${v.part??'–'}%</b>
@@ -3509,8 +3508,8 @@ function assetCard(x){
   const sum=Math.max(1, re+fi+et);
   const seg=(v,cls,nm)=> v>0 ? `<i class="ax-${cls}" style="width:${(v/sum*100).toFixed(1)}%"
       data-tip="${nm} ${AMAN(v)} · 자산의 ${Math.round(v/sum*100)}%"></i>` : '';
-  return `<div class="acard" data-msort="asset"
-      data-tip="신고 재산 ${AMAN(a.t)} · ${n}명 중 ${a.rk}위(상위 ${pctTop}%) · 1년 새 ${diff>=0?'+':''}${AMAN(diff)} · 부동산 ${AMAN(re)} / 금융 ${AMAN(fi)} / 기타 ${AMAN(et)} · 눌러서 재산순 정렬">
+  return `<div class="acard"
+      data-tip="신고 재산 ${AMAN(a.t)} · ${n}명 중 ${a.rk}위(상위 ${pctTop}%) · 1년 새 ${diff>=0?'+':''}${AMAN(diff)} · 부동산 ${AMAN(re)} / 금융 ${AMAN(fi)} / 기타 ${AMAN(et)}">
     <div class="arow1">
       <span class="al">재산</span>
       <b>${AMAN(a.t)}</b>
@@ -3603,20 +3602,20 @@ function open(x){
         style="position:static;font-size:19px;margin-left:6px;cursor:pointer" aria-label="관심 의원">★</span>
     </div>
     <div class="kpis">
-      <div class="kpi" data-msort="part" style="cursor:pointer"
-        data-tip="기명표결 ${nf(x.vote.tot)}건 중 ${nf(x.vote.tot-x.vote.absent)}건 참여 · 눌러서 이 기준으로 299명 정렬">
+      <div class="kpi"
+        data-tip="기명표결 ${nf(x.vote.tot)}건 중 ${nf(x.vote.tot-x.vote.absent)}건 참여">
         <b>${x.vote.part??'–'}%</b><i><svg class="ic-sm" aria-hidden="true"><use href="#i-vote"/></svg>표결 참여율</i>
         <small>${nf(x.vote.tot-x.vote.absent)} / ${nf(x.vote.tot)}건</small></div>
-      <div class="kpi" data-msort="prop" style="cursor:pointer"
-        data-tip="대표발의 ${nf(x.prop.n)}건 중 ${nf(x.prop.pass)}건 성사 (${x.prop.rate??0}%) · 눌러서 정렬">
+      <div class="kpi"
+        data-tip="대표발의 ${nf(x.prop.n)}건 중 ${nf(x.prop.pass)}건 성사 (${x.prop.rate??0}%)">
         <b>${nf(x.prop.n)}</b><i><svg class="ic-sm" aria-hidden="true"><use href="#i-pen"/></svg>대표발의</i>
         <small>성사 ${nf(x.prop.pass)}건 · ${x.prop.rate??0}%</small></div>
-      <div class="kpi" data-msort="defect" style="cursor:pointer"
-        data-tip="쟁점 ${nf(x.cdefect?.n??0)}건 중 ${nf(x.cdefect?.d??0)}건에서 당론과 다르게 투표 · 눌러서 정렬">
+      <div class="kpi"
+        data-tip="쟁점 ${nf(x.cdefect?.n??0)}건 중 ${nf(x.cdefect?.d??0)}건에서 당론과 다르게 투표">
         <b>${x.cdefect?.rate??0}%</b><i><svg class="ic-sm" aria-hidden="true"><use href="#i-split"/></svg>당론 이탈률</i>
         <small>쟁점 ${nf(x.cdefect?.d??0)} / ${nf(x.cdefect?.n??0)}건</small></div>
-      <div class="kpi" data-msort="speech" style="cursor:pointer"
-        data-tip="국정감사 회의록 기준 발언 ${nf(x.speech.n)}건 · 눌러서 정렬">
+      <div class="kpi"
+        data-tip="국정감사 회의록 기준 발언 ${nf(x.speech.n)}건">
         <b>${nf(x.speech.n)}</b><i><svg class="ic-sm" aria-hidden="true"><use href="#i-quote"/></svg>발언 구간</i>
         <small>영상회의록 기준</small></div>
     </div>
@@ -3847,8 +3846,8 @@ function billCharts(x){
   const cmtItems=Object.entries(PD.cmt).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v])=>({k:k.replace('위원회',''),v}));
   if(!resItems.length) return '';
   return `<div class="chartgrid" style="margin-bottom:12px">
-    <div class="chart"><h5><svg class="ic" aria-hidden="true"><use href="#i-scale"/></svg>처리 결과</h5><div class="cs">눌러서 그 법안들만 봐요</div>${donut(resItems,52,'bf')}</div>
-    <div class="chart"><h5><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>어느 위원회 법안일까</h5><div class="cs">눌러서 그 위원회 법안만 봐요</div>${hbar(cmtItems, pc(x.party), 'cf')}</div>
+    <div class="chart"><h5><svg class="ic" aria-hidden="true"><use href="#i-scale"/></svg>처리 결과</h5>${donut(resItems,52)}</div>
+    <div class="chart"><h5><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>어느 위원회 법안일까</h5>${hbar(cmtItems, pc(x.party))}</div>
   </div>`;
 }
 function voteCharts(x){
@@ -3877,9 +3876,9 @@ profileCharts=function(x){
   const totC=C.y+C.n+C.a+C.x;
   return `<div class="chartgrid">
     <div class="chart"><h5><svg class="ic" aria-hidden="true"><use href="#i-scale"/></svg>의견이 갈린 법안에서는</h5>
-      <div class="cs">쟁점 ${nf(totC)}건에서의 선택 · <b>찬성·반대·기권을 누르면</b> 그 표결만 모아 봐요</div>
+      <div class="cs">쟁점 ${nf(totC)}건에서의 선택이에요</div>
       ${totC? donut([{k:'찬성',v:C.y,c:'var(--pos)'},{k:'반대',v:C.n,c:'var(--neg)'},
-               {k:'기권',v:C.a,c:'var(--neu)'},{k:'불참',v:C.x,c:'var(--absent)'}],52,'vf')
+               {k:'기권',v:C.a,c:'var(--neu)'},{k:'불참',v:C.x,c:'var(--absent)'}],52)
             : '<div class="empty">쟁점 표결 기록이 없어요</div>'}
       <div class="vfsum" id="vfSum" hidden></div></div>
     <div class="chart"><h5><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>299명 중 어디쯤일까</h5>
@@ -4920,75 +4919,7 @@ document.addEventListener('click',e=>{
     return; }
   const fb=e.target.closest('#actf button');
   if(fb && CURM){ ACT_F=fb.dataset.f||null; renderActs(CURM); return; }
-  const ms=e.target.closest('[data-msort]');
-  /* topAfterSheet: 시트 닫기(body overflow 해제) 도중의 scrollTo는 무효 → 풀린 뒤 재시도 */
-  if(ms){ try{ close(); }catch(_){}
-    const sel=document.getElementById('sort'); if(sel) sel.value=ms.dataset.msort;
-    viewMode='card';
-    [...document.querySelectorAll('#view button')].forEach(z=>z.setAttribute('aria-pressed', z.dataset.v==='card'));
-    render();
-    // 시트가 닫히며 body 스크롤 잠금이 풀리는 사이에 scrollTo가 무효화된다 → 풀린 뒤 다시
-    topAfterSheet(); return; }
-  const gp=e.target.closest('[data-gparty]');
-  if(gp){ try{ close(); }catch(_){}
-    activeParty=gp.dataset.gparty;
-    [...document.querySelectorAll('#parties .chip')].forEach(c=>c.setAttribute('aria-pressed', c.dataset.p===activeParty));
-    viewMode='card';
-    [...document.querySelectorAll('#view button')].forEach(z=>z.setAttribute('aria-pressed', z.dataset.v==='card'));
-    render(); topAfterSheet(); return; }
-  const gs=e.target.closest('[data-gsess]');
-  if(gs){ try{ close(); }catch(_){}
-    curSess=gs.dataset.gsess; sesFilter='all'; viewMode='sess';
-    [...document.querySelectorAll('#view button')].forEach(z=>z.setAttribute('aria-pressed', z.dataset.v==='sess'));
-    render(); topAfterSheet(); return; }
-  const bf=e.target.closest('[data-bf]');
-  if(bf && CURM){ ACT_F='B:'+bf.dataset.bf;
-    document.querySelector('.tab[data-t=b]')?.click(); renderActs(CURM);
-    setTimeout(()=>document.getElementById('actf')?.scrollIntoView({block:'start',behavior:'smooth'}),60); return; }
-  const cf=e.target.closest('[data-cf]');
-  if(cf && CURM){ ACT_F='C:'+cf.dataset.cf;
-    document.querySelector('.tab[data-t=b]')?.click(); renderActs(CURM);
-    setTimeout(()=>document.getElementById('actf')?.scrollIntoView({block:'start',behavior:'smooth'}),60); return; }
-  const seg=e.target.closest('[data-vf]');
-  if(seg && CURM){
-    const vf=seg.dataset.vf;
-    const box=document.getElementById('vfSum');
-    if(!box) return;
-    if(vf==='불참'){
-      box.hidden=false;
-      box.innerHTML='<div class="vfh">불참 <b>'+nf((CURM.cvote||{}).x||0)+'건</b></div>'
-        +'<p class="vfp">표결에 참여하지 않은 건이라 개별 안건 기록이 없어요.</p>';
-      return;
-    }
-    // 그 선택에 해당하는 쟁점 법안 목록 뽑기
-    const NM={'찬성':'1','반대':'2','기권':'3'};
-    const pos=(D.midx||[]).indexOf(CURM.cd);
-    const hits=[];
-    (D.bills||[]).forEach(b=>{ if(!b.c) return;
-      const v=((D.vfull||{})[b.id]||'')[pos];
-      if(v===NM[vf]) hits.push(b); });
-    hits.sort((a,b)=>(b.dt||'').localeCompare(a.dt||''));
-    box.hidden=false;
-    box.innerHTML =
-      '<div class="vfh"><span class="vfd vf-'+NM[vf]+'"></span>'+esc(vf)+' <b>'+nf(hits.length)+'건</b>'
-      + '<button class="vfx2" id="vfClose" aria-label="닫기"><svg class="ic-sm" aria-hidden="true"><use href="#i-x"/></svg></button></div>'
-      + (hits.length? '<ul class="vfl">'+hits.slice(0,3).map(b=>
-          '<li>'+esc(b.name.replace(/\(.*$/,'').slice(0,34))+'<em>'+esc(b.dt||'')+'</em></li>').join('')+'</ul>'
-          + (hits.length>3? '<div class="vfmore">외 '+nf(hits.length-3)+'건</div>':'')
-        : '<p class="vfp">해당하는 쟁점 표결이 없어요.</p>')
-      + (hits.length? '<button class="vfgo" data-vfgo="'+esc(vf)+'">의정활동에서 '+esc(vf)+' '+nf(hits.length)+'건 모두 보기 →</button>':'');
-    return;
-  }
-  // 요약 → 의정활동으로 이동
-  const go=e.target.closest('[data-vfgo]');
-  if(go && CURM){
-    ACT_F=go.dataset.vfgo;
-    document.querySelector('.tab[data-t=b]')?.click();
-    renderActs(CURM);
-    setTimeout(()=>document.getElementById('actf')?.scrollIntoView({block:'start',behavior:'smooth'}),60);
-    return;
-  }
-  if(e.target.closest('#vfClose')){ const b2=document.getElementById('vfSum'); if(b2){ b2.hidden=true; b2.innerHTML=''; } }
+  /* 그래프 클릭으로 필터·정렬을 바꾸는 동작은 제거했다(사용자 요청). 그래프는 표시 전용. */
 });
 const _open0=open;
 open=function(m){ CURM=m; ACT_F=null; _open0(m); renderCal(m); renderActs(m); };
