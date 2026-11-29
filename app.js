@@ -381,7 +381,7 @@ function renderHome(){
   h += '<section id="homeMine" class="homemine"></section>';
   /* 세 갈래: 공약 · 경제생활 · 국회의원 */
   h += '<section><div class="pillars">';
-  h += '<a class="pillar" href="#/공약"><span class="pk">공약</span><b>우리 지역 단체장이 약속한 것</b><span class="muted">시·도지사 16명 공약 '+pledgeN+'건, 시장·군수·구청장 226명의 5대 공약을 낱말·분야로 찾아봐요.</span><span class="pgo">공약 보기 →</span></a>';
+  h += '<a class="pillar" href="#/공약"><span class="pk">공약</span><b>우리 지역 단체장이 약속한 것</b><span class="muted">시·도지사 16명 공약 '+pledgeN+'건, 226곳 시장·군수·구청장의 5대 공약을 낱말·분야로 찾아봐요.</span><span class="pgo">공약 보기 →</span></a>';
   h += '<a class="pillar" href="#/경제"><span class="pk">경제생활</span><b>우리 동네 살림과 가게</b><span class="muted">시·군·구 226곳 세금 성적표, 시·도 살림, 문 열고 닫는 동네 가게와 브랜드를 봐요.</span><span class="pgo">경제생활 보기 →</span></a>';
   h += '<a class="pillar" href="#/의원"><span class="pk">국회의원</span><b>우리 국회의원이 한 일</b><span class="muted">299명의 표결·발의·발언·재산. 나와 같은 표결을 한 의원도 찾아요.</span><span class="pgo">국회의원 보기 →</span></a>';
   h += '</div></section>';
