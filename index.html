@@ -668,6 +668,58 @@ body.eng-on footer,body.eng-on main#app{display:none}
 .mxline{font-size:12.5px; padding:3px 0; line-height:1.5}
 .mxpb{display:grid; grid-template-columns:130px 1fr 40px; gap:8px; align-items:center; font-size:13px; padding:3px 0}
 .mxbar{height:7px; background:var(--rule2); border-radius:2px; overflow:hidden} .mxbar i{display:block; height:100%}
+/* 3문항 x 3단계 */
+.mxsteps{display:flex; gap:0; list-style:none; padding:0; margin:16px 0 0; max-width:520px; border:1px solid var(--rule); border-radius:6px; overflow:hidden}
+.mxsteps li{flex:1; display:flex; flex-direction:column; gap:1px; padding:8px 12px; font-size:12.5px; color:var(--ink3); border-right:1px solid var(--rule)}
+.mxsteps li:last-child{border-right:0}
+.mxsteps li b{font-size:13.5px; color:var(--ink2)}
+.mxsteps li.cur{background:var(--panel); box-shadow:inset 0 -2px 0 var(--accent)} .mxsteps li.cur b{color:var(--accent)}
+.mxsteps li.done b{color:var(--ink)} .mxsteps li.done span::before{content:"✓ "; color:var(--pos)}
+.mxwrap{max-width:860px; margin:16px 0 48px; scroll-margin-top:120px}
+.mxqhd{display:flex; justify-content:space-between; align-items:center; margin-bottom:8px}
+.mxqst{font-size:13px; font-weight:700; color:var(--accent)}
+.mxdots{display:flex; gap:6px} .mxdots i{width:22px; height:5px; border-radius:2px; background:var(--rule)} .mxdots i.on{background:var(--accent)} .mxdots i.cur{background:var(--accent); opacity:.45}
+.mxreshd{margin-bottom:6px} .mxreshd .mxt{margin-top:4px}
+.mxtie{font-size:14.5px; margin:0 0 6px}
+.mxres2{background:var(--panel); border:1px solid var(--rule); border-radius:8px; padding:6px 16px}
+.mxres2 .mxr:last-child{border-bottom:0}
+.mxcta{display:flex; gap:14px; align-items:center; justify-content:space-between; margin:14px 0; padding:16px 18px; border:1.5px solid var(--accent); border-radius:8px; background:var(--panel)}
+.mxcta b{display:block; font-size:16.5px} .mxcta span{display:block; font-size:13px; margin-top:3px}
+.mxgo{flex:none; font:inherit; font-weight:700; font-size:15px; padding:12px 18px; border:0; border-radius:6px; background:var(--accent); color:#fff; cursor:pointer}
+@media (max-width:640px){ .mxcta{flex-direction:column; align-items:stretch} .mxgo{width:100%} }
+.mxcols{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px}
+@media (max-width:760px){ .mxcols{grid-template-columns:1fr} }
+.mxpn{display:flex; gap:6px; align-items:center; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.mxmine{margin-top:26px} .mxmine h2{font-size:21px; margin-bottom:4px}
+.mxv{border:1px solid var(--rule); border-radius:8px; background:var(--panel); margin-top:8px}
+.mxv summary{display:flex; gap:10px; align-items:center; padding:12px 14px; cursor:pointer; list-style:none}
+.mxv summary::-webkit-details-marker{display:none}
+.mxvn{width:18px; color:var(--ink3); font-weight:700; font-size:13px; flex:none}
+.mxvmy{flex:none; font-size:12px; font-weight:700; padding:3px 7px; border-radius:4px; border:1px solid var(--rule)}
+.mxvmy.y{color:var(--pos); border-color:var(--pos)} .mxvmy.n{color:var(--neg); border-color:var(--neg)} .mxvmy.s{color:var(--ink3)}
+.mxvt{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px}
+.mxbill{font:inherit; text-align:left; background:none; border:0; padding:0; color:var(--ink); font-weight:700; font-size:15px; cursor:pointer; text-decoration:underline; text-decoration-color:var(--rule); text-underline-offset:3px}
+.mxbill:hover{color:var(--accent); text-decoration-color:var(--accent)}
+.mxv summary .mxbill{min-height:32px; padding:4px 0}
+.mxbill2{margin-top:10px; min-height:34px}
+.mxrh{display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap}
+.mxgo2{font:inherit; font-weight:700; font-size:14px; padding:9px 14px; border:1.5px solid var(--accent); border-radius:6px; background:transparent; color:var(--accent); cursor:pointer; min-height:38px}
+.mxp small{font-size:12px; font-weight:600; margin-left:1px; color:var(--ink3)}
+.mxvr{font-size:12.5px}
+.mxvchev{flex:none; width:10px; height:10px; border-right:2px solid var(--ink3); border-bottom:2px solid var(--ink3); transform:rotate(45deg); margin:0 4px 4px}
+.mxv[open] .mxvchev{transform:rotate(-135deg); margin-bottom:-4px}
+.mxvdet{padding:0 14px 14px 42px}
+@media (max-width:640px){ .mxvdet{padding-left:14px} }
+.mxvsec{font-size:12px; font-weight:700; color:var(--ink3); margin:10px 0 4px}
+.mxvp{display:grid; grid-template-columns:120px 1fr auto; gap:8px; align-items:center; font-size:12.5px; padding:2px 0}
+@media (max-width:640px){ .mxvp{grid-template-columns:96px 1fr; } .mxvp .mxvc{grid-column:2} }
+.mxvbar{display:flex; height:8px; background:var(--rule2); border-radius:2px; overflow:hidden}
+.mxvbar i{display:block; height:100%} .mxvbar i.y{background:var(--pos)} .mxvbar i.n{background:var(--neg)} .mxvbar i.a{background:#B98A2E}
+.mxvc{color:var(--ink2); white-space:nowrap}
+.mxvm{display:flex; flex-wrap:wrap; gap:6px}
+.mxvmc{font-size:12.5px; padding:5px 9px; border-radius:4px; border:1px solid var(--rule); color:var(--ink2); text-decoration:none; background:var(--bg)}
+.mxvmc.y{border-color:color-mix(in srgb, var(--pos) 50%, var(--rule))} .mxvmc.n{border-color:color-mix(in srgb, var(--neg) 50%, var(--rule))}
+.mxvmc.same{font-weight:700}
 .engcta{display:inline-block; margin-top:8px; font-size:13.5px; font-weight:700; color:var(--accent)}
 /* 홈 국회의원 카드: 원본 카드 기능 */
 .mcard{position:relative; cursor:pointer; text-align:left}
@@ -904,7 +956,7 @@ body.eng-on.sheet-on main#app{display:block}
     }).then(function(){
       /* local.js(우리 동네·의원 화면)가 app.js 라우터보다 먼저 정의되도록 순서 보장 */
       var t=document.createElement('script'); t.src='track.js?v=2'; t.async=false; document.body.appendChild(t);
-      var l=document.createElement('script'); l.src='local.js?v=26'; l.async=false; document.body.appendChild(l);
+      var l=document.createElement('script'); l.src='local.js?v=29'; l.async=false; document.body.appendChild(l);
       var s=document.createElement('script'); s.src='app.js?v=94'; s.async=false;
       s.onload=function(){ var b=document.getElementById('boot'); if(b){ b.classList.add('gone'); setTimeout(function(){ b.remove(); },260); } };
       s.onerror=function(){ fail('화면 코드를 불러오지 못했어요.'); };
