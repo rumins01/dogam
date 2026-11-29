@@ -369,7 +369,7 @@ function fillSidoBiz(N){
   }
 }
 function renderHome(){
-  document.title = '정치인 도감 · 국회부터 우리 동네까지';
+  document.title = '우리 동네 · 정치인 도감';
   var B = Object.keys(D.basic).map(function(cd){ return Object.assign({cd:cd}, D.basic[cd]); });
   var withRep = B.filter(function(b){ return b.report && b.report.grade; });
   var dist = {A:0,B:0,C:0,D:0}; withRep.forEach(function(b){ dist[b.report.grade]++; });
@@ -383,7 +383,7 @@ function renderHome(){
   h += '<h1>우리 동네를 움직이는 사람과 돈,<br>숫자로 보면 어떨까요?</h1>';
   h += '<p class="lead">동 이름 하나만 넣으면 우리 국회의원이 무엇에 찬성했는지, 시·도지사와 구청장이 누구이고 무얼 약속했는지, 우리 구 세금과 동네 가게가 어떤지 한 화면에 모아 드려요. 국회의원 299명과 전국 '+fmtN(withRep.length)+'개 시·군·구를 같은 잣대로 비교해요.</p>';
   h += '<div class="searchbox"><span class="ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5 18 18"/></svg></span><input id="q" placeholder="동 이름, 시·군·구, 국회의원 이름 (예: 옥수동, 수원시, 박성준)" autocomplete="off" aria-label="지역 검색"><div class="suggest" id="sg" hidden role="listbox" aria-live="polite" aria-label="검색 제안"></div></div>';
-  h += '<div class="quick"><a href="#/my">우리 동네 한 장</a><a href="#/의원">국회의원 299명</a><a href="full/#/발언">국정감사 발언</a><a href="#/tax">우리 동네 세금 등급</a><a href="#/spot">이 자리엔 뭐가 있었지?</a><a href="#/compare">두 지역 비교</a></div>';
+  h += '<div class="quick"><a href="#/my">우리 동네 한 장</a><a href="#/의원">국회의원 299명</a><a href="#/발언">국정감사·언론 발언</a><a href="#/지역구">지역구 지도</a><a href="#/tax">우리 동네 세금 등급</a><a href="#/spot">이 자리엔 뭐가 있었지?</a><a href="#/compare">두 지역 비교</a></div>';
   h += '</section>';
 
   /* 2. 데이터 인사이트 (지도 위) */
@@ -1851,11 +1851,12 @@ function route(){
   window.scrollTo(0,0);
   var m;
   var tab = 'home';
-  if (hsh.indexOf('#/tax')===0) tab='tax'; else if (hsh.indexOf('#/spot')===0) tab='spot'; else if (hsh.indexOf('#/brand')===0) tab='brand'; else if (hsh.indexOf('#/biz')===0) tab='spot'; else if (hsh.indexOf('#/my')===0) tab='my'; else if (hsh.indexOf('#/의원')===0) tab='mem';
+  if (hsh.indexOf('#/tax')===0) tab='tax'; else if (hsh.indexOf('#/spot')===0) tab='spot'; else if (hsh.indexOf('#/brand')===0) tab='brand'; else if (hsh.indexOf('#/biz')===0) tab='spot'; else if (hsh.indexOf('#/my')===0) tab='my'; else if (hsh.indexOf('#/의원')===0) tab='home'; else if (hsh.indexOf('#/지역구')===0) tab='map'; else if (hsh.indexOf('#/발언')===0) tab='speech'; else if (hsh.indexOf('#/법안')===0) tab='bill'; else if (hsh.indexOf('#/매칭')===0) tab='match';
   document.querySelectorAll('nav.tabs a').forEach(function(a){ a.classList.toggle('on', a.dataset.tab===tab); });
-  /* 옛 정치인 도감 링크: 발언·법안·매칭·지역구 지도·의원 상세 탭은 2차 이전 전까지 full/에서 연다 */
-  if (/^#\/(발언|법안|매칭|지역구|내의원)(\/|\?|$)/.test(hsh) || /^#\/의원\/[^\/?]+\/(의정활동|발언|재산|뉴스|청원|일정)/.test(hsh)){ location.replace('full/'+location.hash); return; }
-  if ((m = hsh.match(/^#\/의원\/([^\/?]+)/))) return renderMember(m[1]);
+  /* 발언·법안·매칭·지역구 지도는 같은 페이지 안의 엔진으로, 그 밖의 화면에서는 엔진을 숨긴다 */
+  if (/^#\/(발언|법안|매칭|지역구|내의원)(\/|\?|$)/.test(hsh)) return renderEngine(location.hash);
+  if (typeof hideEngine==='function') hideEngine();
+  if ((m = hsh.match(/^#\/의원\/([^\/?]+)(?:\/([^\/?]+))?/))) return renderMember(m[1], m[2]);
   if (/^#\/의원(\?|$)/.test(hsh)) return renderMembers();
   if ((m = hsh.match(/^#\/my(?:\/([^\/]+))?(?:\/(.+))?$/))) return renderMy(m[1], m[2]);
   if ((m = hsh.match(/^#\/sido\/(.+)$/))) return renderSido(m[1]);
@@ -1866,7 +1867,7 @@ function route(){
   if (hsh.indexOf('#/compare')===0) return renderCompare();
   if ((m = hsh.match(/^#\/brand\/(.+)$/))) return renderBrand(m[1]);
   if (hsh.indexOf('#/brand')===0) return renderBrand();
-  return renderHome();
+  return renderMembers(true);
 }
 countVisit();
 window.addEventListener('hashchange', route);
