@@ -760,7 +760,7 @@ body.eng-on footer,body.eng-on main#app{display:none}
     }).then(function(){
       /* local.js(우리 동네·의원 화면)가 app.js 라우터보다 먼저 정의되도록 순서 보장 */
       var t=document.createElement('script'); t.src='track.js?v=1'; t.async=false; document.body.appendChild(t);
-      var l=document.createElement('script'); l.src='local.js?v=7'; l.async=false; document.body.appendChild(l);
+      var l=document.createElement('script'); l.src='local.js?v=8'; l.async=false; document.body.appendChild(l);
       var s=document.createElement('script'); s.src='app.js?v=88'; s.async=false;
       s.onload=function(){ var b=document.getElementById('boot'); if(b){ b.classList.add('gone'); setTimeout(function(){ b.remove(); },260); } };
       s.onerror=function(){ fail('화면 코드를 불러오지 못했어요.'); };
