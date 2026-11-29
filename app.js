@@ -1856,8 +1856,9 @@ function route(){
   /* 발언·법안·매칭·지역구 지도는 같은 페이지 안의 엔진으로, 그 밖의 화면에서는 엔진을 숨긴다 */
   /* 의원 카드(홈)·의원 상세·발언·법안·매칭은 정치인 도감 엔진 그대로 */
   if (!hsh || hsh==='#' || hsh==='#/') return renderEngine('#/의원');
-  if (/^#\/(의원|발언|법안|매칭|내의원)(\/|\?|$)/.test(hsh)) return renderEngine(location.hash);
+  if (/^#\/(의원|발언|법안|내의원)(\/|\?|$)/.test(hsh)) return renderEngine(location.hash);
   if (typeof hideEngine==='function') hideEngine();
+  if (/^#\/매칭/.test(hsh)) return renderMatch();
   if ((m = hsh.match(/^#\/my(?:\/([^\/]+))?(?:\/(.+))?$/))) return renderMy(m[1], m[2]);
   if ((m = hsh.match(/^#\/sido\/(.+)$/))) return renderSido(m[1]);
   if ((m = hsh.match(/^#\/gu\/(.+)$/))) return renderGu(m[1]);
