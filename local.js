@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 13;
+var LOCAL_V = 14;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
   function get(f){ return fetch('local/'+f+'?v='+LOCAL_V).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }); }
@@ -575,7 +575,7 @@ function renderEngine(hash){
     ENG.frame = document.createElement('iframe');
     ENG.frame.title = '국회 기록'; ENG.frame.setAttribute('loading','eager');
     ENG.frame.style.cssText = 'display:block; width:100%; border:0; background:transparent';
-    ENG.frame.src = ENGINE_URL + hash;
+    ENG.frame.src = ENGINE_URL + '&v=' + LOCAL_V + hash;   /* 화면 코드가 바뀌면 엔진 파일도 새로 받게 */
     loadMembers();   /* 엔진 안에서 의원을 누르는 즉시 이동하도록 미리 받아 둔다 */
     ENG.frame.addEventListener('load', engineHook);
     host.appendChild(ENG.frame);
