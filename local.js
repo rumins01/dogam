@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 24;
+var LOCAL_V = 27;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
   function get(f){ return fetch('local/'+f+'?v='+LOCAL_V).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }); }
@@ -686,13 +686,17 @@ function unifiedMap(mode, zoomSido, L, DM){
   }
   function setVB(vb){
     curVB = vb; svg.setAttribute('viewBox', vb.join(' '));
-    var u = vb[2]/svg.clientWidth, k = vb[2]/VB0[2];
-    svg.querySelectorAll('#mLbS text').forEach(function(t){ t.style.fontSize=(14.5*u).toFixed(4); t.style.strokeWidth=(3*u).toFixed(4); t.style.opacity = k<0.22?0:Math.min(1,(k-0.1)*1.8); });
+    /* 지도는 상자 안에 가로·세로 중 좁은 쪽에 맞춰 들어가므로, 실제 화면 배율(getScreenCTM)로 글자 크기를 정한다 */
+    var ctm = svg.getScreenCTM(), u = ctm && ctm.a ? 1/ctm.a : vb[2]/svg.clientWidth, k = vb[2]/VB0[2];
+    svg.querySelectorAll('#mLbS text').forEach(function(t){ t.style.fontSize=(15*u).toFixed(4)+'px'; t.style.strokeWidth=(3.4*u).toFixed(4)+'px'; t.style.opacity = Math.max(0, Math.min(1, (k-0.55)*4)).toFixed(3); }); /* 확대하면 구역 이름이 대신하므로 시·도 이름은 감춘다 */
     var frag = '', list = mode==='dist' ? DM.f.map(function(f){ return {lb:f.lb, w:f.bb[2], t:f.n.replace(/^\S+\s/,'')}; }) : idx.map(function(x){ return {lb:x.u.lb, w:x.u.bb[2], t:x.u.n}; });
     list.forEach(function(x){
-      var wpx = x.w/u; if (wpx < 50) return;
-      if (x.lb[0]<vb[0]||x.lb[0]>vb[0]+vb[2]||x.lb[1]<vb[1]||x.lb[1]>vb[1]+vb[3]) return;
-      frag += '<text x="'+x.lb[0]+'" y="'+x.lb[1]+'" text-anchor="middle" style="font-size:'+(Math.min(12.5,10.5+(wpx-50)/60)*u).toFixed(4)+'; stroke-width:'+(2.2*u).toFixed(4)+'; font-weight:600">'+esc(x.t)+'</text>';
+      var wpx = x.w/u, fs = Math.min(14, 12 + (wpx-60)/80); if (wpx < 56 || k > 0.6) return;
+      /* 글자가 그 구역 폭 안에 들어갈 때만 이름을 단다 (넘치면 이웃 구역과 겹친다) */
+      if (x.t.length*fs*0.95 + 8 > wpx) return;
+      var hw = (x.t.length*fs*0.95/2 + 4)*u, hh = (fs/2 + 3)*u;
+      if (x.lb[0]-hw<vb[0]||x.lb[0]+hw>vb[0]+vb[2]||x.lb[1]-hh<vb[1]||x.lb[1]+hh>vb[1]+vb[3]) return;
+      frag += '<text class="rl" x="'+x.lb[0]+'" y="'+x.lb[1]+'" text-anchor="middle" dominant-baseline="central" style="font-size:'+(fs*u).toFixed(4)+'px; stroke-width:'+(3*u).toFixed(4)+'px">'+esc(x.t)+'</text>';
     });
     svg.querySelector('#mLbM').innerHTML = frag;
   }
