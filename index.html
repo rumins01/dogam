@@ -666,6 +666,87 @@ body.eng-on footer,body.eng-on main#app{display:none}
 .mxpb{display:grid; grid-template-columns:130px 1fr 40px; gap:8px; align-items:center; font-size:13px; padding:3px 0}
 .mxbar{height:7px; background:var(--rule2); border-radius:2px; overflow:hidden} .mxbar i{display:block; height:100%}
 .engcta{display:inline-block; margin-top:8px; font-size:13.5px; font-weight:700; color:var(--accent)}
+/* 홈 국회의원 카드: 원본 카드 기능 */
+.mcard{position:relative; cursor:pointer; text-align:left}
+.mcard:focus-visible,.mrow:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.mstar{position:absolute; top:10px; right:10px; width:28px; height:28px; border:0; background:transparent; cursor:pointer; color:var(--ink3); padding:4px; border-radius:4px}
+.mstar svg{width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.5}
+.mstar.on{color:#E0A100} .mstar.on svg{fill:currentColor}
+.mcmp{position:absolute; top:12px; right:44px; font:inherit; font-size:11.5px; font-weight:700; padding:3px 8px; border-radius:4px; border:1px solid var(--rule); background:var(--panel); color:var(--ink2); cursor:pointer}
+.mcmp.on{background:var(--accent); border-color:var(--accent); color:#fff}
+.mcard .mtx{padding-right:84px}
+.are{background:#A8763E} .afi{background:#3F6A9E} .aet{background:#8A8580}
+.mstool{display:grid; grid-template-columns:minmax(0,1fr) 200px 160px auto; gap:8px; align-items:center; margin-top:12px}
+@media (max-width:760px){ .mstool{grid-template-columns:1fr 1fr} .mstool .mssb{grid-column:1 / -1} }
+.mstool .search{padding:9px 12px; font-size:14px}
+.mssb input{padding:11px 16px 11px 42px; font-size:15px}
+.msidx{display:flex; gap:2px; flex-wrap:wrap; align-items:center; margin:8px 0 0; font-size:13px}
+.msidx button{font:inherit; font-weight:700; border:0; background:transparent; color:var(--ink2); padding:6px 8px; cursor:pointer; border-radius:4px}
+.msidx button:disabled{color:var(--rule); cursor:default} .msidx button:not(:disabled):hover{background:var(--bg2)}
+.msgrp{margin:22px 0 -4px; padding-bottom:6px; border-bottom:1px solid var(--rule); font-size:18px; scroll-margin-top:130px}
+.mlist{border-top:1px solid var(--rule); margin:14px 0 8px}
+.mrow{display:grid; grid-template-columns:28px minmax(120px,1.2fr) minmax(120px,1.6fr) 72px 60px 70px 80px 54px; gap:8px; align-items:center; padding:8px 4px; border-bottom:1px solid var(--rule2); font-size:13.5px; cursor:pointer}
+.mrow:hover{background:var(--bg2)} .mrow .mstar,.mrow .mcmp{position:static}
+.mrn b::before{content:""; display:inline-block; width:8px; height:8px; background:var(--pc); margin-right:6px; border-radius:1px}
+@media (max-width:760px){ .mrow{grid-template-columns:28px 1fr 70px 54px} .mrow .mrd,.mrow span.tn:nth-of-type(n+4){display:none} }
+.msmorebtn{display:block; width:100%; margin:6px 0 10px; font:inherit; font-size:14.5px; font-weight:700; padding:13px; border:1px solid var(--rule); border-radius:6px; background:var(--panel); color:var(--ink); cursor:pointer}
+.msmorebtn:hover{border-color:var(--accent); color:var(--accent)}
+#dgCmpBar{position:fixed; left:50%; bottom:16px; transform:translateX(-50%) translateY(140%); z-index:70; display:flex; gap:10px; align-items:center; background:var(--ink); color:var(--bg); padding:10px 12px 10px 16px; border-radius:8px; font-size:13.5px; max-width:calc(100vw - 24px); transition:transform .2s cubic-bezier(.2,0,0,1)}
+#dgCmpBar.on{transform:translateX(-50%) translateY(0)}
+#dgCmpBar:not(.on){visibility:hidden; pointer-events:none}
+#dgCmpBar span{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:42vw; opacity:.85}
+#dgCmpBar button{font:inherit; font-weight:700; border:0; border-radius:4px; padding:7px 12px; cursor:pointer}
+#dgCmpBar .go{background:var(--accent); color:#fff} #dgCmpBar .clr{background:transparent; color:var(--bg); opacity:.7}
+#dgCmpModal{position:fixed; inset:0; z-index:90; background:rgba(10,10,12,.45); display:none; align-items:flex-start; justify-content:center; padding:6vh 12px; overflow:auto}
+#dgCmpModal.on{display:flex}
+.dgcmpin{background:var(--bg); border:1px solid var(--rule); border-radius:8px; width:min(920px,100%); padding:18px 20px; box-shadow:0 8px 24px rgba(26,25,23,.18)}
+.dgcmphd{display:flex; justify-content:space-between; align-items:center; margin-bottom:10px}
+.dgcmpgrid{display:grid; gap:0; overflow-x:auto}
+.dgcmpgrid > *{padding:10px 8px; border-bottom:1px solid var(--rule2)}
+.dgcmpm{display:flex; flex-direction:column; gap:3px; align-items:flex-start; font-size:12.5px}
+.dgcmpm img{width:44px; height:56px; object-fit:cover; object-position:center top; border-radius:2px}
+.dgcmpk{font-size:12.5px; color:var(--ink3); font-weight:600}
+.dgcmpv{font-size:16px; font-weight:800; font-variant-numeric:tabular-nums}
+.dgcmpv small{display:block; font-size:11.5px; font-weight:500; color:var(--ink3)}
+.dgcmpv.best{color:var(--accent)}
+/* 원본 상세 창을 지금 화면 위에 겹쳐 띄우기 */
+#engHost.eng-sheet{position:fixed; inset:0; z-index:85; background:transparent}
+#engHost.eng-sheet #engBar,#engHost.eng-sheet #engLoad{display:none}
+#engHost.eng-sheet iframe{height:100vh !important; height:100dvh !important}
+body.sheet-on{overflow:hidden}
+body.eng-on.sheet-on main#app{display:block}
+@media (max-width:640px){
+  .hero h1{font-size:30px; line-height:1.25}
+  .hero .quick{display:flex; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; justify-content:flex-start}
+  .hero .quick::-webkit-scrollbar{display:none}
+  .hero .quick a{flex:none; white-space:nowrap}
+  #dgCmpBar{padding:8px 8px 8px 12px; gap:6px; font-size:13px; bottom:10px}
+  #dgCmpBar button{padding:7px 10px; white-space:nowrap}
+  .mcard .mtx{padding-right:78px}
+}
+#mcards,#mcardsH,#insights{scroll-margin-top:120px}
+.mscnt{margin:8px 0 0; font-size:13px; min-height:1em}
+.msidx.stick{position:sticky; z-index:20; background:var(--bg); padding:6px 0; border-bottom:1px solid var(--rule2)}
+.msidx button.on{background:var(--accent); color:#fff}
+.msidx .mstop{margin-left:auto; font-weight:600; color:var(--ink3)}
+.msview button[aria-pressed="true"]{background:var(--ink); color:var(--bg)}
+#dgToast{position:fixed; left:50%; bottom:76px; transform:translateX(-50%); z-index:95; background:var(--ink); color:var(--bg); padding:10px 14px; border-radius:6px; font-size:13.5px; opacity:0; pointer-events:none; transition:opacity .2s; max-width:calc(100vw - 32px)}
+#dgToast.on{opacity:1}
+.asmfoot summary{cursor:pointer; font-weight:700; font-size:14px}
+@media (max-width:640px){
+  .mstar{width:36px; height:36px; top:6px; right:6px; padding:8px}
+  .mcmp{min-height:32px; right:46px; top:8px}
+  #msp .chip, .msidx button{min-height:34px}
+  #dgCmpBar span{display:inline; max-width:28vw}
+  #msp{display:flex; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin-right:-16px; padding-right:16px}
+  #msp::-webkit-scrollbar{display:none}
+  #msp > *{flex:none}
+  .msidx.stick{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none}
+  .msidx.stick::-webkit-scrollbar{display:none}
+  .msidx.stick > *{flex:none}
+  .msidx button{min-width:32px}
+  .mstool .seg2{justify-self:start}
+}
 /* 의원 화면 안 탭 */
 .mtabs{display:flex; gap:2px; border-bottom:1px solid var(--rule); margin:-12px 0 28px; overflow-x:auto; scrollbar-width:none}
 .mtabs::-webkit-scrollbar{display:none}
@@ -715,9 +796,8 @@ body.eng-on footer,body.eng-on main#app{display:none}
   <button class="themebtn" id="themeBtn" onclick="cycleTheme()" aria-label="화면 밝기 바꾸기"></button>
 </div></header>
 <nav class="tabs"><div class="wrap">
-  <a href="#" data-tab="home">국회의원</a>
+  <a href="#" data-tab="home">우리 동네</a>
   <a href="#/매칭" data-tab="match">나와 같은 의원</a>
-  <a href="#/my" data-tab="my">우리 동네</a>
   <a href="#/발언" data-tab="speech">발언</a>
   <a href="#/법안" data-tab="bill">법안</a>
   <a href="#/지역구" data-tab="map">지도</a>
@@ -820,9 +900,9 @@ body.eng-on footer,body.eng-on main#app{display:none}
       return runScript(text[0]).then(function(){ return runScript(text[1]); });
     }).then(function(){
       /* local.js(우리 동네·의원 화면)가 app.js 라우터보다 먼저 정의되도록 순서 보장 */
-      var t=document.createElement('script'); t.src='track.js?v=1'; t.async=false; document.body.appendChild(t);
-      var l=document.createElement('script'); l.src='local.js?v=16'; l.async=false; document.body.appendChild(l);
-      var s=document.createElement('script'); s.src='app.js?v=91'; s.async=false;
+      var t=document.createElement('script'); t.src='track.js?v=2'; t.async=false; document.body.appendChild(t);
+      var l=document.createElement('script'); l.src='local.js?v=23'; l.async=false; document.body.appendChild(l);
+      var s=document.createElement('script'); s.src='app.js?v=94'; s.async=false;
       s.onload=function(){ var b=document.getElementById('boot'); if(b){ b.classList.add('gone'); setTimeout(function(){ b.remove(); },260); } };
       s.onerror=function(){ fail('화면 코드를 불러오지 못했어요.'); };
       document.body.appendChild(s);
