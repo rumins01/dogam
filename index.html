@@ -565,6 +565,51 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,su
 .hero::before,.hero::after{background:none !important}
 .boottrack i,#bootBar{background:var(--accent) !important}
 .ava{border-radius:6px !important}
+/* 엔진(발언·법안·매칭·지역구 지도): 머리말 아래를 꽉 채우고 바깥 스크롤을 잠근다 */
+body.eng-on{overflow:hidden}
+body.eng-on footer,body.eng-on main#app{display:none}
+#engHost{width:100%}
+#engHost[hidden]{display:none}
+/* 홈: 의원 프로필 카드 (정치인 도감 카드 규칙) */
+.mhero{padding:28px 0 6px}
+.mhero h1{font-size:clamp(26px,3.6vw,38px)}
+.mhero .muted{max-width:760px; margin-top:6px}
+.mctl{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:14px 0 4px}
+.mctl .chiprow{flex:1 1 520px}
+.psw{display:inline-block; width:9px; height:9px; border-radius:1px; margin-right:2px}
+.mgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:11px; margin:14px 0 40px}
+.mcard{display:block; background:var(--panel); border:1px solid var(--rule); border-radius:8px; padding:15px 15px 16px; transition:border-color .16s cubic-bezier(.2,0,0,1), background .16s cubic-bezier(.2,0,0,1)}
+.mcard:hover{background:var(--bg2); border-color:var(--ink3)}
+.mhd{display:flex; gap:11px; align-items:flex-start; min-width:0}
+.mph{width:44px; height:56px; flex:none; border-radius:2px; overflow:hidden; background:var(--bg2); display:block}
+.mph img{width:100%; height:100%; object-fit:cover; object-position:center top; display:block; filter:grayscale(.55) contrast(1.03); transition:filter .2s}
+.mcard:hover .mph img{filter:none}
+.mph.nb{display:flex; align-items:center; justify-content:center; font-weight:700; color:var(--ink3)}
+.mtx{min-width:0; flex:1}
+.mnm{font-weight:800; font-size:18px; letter-spacing:-.035em; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.mnm::before{content:""; display:inline-block; width:9px; height:9px; background:var(--pc); margin-right:7px; vertical-align:1px; border-radius:1px}
+.mpt{font-size:11.5px; color:var(--ink3); margin-top:1px}
+.mdg{margin-top:5px; font-size:12.5px; color:var(--ink2); font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.macard{margin-top:10px; padding-top:9px; border-top:1px solid var(--rule); font-size:11px}
+.macard.none{color:var(--ink3)}
+.marow{display:flex; align-items:baseline; gap:6px; min-width:0}
+.mal{color:var(--ink3); font-weight:600; font-size:10.5px; flex:none}
+.marow b{font-family:ui-monospace,"SF Mono",Menlo,monospace; font-size:13px; font-weight:800; color:var(--ink); letter-spacing:-.02em}
+.marow em{font-style:normal; color:var(--ink3); font-size:10.5px; font-family:ui-monospace,"SF Mono",Menlo,monospace}
+.marow em.pos{color:var(--pos)} .marow em.neg{color:var(--neg)}
+.mark{margin-left:auto; font-weight:700; color:var(--ink2); font-size:12px} .mark i{font-style:normal; font-weight:500; color:var(--ink3); font-size:10.5px}
+.mmix{display:flex; height:5px; margin:7px 0 5px; border-radius:2px; overflow:hidden; background:var(--rule2)}
+.mmix i{display:block; height:100%}
+.vy{background:var(--pos)} .vn{background:var(--neg)} .va{background:var(--warn)}
+.mleg{display:flex; gap:10px; color:var(--ink2); font-size:10.5px}
+.mleg i{display:inline-block; width:7px; height:7px; margin-right:4px; border-radius:1px}
+.msb{margin-top:9px; display:flex; justify-content:space-between; font-size:12px; color:var(--ink3)} .msb b{color:var(--ink)}
+/* 의원 화면 안 탭 */
+.mtabs{display:flex; gap:2px; border-bottom:1px solid var(--rule); margin:-12px 0 28px; overflow-x:auto; scrollbar-width:none}
+.mtabs::-webkit-scrollbar{display:none}
+.mtabs a{padding:10px 14px; font-size:14.5px; font-weight:600; color:var(--ink3); border-bottom:2px solid transparent; white-space:nowrap}
+.mtabs a.on{color:var(--ink); border-bottom-color:var(--accent)}
+.mtabs a:hover{color:var(--ink2)}
 </style>
 <script>
 (function(){
@@ -608,10 +653,12 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,su
   <button class="themebtn" id="themeBtn" onclick="cycleTheme()" aria-label="화면 밝기 바꾸기"></button>
 </div></header>
 <nav class="tabs"><div class="wrap">
-  <a href="#" data-tab="home">홈</a>
+  <a href="#" data-tab="home">국회의원</a>
   <a href="#/my" data-tab="my">우리 동네</a>
-  <a href="#/의원" data-tab="mem">국회의원</a>
-  <a href="full/#/발언" data-tab="full">발언·법안</a>
+  <a href="#/발언" data-tab="speech">발언</a>
+  <a href="#/법안" data-tab="bill">법안</a>
+  <a href="#/지역구" data-tab="map">지역구 지도</a>
+  <a href="#/매칭" data-tab="match">표결 매칭</a>
   <a href="#/tax" data-tab="tax">세금 성적표</a>
   <a href="#/spot" data-tab="spot">동네 가게</a>
   <a href="#/brand" data-tab="brand">브랜드</a>
@@ -713,8 +760,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,su
     }).then(function(){
       /* local.js(우리 동네·의원 화면)가 app.js 라우터보다 먼저 정의되도록 순서 보장 */
       var t=document.createElement('script'); t.src='track.js?v=1'; t.async=false; document.body.appendChild(t);
-      var l=document.createElement('script'); l.src='local.js?v=2'; l.async=false; document.body.appendChild(l);
-      var s=document.createElement('script'); s.src='app.js?v=86'; s.async=false;
+      var l=document.createElement('script'); l.src='local.js?v=7'; l.async=false; document.body.appendChild(l);
+      var s=document.createElement('script'); s.src='app.js?v=88'; s.async=false;
       s.onload=function(){ var b=document.getElementById('boot'); if(b){ b.classList.add('gone'); setTimeout(function(){ b.remove(); },260); } };
       s.onerror=function(){ fail('화면 코드를 불러오지 못했어요.'); };
       document.body.appendChild(s);
