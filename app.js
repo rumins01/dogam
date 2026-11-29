@@ -1851,10 +1851,10 @@ function route(){
   window.scrollTo(0,0);
   var m;
   var tab = 'home';
-  if (hsh.indexOf('#/tax')===0) tab='tax'; else if (hsh.indexOf('#/spot')===0) tab='spot'; else if (hsh.indexOf('#/brand')===0) tab='brand'; else if (hsh.indexOf('#/biz')===0) tab='spot'; else if (hsh.indexOf('#/my')===0) tab='my'; else if (hsh.indexOf('#/의원')===0) tab='home'; else if (hsh.indexOf('#/지역구')===0) tab='map'; else if (hsh.indexOf('#/발언')===0) tab='speech'; else if (hsh.indexOf('#/법안')===0) tab='bill'; else if (hsh.indexOf('#/매칭')===0) tab='match';
+  if (hsh.indexOf('#/tax')===0) tab='map'; else if (hsh.indexOf('#/spot')===0) tab='spot'; else if (hsh.indexOf('#/brand')===0) tab='brand'; else if (hsh.indexOf('#/biz')===0) tab='spot'; else if (hsh.indexOf('#/my')===0) tab='my'; else if (hsh.indexOf('#/의원')===0) tab='home'; else if (hsh.indexOf('#/지역구')===0) tab='map'; else if (hsh.indexOf('#/발언')===0) tab='speech'; else if (hsh.indexOf('#/법안')===0) tab='bill'; else if (hsh.indexOf('#/매칭')===0) tab='match';
   document.querySelectorAll('nav.tabs a').forEach(function(a){ a.classList.toggle('on', a.dataset.tab===tab); });
   /* 발언·법안·매칭·지역구 지도는 같은 페이지 안의 엔진으로, 그 밖의 화면에서는 엔진을 숨긴다 */
-  if (/^#\/(발언|법안|매칭|지역구|내의원)(\/|\?|$)/.test(hsh)) return renderEngine(location.hash);
+  if (/^#\/(발언|법안|매칭|내의원)(\/|\?|$)/.test(hsh)) return renderEngine(location.hash);
   if (typeof hideEngine==='function') hideEngine();
   if ((m = hsh.match(/^#\/의원\/([^\/?]+)(?:\/([^\/?]+))?/))) return renderMember(m[1], m[2]);
   if (/^#\/의원(\?|$)/.test(hsh)) return renderMembers();
@@ -1863,7 +1863,9 @@ function route(){
   if ((m = hsh.match(/^#\/gu\/(.+)$/))) return renderGu(m[1]);
   if ((m = hsh.match(/^#\/biz\/(.+)$/))) return renderBizN(m[1]);
   if ((m = hsh.match(/^#\/spot(?:\/(.+))?$/))) return renderSpotN(m[1]);
-  if ((m = hsh.match(/^#\/tax(?:\/(.+))?$/))) return renderTax(m[1]);
+  /* 지역구 지도와 세금 지도는 하나의 지도 (보기 전환) */
+  if ((m = hsh.match(/^#\/tax(?:\/(.+))?$/))) return renderMap('tax', m[1]);
+  if ((m = hsh.match(/^#\/지역구(?:\/(.+))?$/))) return renderMap('dist', m[1]);
   if (hsh.indexOf('#/compare')===0) return renderCompare();
   if ((m = hsh.match(/^#\/brand\/(.+)$/))) return renderBrand(m[1]);
   if (hsh.indexOf('#/brand')===0) return renderBrand();

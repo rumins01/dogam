@@ -604,6 +604,30 @@ body.eng-on footer,body.eng-on main#app{display:none}
 .mleg{display:flex; gap:10px; color:var(--ink2); font-size:10.5px}
 .mleg i{display:inline-block; width:7px; height:7px; margin-right:4px; border-radius:1px}
 .msb{margin-top:9px; display:flex; justify-content:space-between; font-size:12px; color:var(--ink3)} .msb b{color:var(--ink)}
+/* 하나로 합친 지도 */
+.umbar{display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:10px}
+.seg2{display:inline-flex; border:1px solid var(--rule); border-radius:4px; overflow:hidden; background:var(--panel)}
+.seg2 button{font:inherit; font-size:13.5px; font-weight:600; padding:8px 14px; border:0; background:transparent; color:var(--ink2); cursor:pointer}
+.seg2 button+button{border-left:1px solid var(--rule)}
+.seg2 button[aria-selected="true"]{background:var(--ink); color:var(--bg)}
+.umchk{font-size:13px; color:var(--ink2); display:inline-flex; gap:6px; align-items:center; cursor:pointer}
+.umwrap{display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:14px; align-items:start; margin-top:10px}
+@media (max-width:900px){ .umwrap{grid-template-columns:1fr} }
+#upanel{min-height:200px}
+#map path.mb{fill:var(--bg2); stroke:none; pointer-events:none}
+#map path.dn{stroke:var(--panel); stroke-width:.7; vector-effect:non-scaling-stroke; cursor:pointer; opacity:.9}
+#map path.dn:hover{opacity:1; filter:brightness(1.12)}
+#map path.dl{fill:none; stroke:var(--ink); stroke-width:1.1; stroke-dasharray:3 2.5; vector-effect:non-scaling-stroke; pointer-events:none; opacity:.55}
+#map path.gl{fill:none; stroke:var(--panel); stroke-width:.5; vector-effect:non-scaling-stroke; pointer-events:none; opacity:.85}
+#map path.sel{fill:none; stroke:var(--ink); stroke-width:2.6; vector-effect:non-scaling-stroke; pointer-events:none}
+.upm{display:flex; gap:12px; align-items:center}
+@media (max-width:640px){
+  #mjump{display:flex; flex-wrap:nowrap; overflow-x:auto; gap:6px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+  #mjump::-webkit-scrollbar{display:none}
+  #mjump button{flex:none}
+  .umbar{gap:8px}
+}
+.upm img{width:44px; height:56px; object-fit:cover; object-position:center top; border-radius:2px; flex:none}
 /* 의원 화면 안 탭 */
 .mtabs{display:flex; gap:2px; border-bottom:1px solid var(--rule); margin:-12px 0 28px; overflow-x:auto; scrollbar-width:none}
 .mtabs::-webkit-scrollbar{display:none}
@@ -657,9 +681,8 @@ body.eng-on footer,body.eng-on main#app{display:none}
   <a href="#/my" data-tab="my">우리 동네</a>
   <a href="#/발언" data-tab="speech">발언</a>
   <a href="#/법안" data-tab="bill">법안</a>
-  <a href="#/지역구" data-tab="map">지역구 지도</a>
+  <a href="#/지역구" data-tab="map">지도</a>
   <a href="#/매칭" data-tab="match">표결 매칭</a>
-  <a href="#/tax" data-tab="tax">세금 성적표</a>
   <a href="#/spot" data-tab="spot">동네 가게</a>
   <a href="#/brand" data-tab="brand">브랜드</a>
 </div></nav>
@@ -760,8 +783,8 @@ body.eng-on footer,body.eng-on main#app{display:none}
     }).then(function(){
       /* local.js(우리 동네·의원 화면)가 app.js 라우터보다 먼저 정의되도록 순서 보장 */
       var t=document.createElement('script'); t.src='track.js?v=1'; t.async=false; document.body.appendChild(t);
-      var l=document.createElement('script'); l.src='local.js?v=8'; l.async=false; document.body.appendChild(l);
-      var s=document.createElement('script'); s.src='app.js?v=88'; s.async=false;
+      var l=document.createElement('script'); l.src='local.js?v=11'; l.async=false; document.body.appendChild(l);
+      var s=document.createElement('script'); s.src='app.js?v=89'; s.async=false;
       s.onload=function(){ var b=document.getElementById('boot'); if(b){ b.classList.add('gone'); setTimeout(function(){ b.remove(); },260); } };
       s.onerror=function(){ fail('화면 코드를 불러오지 못했어요.'); };
       document.body.appendChild(s);
