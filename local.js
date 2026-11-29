@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 9;
+var LOCAL_V = 10;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
   function get(f){ return fetch('local/'+f+'?v='+LOCAL_V).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }); }
@@ -37,6 +37,8 @@ function nameOfCd(cd){
   var b = D.basic[cd]; return b ? b.sido+' '+b.name : cd;
 }
 function wa(w){ var c=String(w).charCodeAt(String(w).length-1); return (c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28)?'과':'와'; }
+/* 비동기로 늦게 도착한 화면이 이미 바뀐 주소 위에 그려지지 않게 */
+function stillOn(re){ var h = location.hash||''; try{ h = decodeURIComponent(h); }catch(e){} return re.test(h); }
 function myHref(cd, dong){ return '#/my/'+encodeURIComponent(cd)+(dong?'/'+encodeURIComponent(dong):''); }
 
 /* ---------- 검색: 동 이름과 새 구 이름까지 ---------- */
@@ -148,6 +150,7 @@ function renderMy(cd, dong){
 }
 
 function drawMy(L, cd, dong){
+  if (!stillOn(/^#\/my\//)) return;
   var ds = L.index[cd];
   if (!ds){ APP.innerHTML = '<div class="skel">해당 지역을 찾지 못했어요. <a class="lk" href="#/my">다시 고르기</a></div>'; return; }
   var special = cd.charAt(0)==='#';
@@ -338,6 +341,7 @@ function renderMembers(isHome){
   document.title = isHome ? '정치인 도감 · 국회부터 우리 동네까지' : '국회의원 299명 · 정치인 도감';
   APP.innerHTML = '<div class="skel">국회의원 카드를 불러오는 중이에요…</div>';
   loadMembers().then(function(M){
+    if (!stillOn(/^(#\/?)?$|^#\/의원(\?|$)/)) return;
     var parties = {}; M.list.forEach(function(m){ parties[m.party]=(parties[m.party]||0)+1; });
     var plist = Object.keys(parties).sort(function(a,b){ return parties[b]-parties[a]; });
     var h = '<section class="mhero"><h1>제22대 국회의원 '+M.list.length+'명</h1>';
@@ -386,6 +390,7 @@ function renderMember(key, tab){
 }
 
 function drawMember(x, M, L, tab){
+  if (!stillOn(/^#\/의원\//)) return;
   var S = M.meta.stats || {};
   document.title = x.name+' 의원 · 정치인 도감';
   var base = memHref(x);
@@ -535,8 +540,8 @@ function engineHook(){
     var cd = t.getAttribute('data-cd'); if (!cd) return;
     /* 옛 앱의 D도 내부 범위라, 이 페이지가 가진 의원 목록으로 이름을 찾는다 */
     e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-    loadMembers().then(function(M){ var m = M.list.filter(function(z){ return z.cd===cd; })[0];
-      location.hash = m ? memHref(m) : '#/의원/'+encodeURIComponent(cd); });
+    var go = function(M){ var m = M && M.list.filter(function(z){ return z.cd===cd; })[0]; location.hash = m ? memHref(m) : '#/의원/'+encodeURIComponent(cd); };
+    if (MEMBERS) go(MEMBERS); else loadMembers().then(go, function(){ go(null); });
   }, true);
   /* 엔진 주소 → 바깥 주소 (기록만 바꾸고 다시 그리지 않음) */
   function up(){
@@ -565,6 +570,7 @@ function renderEngine(hash){
     ENG.frame.title = '국회 기록'; ENG.frame.setAttribute('loading','eager');
     ENG.frame.style.cssText = 'display:block; width:100%; border:0; background:transparent';
     ENG.frame.src = ENGINE_URL + hash;
+    loadMembers();   /* 엔진 안에서 의원을 누르는 즉시 이동하도록 미리 받아 둔다 */
     ENG.frame.addEventListener('load', engineHook);
     host.appendChild(ENG.frame);
     window.addEventListener('resize', engineFit);
