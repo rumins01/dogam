@@ -3536,7 +3536,7 @@ function applyRoute(){
     render();
 
     if(memberName){
-      const m=(D.members||[]).find(x=>x.name===memberName);
+      const m=(D.members||[]).find(x=>x.cd===memberName)||(D.members||[]).find(x=>x.name===memberName);
       if(m){
         open(m);
         const tabSlug=p[p.length-1];

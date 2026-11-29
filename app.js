@@ -369,7 +369,7 @@ function fillSidoBiz(N){
   }
 }
 function renderHome(){
-  document.title = '우리 동네 · 정치인 도감';
+  document.title = '정치인 도감 · 우리 동네를 맡은 사람들';
   var B = Object.keys(D.basic).map(function(cd){ return Object.assign({cd:cd}, D.basic[cd]); });
   var withRep = B.filter(function(b){ return b.report && b.report.grade; });
   var dist = {A:0,B:0,C:0,D:0}; withRep.forEach(function(b){ dist[b.report.grade]++; });
@@ -380,10 +380,10 @@ function renderHome(){
   /* 1. 히어로 */
   h += '<div id="admStat" class="admstat" hidden></div>';
   h += '<section class="hero">';
-  h += '<h1>우리 동네를 움직이는 사람과 돈,<br>숫자로 보면 어떨까요?</h1>';
-  h += '<p class="lead">동 이름 하나만 넣으면 우리 국회의원이 무엇에 찬성했는지, 시·도지사와 구청장이 누구이고 무얼 약속했는지, 우리 구 세금과 동네 가게가 어떤지 한 화면에 모아 드려요. 국회의원 299명과 전국 '+fmtN(withRep.length)+'개 시·군·구를 같은 잣대로 비교해요.</p>';
+  h += '<h1><span style="white-space:nowrap">우리 동네를 맡은</span> <span style="white-space:nowrap">사람들,</span><br>한 일로 보세요</h1>';
+  h += '<p class="lead">동 이름이나 의원 이름 하나로, 국회의원·구청장·우리 구 살림을 한 장에.</p>';
   h += '<div class="searchbox"><span class="ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5 18 18"/></svg></span><input id="q" placeholder="동 이름, 시·군·구, 국회의원 이름 (예: 옥수동, 수원시, 박성준)" autocomplete="off" aria-label="지역 검색"><div class="suggest" id="sg" hidden role="listbox" aria-live="polite" aria-label="검색 제안"></div></div>';
-  h += '<div class="quick"><a href="#/my">우리 동네 한 장</a><a href="#/의원">국회의원 299명</a><a href="#/발언">국정감사·언론 발언</a><a href="#/지역구">지역구 지도</a><a href="#/tax">우리 동네 세금 등급</a><a href="#/spot">이 자리엔 뭐가 있었지?</a><a href="#/compare">두 지역 비교</a></div>';
+  h += '<div class="quick"><a href="#/매칭">나와 같은 표결을 한 의원 찾기</a><a href="#mcards" data-jump="mcards">국회의원 299명</a><a href="#/지역구">지도</a><a href="#/compare">두 동네 비교</a></div>';
   h += '</section>';
 
   /* 2. 데이터 인사이트 (지도 위) */
@@ -396,14 +396,9 @@ function renderHome(){
   var trip = S.filter(function(s){return s.wallet&&s.wallet.trip&&s.wallet.trip.prev22;}).map(function(s){ return {k:s.k, d:(s.wallet.trip.amt/s.wallet.trip.prev22.amt-1)*100, amt:s.wallet.trip.amt}; }).sort(function(a,b){return b.d-a.d;});
   var cdOf = function(b){ return '#/gu/'+b.cd; };
   var chHi = byCh[byCh.length-1];
-  h += '<section><h2>데이터 인사이트</h2><div class="kpirow" id="insights">';
-  h += kpiCard('인구', '+'+pu[0].dp.toFixed(0)+'%', 'pos', '<b>'+esc(pu[0].name)+'</b> 12년 인구 증가 · 전국 1위', cdOf(pu[0]));
-  h += kpiCard('세금 체납', (chHi.report.chRatio/byCh[0].report.chRatio).toFixed(0)+'배', 'neg', '<b>'+esc(byCh[0].name)+'</b> '+byCh[0].report.chRatio.toFixed(2)+'% vs <b>'+esc(chHi.name)+'</b> '+chHi.report.chRatio.toFixed(1)+'%', cdOf(chHi));
-  h += kpiCard('단체장의 지갑', '+'+trip[0].d.toFixed(0)+'%', 'neg', '<b>'+esc(trip[0].k)+'</b> 국외여비 4년 증가 · 2026 편성', '#/sido/'+(trip[0].k==='광주'||trip[0].k==='전남'?'전남광주':trip[0].k));
-  h += '<div class="kpi kload" id="kNet"><div class="ktag">상권</div><div class="knum">·</div><div class="klab muted">불러오는 중</div></div>';
-  h += '<div class="kpi kload" id="kUp"><div class="ktag">업종</div><div class="knum">·</div><div class="klab muted">불러오는 중</div></div>';
-  h += '<div class="kpi kload" id="kDn"><div class="ktag">업종</div><div class="knum">·</div><div class="klab muted">불러오는 중</div></div>';
-  h += '</div></section>';
+  h += '<section><div class="sechead"><div><h2>데이터 인사이트</h2><p class="lead" style="font-size:14.5px">국회와 우리 동네에서 눈에 띄는 숫자예요. 누르면 그 기록으로 가요.</p></div></div><div class="kpirow" id="insights"></div><details class="fold" style="margin-top:10px"><summary class="fine">이 숫자들은 어떻게 셌나요</summary><p class="fine" style="line-height:1.7; margin-top:6px">쟁점 표결은 22대 본회의 기명표결 중 반대가 10표 이상 나온 표결이에요. 표결 참여율은 기명표결에 실제로 참여한 비율(출석률 아님)이고, 표결 기록이 있는 의원만 셌어요. 당론 이탈은 같은 정당 다수와 다르게 투표한 비율로, 당내 비교가 가능한 쟁점이 20건 이상인 의원 중 가장 높은 사람이에요. 세금 체납은 2024 결산 기준 지방세 체납액 비율이 가장 낮은 곳과 높은 곳의 차이, 동네 가게는 2025년 전국 일반음식점 인허가 개업·폐업 수, 단체장의 지갑은 시·도 2026 예산의 국외여비를 2022년과 비교했어요.</p></details></section>';
+  /* 국회의원 299명 (정치인 도감 카드 기능 전부) */
+  h += '<section id="mcards"><div class="skel" style="padding:30px 0">국회의원 카드를 불러오는 중이에요…</div></section>';
 
   /* 3. 세금 성적표 + 지도 */
   var GMEAN = {A:'재정이 튼튼해요', B:'무난한 편이에요', C:'조금 아쉬워요', D:'도움이 필요해요'};
@@ -524,6 +519,10 @@ function renderHome(){
   APP.innerHTML = h;
   renderAdminStat();
   bindSearch();
+  if (typeof homeInsights==='function') homeInsights('insights');
+  if (typeof membersSection==='function') membersSection('mcards');
+  if (typeof assemblyFoot==='function'){ var af = document.createElement('section'); af.id = 'asmFoot'; APP.appendChild(af); assemblyFoot('asmFoot'); }
+  APP.querySelectorAll('[data-jump]').forEach(function(a){ a.addEventListener('click', function(ev){ ev.preventDefault(); var t=document.getElementById(a.dataset.jump); if (t) t.scrollIntoView({behavior:'smooth', block:'start'}); }); });
   /* 미니맵 클릭 */
   bindHomeMap();
   loadNation().then(function(N){
@@ -534,9 +533,6 @@ function renderHome(){
     var ca = catAggNation(N);
     var up1 = ca[0], dn1 = ca[ca.length-1];
     var swap = function(id, html){ var el=document.getElementById(id); if(!el) return; el.outerHTML = html; };
-    swap('kNet', kpiCard('상권', fmtN(x25-o25)+'곳', 'neg', '2025년 전국 음식점 <b>순감</b> · 개업 '+fmtN(o25)+' vs 폐업 '+fmtN(x25), '#/spot'));
-    swap('kUp', kpiCard('뜨는 업종', '+'+up1.rate.toFixed(1)+'%', 'pos', '<b>'+catEmo(up1.c)+' '+esc(up1.c)+'</b>'+iga(up1.c)+' 가장 빨리 늘어요 · 영업 중 '+fmtN(up1.open)+'곳', '#/spot'));
-    swap('kDn', kpiCard('지는 업종', dn1.rate.toFixed(1)+'%', 'neg', '<b>'+catEmo(dn1.c)+' '+esc(dn1.c)+'</b>'+iga(dn1.c)+' 가장 빨리 사라져요 · '+fmtN(dn1.open)+'곳 남음', '#/spot'));
     fillSidoBiz(N);
   }).catch(function(){});
 }
@@ -547,11 +543,12 @@ function bindSearch(){
   var items = [];
   Object.keys(D.basic).forEach(function(cd){ var b = D.basic[cd]; items.push({t:b.sido+' '+b.name, s:'세금 이야기', href:'#/gu/'+cd}); });
   Object.keys(D.seoulCommerce.byCat['일반음식점'].gu).forEach(function(gu){ items.push({t:'서울 '+gu, s:'상권 이야기', href:'#/biz/'+gu}); });
-  if (typeof localSearchItems==='function') localSearchItems(function(more){ items = items.concat(more); });
+  if (typeof localSearchItems==='function') localSearchItems(function(more){ items = items.concat(more); if (q.value.trim()) q.dispatchEvent(new Event('input')); });
+  q.addEventListener('keydown', function(e){ if (e.key!=='Enter') return; var a = sg.querySelector('a[href]'); if (a){ e.preventDefault(); sg.hidden = true; location.hash = a.getAttribute('href'); } });
   q.addEventListener('input', function(){
     var v = q.value.trim();
     if (!v){ sg.hidden = true; return; }
-    var hit = items.filter(function(it){ return it.t.indexOf(v) >= 0; }).slice(0, 12);
+    var hit = items.filter(function(it){ return (it.k||it.t).indexOf(v) >= 0; }).slice(0, 12);
     sg.innerHTML = hit.map(function(it){ return '<a href="'+it.href+'"><span>'+esc(it.t)+'</span><span class="muted">'+esc(it.s)+'</span></a>'; }).join('') || '<a><span class="muted">결과가 없어요</span></a>';
     sg.hidden = false;
   });
@@ -1844,20 +1841,39 @@ function renderFoot(){
 }
 
 /* ---------- 라우터 ---------- */
-function route(){
+function route(e){
+  if (ENG.skipRoute){ ENG.skipRoute = false; return; }
   var hsh = decodeURIComponent(location.hash||'');
+  /* 겹친 상세 창이 열린 채 뒤로 가기: 창만 닫고 보던 화면은 그대로 */
+  if (ENG.sheet && !/^#\/의원\//.test(hsh)){
+    var nr = function(x){ x = decodeURIComponent(x||''); return (x==='#'||x==='#/') ? '' : x; };
+    var same = nr(location.hash)===nr(ENG.ret);
+    closeSheetOverlay(true);
+    if (same && !APP.hidden && APP.dataset.native==='1') return;
+  }
+  /* 의원 상세는 지금 화면 위에 원본 상세 창을 겹쳐 띄운다 (닫으면 보던 화면 그대로) */
+  var mm0 = hsh.match(/^#\/의원\/([^\/?]+)(?:\/([^\/?]+))?/);
+  if (mm0 && typeof openSheet==='function'){
+    if (ENG.sheet) return;
+    var ret = '#'; try{ if (e && e.oldURL){ var oh = new URL(e.oldURL).hash; if (oh && !/^#\/의원\//.test(decodeURIComponent(oh))) ret = oh; } }catch(x){}
+    if (APP.hidden || !APP.dataset.native){ hideEngine(); renderHome(); APP.dataset.native = '1'; document.querySelectorAll('nav.tabs a').forEach(function(a){ a.classList.toggle('on', a.dataset.tab==='home'); }); }
+    openSheet(mm0[1], mm0[2], {replace:true, ret:ret, viaLink: !!(e && e.oldURL)});
+    return;
+  }
   var tipEl = document.getElementById('gtip');
   if (tipEl) tipEl.style.display = 'none';   // 지도 툴팁이 다음 화면까지 남는 문제 방지
   window.scrollTo(0,0);
   var m;
   var tab = 'home';
-  if (hsh.indexOf('#/tax')===0) tab='map'; else if (hsh.indexOf('#/spot')===0) tab='spot'; else if (hsh.indexOf('#/brand')===0) tab='brand'; else if (hsh.indexOf('#/biz')===0) tab='spot'; else if (hsh.indexOf('#/my')===0) tab='my'; else if (hsh.indexOf('#/의원')===0) tab='home'; else if (hsh.indexOf('#/지역구')===0) tab='map'; else if (hsh.indexOf('#/발언')===0) tab='speech'; else if (hsh.indexOf('#/법안')===0) tab='bill'; else if (hsh.indexOf('#/매칭')===0) tab='match';
+  if (hsh.indexOf('#/tax')===0) tab='map'; else if (hsh.indexOf('#/spot')===0) tab='spot'; else if (hsh.indexOf('#/brand')===0) tab='brand'; else if (hsh.indexOf('#/biz')===0) tab='spot'; else if (hsh.indexOf('#/my')===0) tab='home'; else if (hsh.indexOf('#/의원')===0) tab='home'; else if (hsh.indexOf('#/지역구')===0) tab='map'; else if (hsh.indexOf('#/발언')===0) tab='speech'; else if (hsh.indexOf('#/법안')===0) tab='bill'; else if (hsh.indexOf('#/매칭')===0) tab='match';
   document.querySelectorAll('nav.tabs a').forEach(function(a){ a.classList.toggle('on', a.dataset.tab===tab); });
   /* 발언·법안·매칭·지역구 지도는 같은 페이지 안의 엔진으로, 그 밖의 화면에서는 엔진을 숨긴다 */
   /* 의원 카드(홈)·의원 상세·발언·법안·매칭은 정치인 도감 엔진 그대로 */
-  if (!hsh || hsh==='#' || hsh==='#/') return renderEngine('#/의원');
-  if (/^#\/(의원|발언|법안|내의원)(\/|\?|$)/.test(hsh)) return renderEngine(location.hash);
+  if (/^#\/(발언|법안|내의원)(\/|\?|$)/.test(hsh)){ APP.dataset.native = ''; return renderEngine(location.hash); }
   if (typeof hideEngine==='function') hideEngine();
+  APP.dataset.native = '1';
+  /* 홈 = 우리 동네 (국회의원 299명 포함). #/의원 은 홈의 의원 카드로 */
+  if (!hsh || hsh==='#' || hsh==='#/' || /^#\/의원(\?|$)/.test(hsh) || /^#\/my\/?$/.test(hsh)) return renderHome();
   if (/^#\/매칭/.test(hsh)) return renderMatch();
   if ((m = hsh.match(/^#\/my(?:\/([^\/]+))?(?:\/(.+))?$/))) return renderMy(m[1], m[2]);
   if ((m = hsh.match(/^#\/sido\/(.+)$/))) return renderSido(m[1]);
@@ -1870,7 +1886,7 @@ function route(){
   if (hsh.indexOf('#/compare')===0) return renderCompare();
   if ((m = hsh.match(/^#\/brand\/(.+)$/))) return renderBrand(m[1]);
   if (hsh.indexOf('#/brand')===0) return renderBrand();
-  return renderEngine('#/의원');
+  return renderHome();
 }
 countVisit();
 window.addEventListener('hashchange', route);

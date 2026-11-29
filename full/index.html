@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><script>(function(){var e=/[?&]embed=1/.test(location.search);if(!e&&window.top===window.self){location.replace("../"+location.hash);return;}if(e)document.documentElement.classList.add("embed");})();</script><style>html.embed .mast,html.embed .navbar,html.embed .skiplink{display:none!important}html.embed body{background:transparent}</style>
+<head><script>(function(){var e=/[?&]embed=1/.test(location.search);if(!e&&window.top===window.self){location.replace("../"+location.hash);return;}if(e)document.documentElement.classList.add("embed");})();</script><style>html.embed .mast,html.embed .navbar,html.embed .skiplink{display:none!important}html.embed body{background:transparent}html.sheetmode,html.sheetmode body{background:transparent!important}html.sheetmode body>*:not(#sheet):not(#scrim):not(#gtip):not(#dtoast):not(#cmpModal):not(script):not(style){visibility:hidden!important}html.sheetmode #cmpbar{display:none!important}html.embed #insBox,html.embed .heroq{display:none!important}</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="제22대 국회의원 299명의 표결·발의·재산·발언을 국회 공공데이터로 한눈에. 지역구 지도, 표결 매칭, 의원 비교, 데이터 내려받기까지.">
@@ -2205,7 +2205,7 @@ footer{background:transparent!important;padding:0!important;margin:28px auto 0!i
     Promise.all([fetchOne(0), fetchOne(1)]).then(function(parts){
       window.__DOGAM__=Object.assign({}, parts[0], parts[1]);
       bar.style.width='100%'; txt.textContent='화면을 그리고 있어요…';
-      var s=document.createElement('script'); s.src='app.js?v='+V;   // 데이터와 같은 버전 — 빼면 구 코드가 새 데이터를 렌더한다
+      var s=document.createElement('script'); s.src='app.js?v='+V+'&p=cd1';   // 데이터와 같은 버전 — 빼면 구 코드가 새 데이터를 렌더한다
       s.onload=function(){ var b=document.getElementById('boot'); if(b) b.remove(); };
       s.onerror=function(){ txt.textContent='화면 코드를 불러오지 못했어요.'; rb.hidden=false; };
       document.body.appendChild(s);
@@ -2231,12 +2231,12 @@ function nm(id){return id==="#세종"?"세종시":id==="#제주"?"제주도":(B&
 function load(){if(M)return Promise.resolve();return Promise.all([fetch("../local/members.json").then(function(r){return r.json();}),fetch("../local/index.json").then(function(r){return r.json();}),fetch("../local/reps.json").then(function(r){return r.json();})]).then(function(a){M=a[0].list;IX=a[1].index;B={};var bs=(window.top&&window.top.D&&window.top.D.basic)||{};for(var k in bs)B[k]=bs[k];});}
 function paint(){var sh=document.getElementById("sheet");if(!sh||!sh.classList.contains("on"))return;var hd=sh.querySelector(".sh-hd");if(!hd||hd.querySelector(".v2my"))return;
 var h=location.hash;try{h=decodeURIComponent(h);}catch(e){}var mm=h.match(new RegExp("^#/의원/([^/?]+)"));if(!mm)return;
-load().then(function(){var m=M.filter(function(z){return z.name===mm[1];})[0];if(!m||!m.sg||hd.querySelector(".v2my"))return;var cds=[];for(var cd in IX){if(IX[cd].some(function(d){return d.sg===m.sg;}))cds.push(cd);}if(!cds.length)return;
+load().then(function(){var m=M.filter(function(z){return z.cd===mm[1];})[0]||M.filter(function(z){return z.name===mm[1];})[0];if(!m||!m.sg||hd.querySelector(".v2my"))return;var cds=[];for(var cd in IX){if(IX[cd].some(function(d){return d.sg===m.sg;}))cds.push(cd);}if(!cds.length)return;
 var box=document.createElement("div");box.className="v2my";box.style.cssText="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0 2px;font-size:12.5px";
 box.innerHTML='<span style="color:var(--ink3);font-weight:600">우리 동네</span>';
 cds.forEach(function(cd){var a=document.createElement("a");a.href="../#/my/"+encodeURIComponent(cd);a.textContent=nm(cd)+" 한 장 →";a.style.cssText="border:1px solid var(--line);border-radius:4px;padding:5px 10px;font-weight:700;color:var(--ink);text-decoration:none;background:var(--panel)";
 a.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();try{window.top.location.hash="#/my/"+encodeURIComponent(cd);}catch(err){location.href=a.href;}});box.appendChild(a);});
 var dg=hd.querySelector(".dg");if(dg&&dg.parentElement){box.style.margin="8px 0 0";dg.parentElement.insertBefore(box,dg.nextSibling);}else hd.appendChild(box);});}
 new MutationObserver(function(){setTimeout(paint,30);}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]});
-addEventListener("hashchange",function(){setTimeout(paint,60);});})();</script></body>
+addEventListener("hashchange",function(){setTimeout(paint,60);});})();</script><script>(function(){if(!/[?&]embed=1/.test(location.search))return;document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".qwho");if(!b||b.onclick||!b.dataset.cd)return;e.preventDefault();e.stopPropagation();var s=location.hash.slice(1);if(s.charAt(0)==="/")s=s.slice(1);s=s.split("?")[0].split("/")[0]||"발언";try{s=decodeURIComponent(s);}catch(x){}location.hash="#/"+s+"/의원/"+b.dataset.cd;},true);})();</script></body>
 </html>

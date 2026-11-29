@@ -1,6 +1,7 @@
 /* 정치인 도감 — 방문 기록 (Mixpanel, 정치인 도감과 같은 프로젝트 · 익명)
    공식 로더 스니펫(mixpanel-js, Apache-2.0)은 도감 dashboard_shell.html에서 그대로 옮겼다. */
 (function(){
+  try{ if (localStorage.getItem('dogam.noTrack')==='1') return; }catch(e){}
   var MIXPANEL_LIB_URL='https://cdn.mxpnl.com/libs/mixpanel-2-latest.min.js';
 (function(document, mixpanel) {
     // Only stub out if this is the first time running the snippet.
