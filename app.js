@@ -326,7 +326,7 @@ function expandGrade(btn){
   box.className += ' expanded';
   btn.parentNode.removeChild(btn);
 }
-function setHomeGrade(g){ HOME_GRADE = (HOME_GRADE===g)? null : g; renderHome(); var el=document.getElementById('gradeBox'); if (el) el.scrollIntoView({block:'start'}); }
+function setHomeGrade(g){ HOME_GRADE = (HOME_GRADE===g)? null : g; renderEcon(); var el=document.getElementById('gradeBox'); if (el) el.scrollIntoView({block:'start'}); }
 function fillSidoBiz(N){
   var agg = {};
   Object.keys(N.units).forEach(function(k){
@@ -370,36 +370,61 @@ function fillSidoBiz(N){
 }
 function renderHome(){
   document.title = '정치인 도감 · 우리 동네를 맡은 사람들';
+  var pledgeN = D.govs.reduce(function(a,g){ return a+((g.pledges||[]).length); }, 0);
+  var h = '';
+  h += '<div id="admStat" class="admstat" hidden></div>';
+  h += '<section class="hero">';
+  h += '<h1><span style="white-space:nowrap">우리 동네를 맡은</span> <span style="white-space:nowrap">사람들,</span><br>한 일로 보세요</h1>';
+  h += '<p class="lead">동 이름 하나로 우리 지역 공약, 경제생활, 국회의원을 한 장에.</p>';
+  h += '<div class="searchbox"><span class="ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5 18 18"/></svg></span><input id="q" placeholder="동 이름, 시·군·구, 국회의원 이름 (예: 옥수동, 수원시, 박성준)" autocomplete="off" aria-label="동네·의원 검색"><div class="sugg" id="sg" hidden></div></div>';
+  h += '</section>';
+  h += '<section id="homeMine" class="homemine"></section>';
+  /* 세 갈래: 공약 · 경제생활 · 국회의원 */
+  h += '<section><div class="pillars">';
+  h += '<a class="pillar" href="#/공약"><span class="pk">공약</span><b>우리 지역 단체장이 약속한 것</b><span class="muted">시·도지사 16명 공약 '+pledgeN+'건, 시장·군수·구청장 226명의 5대 공약을 낱말·분야로 찾아봐요.</span><span class="pgo">공약 보기 →</span></a>';
+  h += '<a class="pillar" href="#/경제"><span class="pk">경제생활</span><b>우리 동네 살림과 가게</b><span class="muted">시·군·구 226곳 세금 성적표, 시·도 살림, 문 열고 닫는 동네 가게와 브랜드를 봐요.</span><span class="pgo">경제생활 보기 →</span></a>';
+  h += '<a class="pillar" href="#/의원"><span class="pk">국회의원</span><b>우리 국회의원이 한 일</b><span class="muted">299명의 표결·발의·발언·재산. 나와 같은 표결을 한 의원도 찾아요.</span><span class="pgo">국회의원 보기 →</span></a>';
+  h += '</div></section>';
+  h += '<section><div class="sechead"><div><h2>데이터 인사이트</h2><p class="lead" style="font-size:14.5px">국회와 우리 동네에서 눈에 띄는 숫자예요. 누르면 그 기록으로 가요.</p></div></div><div class="kpirow" id="insights"></div><details class="fold" style="margin-top:10px"><summary class="fine">이 숫자들은 어떻게 셌나요</summary><p class="fine" style="line-height:1.7; margin-top:6px">쟁점 표결은 22대 본회의 기명표결 중 반대가 10표 이상 나온 표결이에요. 표결 참여율은 기명표결에 실제로 참여한 비율(출석률 아님)이고, 표결 기록이 있는 의원만 셌어요. 당론 이탈은 같은 정당 다수와 다르게 투표한 비율로, 당내 비교가 가능한 쟁점이 20건 이상인 의원 중 가장 높은 사람이에요. 세금 체납은 2024 결산 기준 지방세 체납액 비율이 가장 낮은 곳과 높은 곳의 차이, 동네 가게는 2025년 전국 일반음식점 인허가 개업·폐업 수, 단체장의 지갑은 시·도 2026 예산의 국외여비를 2022년과 비교했어요.</p></details></section>';
+  /* 7. 시군구 색인 */
+  h += '<section><div class="sechead"><div><h2>시·도에서 내 동네 찾기</h2><p class="lead" style="font-size:14.5px">시·도를 펼치고 동네를 누르면 공약·경제생활·국회의원이 한 장으로 나와요. 이름 옆 색은 세금 성적표 등급이에요.</p></div><div class="legend-g" style="font-size:12px">'+['A','B','C','D'].map(function(g){return '<span><i style="background:'+GRADE_FILL[g]+'"></i>'+g+'</span>';}).join('')+'</div></div>';
+  var sidoOrder2 = ['서울','경기','인천','부산','대구','광주','대전','울산','세종','강원','충북','충남','전북','전남','경북','경남','제주'];
+  sidoOrder2.forEach(function(sk2){
+    var kids2 = Object.keys(D.basic).filter(function(cd){ return D.basic[cd].sido===sk2; });
+    if (!kids2.length) return;
+    kids2.sort(function(a,b2){ return D.basic[a].name.localeCompare(D.basic[b2].name,'ko'); });
+    var cnt = {A:0,B:0,C:0,D:0};
+    kids2.forEach(function(cd){ var g=D.basic[cd].report&&D.basic[cd].report.grade; if(g) cnt[g]++; });
+    h += '<details class="sidoacc"><summary><b>'+esc(SIDO_FULL[sk2]||sk2)+'</b><span class="muted tn">'+kids2.length+'곳</span><span class="minidist">';
+    ['A','B','C','D'].forEach(function(g){ if(cnt[g]) h += '<i style="width:'+(cnt[g]/kids2.length*100).toFixed(0)+'%; background:'+GRADE_FILL[g]+'" title="'+g+' '+cnt[g]+'곳"></i>'; });
+    h += '</span></summary><div class="chiprow" style="padding:10px 2px 4px">';
+    kids2.forEach(function(cd){
+      var bb2 = D.basic[cd], g2 = bb2.report&&bb2.report.grade;
+      h += '<a class="chip" href="'+myHref(cd)+'">'+(g2?'<span class="gdot" style="background:'+GRADE_FILL[g2]+'"></span>':'')+esc(bb2.name)+'</a>';
+    });
+    h += '</div></details>';
+  });
+  h += '<p class="muted" style="margin-top:10px; font-size:13px">세종은 기초 지자체가 없고, 제주는 행정시(제주시·서귀포시)만 있어서 시·도 페이지에서 함께 보여드려요.</p></section>';
+
+  APP.innerHTML = h;
+  renderAdminStat();
+  bindSearch();
+  if (typeof homeInsights==='function') homeInsights('insights');
+  if (typeof homeMine==='function') homeMine('homeMine');
+}
+
+function renderEcon(){
+  document.title = '경제생활 · 정치인 도감';
   var B = Object.keys(D.basic).map(function(cd){ return Object.assign({cd:cd}, D.basic[cd]); });
   var withRep = B.filter(function(b){ return b.report && b.report.grade; });
   var dist = {A:0,B:0,C:0,D:0}; withRep.forEach(function(b){ dist[b.report.grade]++; });
   var pledgeN = D.govs.reduce(function(a,g){ return a+((g.pledges||[]).length); }, 0);
   var pcats = {}; D.govs.forEach(function(g){ (g.pledges||[]).forEach(function(p){ pcats[p.cat]=(pcats[p.cat]||0)+1; }); });
   var h = '';
-
-  /* 1. 히어로 */
-  h += '<div id="admStat" class="admstat" hidden></div>';
-  h += '<section class="hero">';
-  h += '<h1><span style="white-space:nowrap">우리 동네를 맡은</span> <span style="white-space:nowrap">사람들,</span><br>한 일로 보세요</h1>';
-  h += '<p class="lead">동 이름이나 의원 이름 하나로, 국회의원·구청장·우리 구 살림을 한 장에.</p>';
-  h += '<div class="searchbox"><span class="ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5 18 18"/></svg></span><input id="q" placeholder="동 이름, 시·군·구, 국회의원 이름 (예: 옥수동, 수원시, 박성준)" autocomplete="off" aria-label="지역 검색"><div class="suggest" id="sg" hidden role="listbox" aria-live="polite" aria-label="검색 제안"></div></div>';
-  h += '<div class="quick"><a href="#/매칭">나와 같은 표결을 한 의원 찾기</a><a href="#mcards" data-jump="mcards">국회의원 299명</a><a href="#/지역구">지도</a><a href="#/compare">두 동네 비교</a></div>';
-  h += '</section>';
-
-  /* 2. 데이터 인사이트 (지도 위) */
-  var byCh = withRep.filter(function(b){return b.report.chRatio!=null;}).sort(function(a,b){return a.report.chRatio-b.report.chRatio;});
-  var byG = withRep.filter(function(b){return b.report.growth!=null;}).sort(function(a,b){return b.report.growth-a.report.growth;});
-  var wp = B.filter(function(b){return b.pcSeries&&b.pcSeries[2014]&&b.pcSeries[2026];}).map(function(b){ b.dp=(b.pcSeries[2026].pop/b.pcSeries[2014].pop-1)*100; return b; });
-  var pu = wp.slice().sort(function(a,b){return b.dp-a.dp;}), pd2 = wp.slice().sort(function(a,b){return a.dp-b.dp;});
-  var S = Object.keys(D.sido).map(function(k){ return Object.assign({k:k}, D.sido[k]); });
-  var festa = S.filter(function(s){return s.wallet&&s.wallet.festa;}).sort(function(a,b){return b.wallet.festa.rt-a.wallet.festa.rt;});
-  var trip = S.filter(function(s){return s.wallet&&s.wallet.trip&&s.wallet.trip.prev22;}).map(function(s){ return {k:s.k, d:(s.wallet.trip.amt/s.wallet.trip.prev22.amt-1)*100, amt:s.wallet.trip.amt}; }).sort(function(a,b){return b.d-a.d;});
-  var cdOf = function(b){ return '#/gu/'+b.cd; };
-  var chHi = byCh[byCh.length-1];
-  h += '<section><div class="sechead"><div><h2>데이터 인사이트</h2><p class="lead" style="font-size:14.5px">국회와 우리 동네에서 눈에 띄는 숫자예요. 누르면 그 기록으로 가요.</p></div></div><div class="kpirow" id="insights"></div><details class="fold" style="margin-top:10px"><summary class="fine">이 숫자들은 어떻게 셌나요</summary><p class="fine" style="line-height:1.7; margin-top:6px">쟁점 표결은 22대 본회의 기명표결 중 반대가 10표 이상 나온 표결이에요. 표결 참여율은 기명표결에 실제로 참여한 비율(출석률 아님)이고, 표결 기록이 있는 의원만 셌어요. 당론 이탈은 같은 정당 다수와 다르게 투표한 비율로, 당내 비교가 가능한 쟁점이 20건 이상인 의원 중 가장 높은 사람이에요. 세금 체납은 2024 결산 기준 지방세 체납액 비율이 가장 낮은 곳과 높은 곳의 차이, 동네 가게는 2025년 전국 일반음식점 인허가 개업·폐업 수, 단체장의 지갑은 시·도 2026 예산의 국외여비를 2022년과 비교했어요.</p></details></section>';
-  /* 국회의원 299명 (정치인 도감 카드 기능 전부) */
-  h += '<section id="mcards"><div class="skel" style="padding:30px 0">국회의원 카드를 불러오는 중이에요…</div></section>';
-
+  h += '<section class="pghd"><h1>경제생활</h1><p class="lead">우리 동네 살림은 튼튼한지, 가게는 늘고 있는지 숫자로 봐요.</p></section>';
+  var me = (typeof myPlace==='function') ? myPlace() : null;
+  if (me && D.basic[me.cd]){ var mb = D.basic[me.cd], mr = mb.report||{}; h += '<a class="rule-card minebar" href="#/gu/'+me.cd+'"><span class="muted">내 동네</span> <b>'+esc(mb.sido+' '+mb.name)+'</b> <span>세금 성적표 <b style="color:'+(GRADE_FILL[mr.grade]||'var(--ink)')+'">'+(mr.grade?mr.grade+'등급':'자료 없음')+'</b> · 재정자립도 '+pct(mb.jarip25)+' · 체납 '+(mr.chRatio!=null?pct(mr.chRatio,2):'자료 없음')+'</span><span class="lk">세금 이야기 →</span></a>'; }
+  h += '<section><div class="kpirow kp3" id="insights"></div></section>';
   /* 3. 세금 성적표 + 지도 */
   var GMEAN = {A:'재정이 튼튼해요', B:'무난한 편이에요', C:'조금 아쉬워요', D:'도움이 필요해요'};
   h += '<section id="gradeBox"><div class="sechead"><div><h2><span class="emo"></span>우리 동네 세금 성적표</h2><p class="lead" style="font-size:14.5px">재정자립도 · 체납 · 세수 성장, 세 가지를 같은 유형끼리 비교해 등급을 매겼어요. 등급을 누르면 그 동네만 골라 볼 수 있어요.</p></div><a class="footnote-btn" href="#/tax">큰 지도로 보기 →</a></div>';
@@ -461,13 +486,7 @@ function renderHome(){
   var order = ['강원','경기','경남','경북','대구','대전','부산','서울','세종','울산','인천','전남광주','전북','제주','충남','충북'];
   var pcTot = Object.keys(pcats).reduce(function(a,k){return a+pcats[k];},0);
   var PC_ORDER = ['경제일자리','행정안전','복지돌봄','교통인프라','주거부동산','환경문화'];
-  h += '<section><div class="sechead"><div><h2><span class="emo"></span>우리지역 공약과 경제생활</h2><p class="lead" style="font-size:14.5px">우리 시·도지사가 무얼 약속했고, 동네 가게는 늘고 있는지 한 장에 담았어요. 카드를 누르면 공약 전문과 출처가 나와요.</p></div></div>';
-  h += '<div class="rule-card" style="margin-bottom:12px"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px"><b style="font-size:14px">16개 시·도가 약속한 것 <span class="muted" style="font-weight:500">공약 '+pledgeN+'건</span></b><span class="muted tn" style="font-size:12px">막대를 보면 어느 분야에 힘을 실었는지 보여요</span></div>';
-  h += '<div class="bar" style="height:18px; margin-top:8px">';
-  PC_ORDER.forEach(function(k,i2){ if(!pcats[k]) return; h += '<i style="width:'+(pcats[k]/pcTot*100).toFixed(1)+'%; background:'+SRC_COLORS[i2%SRC_COLORS.length]+'" title="'+k+' '+pcats[k]+'건"></i>'; });
-  h += '</div><div class="legend-g tn" style="margin-top:7px">';
-  PC_ORDER.forEach(function(k,i2){ if(!pcats[k]) return; h += '<span><i style="background:'+SRC_COLORS[i2%SRC_COLORS.length]+'"></i>'+esc(k)+' '+pcats[k]+'건</span>'; });
-  h += '<span class="muted" style="margin-left:auto">경제·일자리가 '+Math.round((pcats['경제일자리']||0)/pcTot*100)+'%로 최다</span></div></div>';
+  h += '<section id="sidoBox"><div class="sechead"><div><h2>시·도 살림 한눈에</h2><p class="lead" style="font-size:14.5px">시·도마다 재정자립도, 지방세 흐름, 2026 예산, 1인당 세금, 동네 가게 흐름이에요. 카드를 누르면 시·도 살림과 공약 전체가 나와요.</p></div></div>';
   var jarAll = order.map(function(k){ var g=D.govs.filter(function(x){return x.key===k;})[0]; if(!g) return null;
     var s0=D.sido[(g.lofinKeys||[k])[0]]; return s0&&s0.jarip[2025]?(s0.jarip[2025].r2!=null?s0.jarip[2025].r2:s0.jarip[2025].r1):null; }).filter(function(x){return x!=null;});
   var jarMax = Math.max.apply(null, jarAll);
@@ -496,8 +515,9 @@ function renderHome(){
   });
   h += '</div></section>';
 
+  h += '<section><div class="pillars p3"><a class="pillar" href="#/spot"><span class="pk">동네 가게</span><b>그 자리, 뭐가 있었지?</b><span class="muted">주소 하나로 그 건물에서 문 열고 닫은 가게를 봐요.</span></a><a class="pillar" href="#/brand"><span class="pk">브랜드</span><b>프랜차이즈는 어디서 늘었나</b><span class="muted">브랜드별로 문 연 곳과 닫은 곳을 지역별로 봐요.</span></a><a class="pillar" href="#/compare"><span class="pk">두 동네 비교</span><b>나란히 놓고 보기</b><span class="muted">동네 페이지에서 담은 곳을 최대 3곳까지 비교해요.</span></a></div></section>';
   /* 7. 시군구 색인 */
-  h += '<section><div class="sechead"><div><h2><span class="emo"></span>내 동네 바로 가기</h2><p class="lead" style="font-size:14.5px">시·도를 펼치면 우리 동네가 나와요. 이름 옆 색은 세금 성적표 등급이에요.</p></div><div class="legend-g" style="font-size:12px">'+['A','B','C','D'].map(function(g){return '<span><i style="background:'+GRADE_FILL[g]+'"></i>'+g+'</span>';}).join('')+'</div></div>';
+  h += '<section><div class="sechead"><div><h2>시·군·구 세금 이야기 바로 가기</h2><p class="lead" style="font-size:14.5px">시·도를 펼치면 우리 동네가 나와요. 이름 옆 색은 세금 성적표 등급이에요.</p></div><div class="legend-g" style="font-size:12px">'+['A','B','C','D'].map(function(g){return '<span><i style="background:'+GRADE_FILL[g]+'"></i>'+g+'</span>';}).join('')+'</div></div>';
   var sidoOrder2 = ['서울','경기','인천','부산','대구','광주','대전','울산','세종','강원','충북','충남','전북','전남','경북','경남','제주'];
   sidoOrder2.forEach(function(sk2){
     var kids2 = Object.keys(D.basic).filter(function(cd){ return D.basic[cd].sido===sk2; });
@@ -517,12 +537,7 @@ function renderHome(){
   h += '<p class="muted" style="margin-top:10px; font-size:13px">세종은 기초 지자체가 없고, 제주는 행정시(제주시·서귀포시)만 있어서 시·도 페이지에서 함께 보여드려요.</p></section>';
 
   APP.innerHTML = h;
-  renderAdminStat();
-  bindSearch();
-  if (typeof homeInsights==='function') homeInsights('insights');
-  if (typeof membersSection==='function') membersSection('mcards');
-  if (typeof assemblyFoot==='function'){ var af = document.createElement('section'); af.id = 'asmFoot'; APP.appendChild(af); assemblyFoot('asmFoot'); }
-  APP.querySelectorAll('[data-jump]').forEach(function(a){ a.addEventListener('click', function(ev){ ev.preventDefault(); var t=document.getElementById(a.dataset.jump); if (t) t.scrollIntoView({behavior:'smooth', block:'start'}); }); });
+  if (typeof homeInsights==='function') homeInsights('insights', 'econ');
   /* 미니맵 클릭 */
   bindHomeMap();
   loadNation().then(function(N){
@@ -1829,10 +1844,43 @@ function renderBrandOne(nm){
 }
 
 /* ---------- 푸터 ---------- */
+/* ---------- 상단 탭과 하위 메뉴 ---------- */
+var LAST_TAB = 'home';
+var SUBNAV = {
+  asm: [['#/의원','의원 299명',/^#\/의원/],['#/매칭','나와 같은 의원',/^#\/매칭/],['#/발언','발언',/^#\/발언/],['#/법안','법안',/^#\/법안/],['#/내의원','관심 의원',/^#\/내의원/]],
+  econ: [['#/경제','한눈에',/^#\/(경제|gu|biz)/],['#/spot','동네 가게',/^#\/spot/],['#/brand','브랜드',/^#\/brand/],['#/compare','두 동네 비교',/^#\/compare/]]
+};
+function tabOf(hsh){
+  if (/^#\/(의원|매칭|발언|법안|내의원)/.test(hsh)) return 'asm';
+  if (/^#\/sido/.test(hsh)) return (LAST_TAB==='econ' || LAST_TAB==='pledge') ? LAST_TAB : 'pledge';
+  if (/^#\/공약/.test(hsh)) return 'pledge';
+  if (/^#\/(경제|gu|biz|spot|brand|compare)/.test(hsh)) return 'econ';
+  if (/^#\/(tax|지역구)/.test(hsh)) return 'map';
+  return 'home';
+}
+function setTabs(hsh){
+  try{ hsh = decodeURIComponent(hsh||''); }catch(e){}
+  var tab = tabOf(hsh); LAST_TAB = tab;
+  document.querySelectorAll('nav.tabs .wrap > a').forEach(function(a){ a.classList.toggle('on', a.dataset.tab===tab); });
+  var sn = document.getElementById('subnav'); if (!sn) return;
+  var items = SUBNAV[tab];
+  if (!items){ sn.hidden = true; sn.innerHTML = ''; navMeasure(); return; }
+  sn.hidden = false;
+  sn.innerHTML = items.map(function(x){ var on = x[2].test(hsh); return '<a href="'+x[0]+'"'+(on?' class="on" aria-current="page"':'')+'>'+x[1]+'</a>'; }).join('');
+  navMeasure();
+}
+/* 고정 메뉴 높이: 하위 메뉴가 생기고 없어질 때마다 다시 재서, 스크롤 위치·엔진 높이에 쓴다 */
+function navMeasure(){
+  var nv = document.querySelector('nav.tabs'); if (!nv) return;
+  var tp = parseFloat(getComputedStyle(nv).top)||0;
+  document.documentElement.style.setProperty('--navH', Math.round(tp + nv.offsetHeight)+'px');
+  if (typeof engineFit==='function') requestAnimationFrame(function(){ try{ engineFit(); }catch(e){} });
+}
+addEventListener('resize', navMeasure);
 function renderFoot(){
   var f = document.getElementById('foot');
   var h = '<b>데이터 출처와 기준시점</b><br>';
-  D.meta.sources.forEach(function(s){ h += '· <a class="lk" href="'+s.url+'" target="_blank" rel="noopener">'+esc(s.name)+'</a> — '+esc(s.detail)+'<br>'; });
+  D.meta.sources.forEach(function(s){ h += '· <a class="lk" href="'+s.url+'" target="_blank" rel="noopener">'+esc(s.name)+'</a> · '+esc(s.detail)+'<br>'; });
   h += '<br>'+esc(D.meta.notes.budgetAuthor)+'<br>';
   if (D.meta.notes.peers17) h += esc(D.meta.notes.peers17)+'<br>';
   if (D.meta.notes.photo) h += esc(D.meta.notes.photo)+'<br>';
@@ -1855,8 +1903,8 @@ function route(e){
   var mm0 = hsh.match(/^#\/의원\/([^\/?]+)(?:\/([^\/?]+))?/);
   if (mm0 && typeof openSheet==='function'){
     if (ENG.sheet) return;
-    var ret = '#'; try{ if (e && e.oldURL){ var oh = new URL(e.oldURL).hash; if (oh && !/^#\/의원\//.test(decodeURIComponent(oh))) ret = oh; } }catch(x){}
-    if (APP.hidden || !APP.dataset.native){ hideEngine(); renderHome(); APP.dataset.native = '1'; document.querySelectorAll('nav.tabs a').forEach(function(a){ a.classList.toggle('on', a.dataset.tab==='home'); }); }
+    var ret = (e && e.oldURL) ? '#' : '#/의원'; try{ if (e && e.oldURL){ var oh = new URL(e.oldURL).hash; if (oh && !/^#\/의원\//.test(decodeURIComponent(oh))) ret = oh; } }catch(x){}
+    if (APP.hidden || !APP.dataset.native){ hideEngine(); renderAssembly(); APP.dataset.native = '1'; setTabs('#/의원'); }
     openSheet(mm0[1], mm0[2], {replace:true, ret:ret, viaLink: !!(e && e.oldURL)});
     return;
   }
@@ -1864,16 +1912,17 @@ function route(e){
   if (tipEl) tipEl.style.display = 'none';   // 지도 툴팁이 다음 화면까지 남는 문제 방지
   window.scrollTo(0,0);
   var m;
-  var tab = 'home';
-  if (hsh.indexOf('#/tax')===0) tab='map'; else if (hsh.indexOf('#/spot')===0) tab='spot'; else if (hsh.indexOf('#/brand')===0) tab='brand'; else if (hsh.indexOf('#/biz')===0) tab='spot'; else if (hsh.indexOf('#/my')===0) tab='home'; else if (hsh.indexOf('#/의원')===0) tab='home'; else if (hsh.indexOf('#/지역구')===0) tab='map'; else if (hsh.indexOf('#/발언')===0) tab='speech'; else if (hsh.indexOf('#/법안')===0) tab='bill'; else if (hsh.indexOf('#/매칭')===0) tab='match';
-  document.querySelectorAll('nav.tabs a').forEach(function(a){ a.classList.toggle('on', a.dataset.tab===tab); });
+  setTabs(hsh);
   /* 발언·법안·매칭·지역구 지도는 같은 페이지 안의 엔진으로, 그 밖의 화면에서는 엔진을 숨긴다 */
   /* 의원 카드(홈)·의원 상세·발언·법안·매칭은 정치인 도감 엔진 그대로 */
   if (/^#\/(발언|법안|내의원)(\/|\?|$)/.test(hsh)){ APP.dataset.native = ''; return renderEngine(location.hash); }
   if (typeof hideEngine==='function') hideEngine();
   APP.dataset.native = '1';
-  /* 홈 = 우리 동네 (국회의원 299명 포함). #/의원 은 홈의 의원 카드로 */
-  if (!hsh || hsh==='#' || hsh==='#/' || /^#\/의원(\?|$)/.test(hsh) || /^#\/my\/?$/.test(hsh)) return renderHome();
+  /* 탭: 우리 동네(홈) · 공약 · 경제생활 · 국회의원 · 지도 */
+  if (!hsh || hsh==='#' || hsh==='#/' || /^#\/my\/?$/.test(hsh)) return renderHome();
+  if (/^#\/의원(\?|$)/.test(hsh)) return renderAssembly();
+  if (/^#\/공약/.test(hsh)) return renderPledges();
+  if (/^#\/경제/.test(hsh)) return renderEcon();
   if (/^#\/매칭/.test(hsh)) return renderMatch();
   if ((m = hsh.match(/^#\/my(?:\/([^\/]+))?(?:\/(.+))?$/))) return renderMy(m[1], m[2]);
   if ((m = hsh.match(/^#\/sido\/(.+)$/))) return renderSido(m[1]);

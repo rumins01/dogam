@@ -802,6 +802,74 @@ body.eng-on.sheet-on main#app{display:block}
   .msidx button{min-width:32px}
   .mstool .seg2{justify-self:start}
 }
+/* 탭 개편: 하위 메뉴 */
+.subnav{display:flex; gap:6px; padding:8px 20px 10px; overflow-x:auto; scrollbar-width:none; border-top:1px solid var(--rule2)}
+.subnav::-webkit-scrollbar{display:none}
+.subnav[hidden]{display:none}
+nav.tabs .subnav a{flex:none; border-bottom-width:1px; font-size:13.5px; font-weight:600; padding:7px 12px; border-radius:4px; border:1px solid var(--rule); color:var(--ink2); background:var(--panel); white-space:nowrap; min-height:34px; display:inline-flex; align-items:center}
+nav.tabs .subnav a:hover{border-color:var(--ink3); color:var(--ink)}
+nav.tabs .subnav a.on{background:var(--ink); border-color:var(--ink); color:var(--bg)}
+.pghd{padding:26px 0 4px} .pghd h1{font-size:clamp(28px,3.8vw,40px)} .pghd .lead{max-width:780px; margin-top:6px}
+/* 홈: 내 동네 요약, 세 갈래 */
+.homemine{margin-top:-6px}
+.minepick{border:1px dashed var(--rule); border-radius:8px; padding:14px 16px; font-size:14px; line-height:1.8; color:var(--ink2)}
+.minepick b{color:var(--ink)} .minepick .chip{margin:2px 2px}
+.minehd{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px; font-size:15px}
+.minehd b{font-size:17px}
+.minegrid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px}
+@media (max-width:760px){ .minegrid{grid-template-columns:1fr} }
+.minec{display:flex; flex-direction:column; gap:4px; padding:14px 16px; border:1px solid var(--rule); border-radius:8px; background:var(--panel); color:var(--ink); text-decoration:none; min-width:0}
+.minec:hover{border-color:var(--accent)}
+.minek{font-size:12px; font-weight:800; color:var(--accent); letter-spacing:.02em}
+.minec b{font-size:16px} .minev{font-size:13.5px; line-height:1.5; color:var(--ink2); overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical} .minem{font-size:12.5px}
+.pillars{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px}
+@media (max-width:760px){ .pillars{grid-template-columns:1fr} }
+.pillar{display:flex; flex-direction:column; gap:6px; padding:18px 18px 16px; border:1px solid var(--rule); border-top:3px solid var(--accent); border-radius:8px; background:var(--panel); color:var(--ink); text-decoration:none}
+.pillar:hover{border-color:var(--accent)}
+.pillar .pk{font-size:12.5px; font-weight:800; color:var(--accent)}
+.pillar b{font-size:18px; line-height:1.35} .pillar .muted{font-size:13.5px; line-height:1.6}
+.pillar .pgo{margin-top:auto; padding-top:6px; font-size:13.5px; font-weight:700; color:var(--accent)}
+.pillars.p3 .pillar{border-top-width:1px}
+.ctarow{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:14px 0 4px}
+@media (max-width:760px){ .ctarow{grid-template-columns:1fr} }
+.ctac{display:flex; flex-direction:column; gap:3px; padding:14px 16px; border:1px solid var(--rule); border-radius:8px; background:var(--panel); color:var(--ink); text-decoration:none}
+.ctac:first-child{border-color:var(--accent)} .ctac:hover{border-color:var(--accent)} .ctac b{font-size:15.5px} .ctac span{font-size:13px}
+.kpirow.kp3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:760px){ .kpirow.kp3{grid-template-columns:1fr 1fr} }
+.minebar{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:12px 0 0; padding:12px 16px; color:var(--ink); text-decoration:none; font-size:14px}
+.minebar .lk{margin-left:auto}
+/* 동네 한 장: 공약 · 경제생활 · 국회의원 */
+.mysec{position:sticky; top:var(--navH,105px); z-index:20; display:flex; gap:6px; background:var(--bg); padding:8px 0; margin:0 0 12px; border-bottom:1px solid var(--rule2)}
+.mysec a{font-size:14px; font-weight:700; padding:7px 14px; border:1px solid var(--rule); border-radius:4px; color:var(--ink2); text-decoration:none; background:var(--panel)}
+.mysec a:hover{border-color:var(--accent); color:var(--accent)}
+.mysecb{}
+.mysecb > h2{border-top:2px solid var(--ink); padding-top:14px}
+/* 공약 탭 */
+.plh2{font-size:21px; margin:6px 0 10px} .plh2 small{font-size:13px; font-weight:500; color:var(--ink3)}
+.pltool{display:grid; grid-template-columns:minmax(0,1fr) 140px auto; gap:8px; align-items:center}
+@media (max-width:760px){ .pltool{grid-template-columns:1fr 1fr} .pltool .searchbox{grid-column:1 / -1} }
+.pltool .searchbox input{padding:11px 16px 11px 42px; font-size:15px}
+#plc{display:flex; gap:6px; flex-wrap:wrap} #plc .chip[disabled]{opacity:.45; cursor:default} #plc .chip{min-height:34px}
+.plft a{display:inline-flex; align-items:center; min-height:32px}
+.plh2 small a{display:inline-flex; align-items:center; min-height:32px}
+.asmfoot summary{padding:8px 0}
+#gradeBox,#sidoBox,#mcards,#mcardsH,#insights,.mysecb{scroll-margin-top:calc(var(--navH,105px) + 16px)}
+#sidoBox .grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1100px){ #sidoBox .grid.g4{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:640px){ #sidoBox .grid.g4{grid-template-columns:1fr} }
+#sidoBox .sido-card{min-width:0; overflow:hidden}
+.setmy{display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin:0 0 12px; padding:12px 16px; font-size:14px}
+@media (max-width:640px){ #plc{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none} #plc > *{flex:none} #plc::-webkit-scrollbar{display:none} }
+.plgrid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:10px}
+@media (max-width:760px){ .plgrid{grid-template-columns:1fr} }
+.plcard{display:flex; flex-direction:column; gap:6px; padding:14px 16px}
+.plhd{display:flex; gap:10px; align-items:center} .plar{font-size:12.5px} .plnm{font-size:17px}
+.plol{margin:4px 0 0; padding-left:20px; font-size:14px; line-height:1.6}
+.plol li{padding:4px 0; border-bottom:1px dashed var(--rule2)} .plol li:last-child{border-bottom:0}
+.plol mark{background:color-mix(in srgb, var(--accent) 22%, transparent); color:inherit; border-radius:2px; padding:0 1px}
+.plcs{display:inline-flex; gap:4px; margin-left:6px; vertical-align:1px} .plcs i{font-style:normal; font-size:11px; color:var(--ink3); border:1px solid var(--rule); border-radius:3px; padding:0 5px}
+.plt1{border-color:var(--accent); color:var(--accent); font-size:11px}
+.plft{margin-top:auto; padding-top:6px; font-size:13px; display:flex; gap:10px; flex-wrap:wrap}
 /* 의원 화면 안 탭 */
 .mtabs{display:flex; gap:2px; border-bottom:1px solid var(--rule); margin:-12px 0 28px; overflow-x:auto; scrollbar-width:none}
 .mtabs::-webkit-scrollbar{display:none}
@@ -850,15 +918,13 @@ body.eng-on.sheet-on main#app{display:block}
   <div class="brand" onclick="location.hash=''"><svg class="dmark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="13" fill="#C8342C"/><path d="M0 30h30l8-8h26v6H40.5l-8 8H0z" fill="#A3271F"/><circle cx="20" cy="19" r="11.5" fill="#fff"/><circle cx="20" cy="19" r="8.4" fill="#1F4B99"/><circle cx="41" cy="12" r="3.1" fill="#F2C14E"/><circle cx="50.5" cy="12" r="3.1" fill="#5CA96B"/><rect x="12" y="41" width="40" height="12" rx="3" fill="#fff" opacity=".92"/></svg>정치인 도감<span class="bsub">국회부터 우리 동네까지</span></div>
   <button class="themebtn" id="themeBtn" onclick="cycleTheme()" aria-label="화면 밝기 바꾸기"></button>
 </div></header>
-<nav class="tabs"><div class="wrap">
+<nav class="tabs" aria-label="주요 메뉴"><div class="wrap">
   <a href="#" data-tab="home">우리 동네</a>
-  <a href="#/매칭" data-tab="match">나와 같은 의원</a>
-  <a href="#/발언" data-tab="speech">발언</a>
-  <a href="#/법안" data-tab="bill">법안</a>
+  <a href="#/공약" data-tab="pledge">공약</a>
+  <a href="#/경제" data-tab="econ">경제생활</a>
+  <a href="#/의원" data-tab="asm">국회의원</a>
   <a href="#/지역구" data-tab="map">지도</a>
-  <a href="#/spot" data-tab="spot">동네 가게</a>
-  <a href="#/brand" data-tab="brand">브랜드</a>
-</div></nav>
+</div><div class="wrap subnav" id="subnav" hidden aria-label="하위 메뉴"></div></nav>
 <main id="app" class="wrap"><div class="skel">불러오는 중이에요…</div></main>
 <div id="gtip"></div>
 <footer><div class="wrap" id="foot"></div></footer>
@@ -956,8 +1022,8 @@ body.eng-on.sheet-on main#app{display:block}
     }).then(function(){
       /* local.js(우리 동네·의원 화면)가 app.js 라우터보다 먼저 정의되도록 순서 보장 */
       var t=document.createElement('script'); t.src='track.js?v=2'; t.async=false; document.body.appendChild(t);
-      var l=document.createElement('script'); l.src='local.js?v=29'; l.async=false; document.body.appendChild(l);
-      var s=document.createElement('script'); s.src='app.js?v=94'; s.async=false;
+      var l=document.createElement('script'); l.src='local.js?v=31'; l.async=false; document.body.appendChild(l);
+      var s=document.createElement('script'); s.src='app.js?v=96'; s.async=false;
       s.onload=function(){ var b=document.getElementById('boot'); if(b){ b.classList.add('gone'); setTimeout(function(){ b.remove(); },260); } };
       s.onerror=function(){ fail('화면 코드를 불러오지 못했어요.'); };
       document.body.appendChild(s);
