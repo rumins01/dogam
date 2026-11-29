@@ -631,6 +631,41 @@ body.eng-on footer,body.eng-on main#app{display:none}
   .umbar{gap:8px}
 }
 .upm img{width:44px; height:56px; object-fit:cover; object-position:center top; border-radius:2px; flex:none}
+/* 표결 매칭 */
+.mxhero{padding:26px 0 8px}
+.mxhero h1{font-size:clamp(26px,3.6vw,38px)}
+.mxhero .muted{max-width:780px; margin-top:6px}
+.mxgrid{display:grid; grid-template-columns:minmax(0,1fr) 380px; gap:18px; align-items:start; margin:14px 0 40px}
+@media (max-width:900px){ .mxgrid{grid-template-columns:1fr} }
+.mxq{padding:22px 22px 18px}
+.mxmeta{font-size:12.5px}
+.mxt{font-size:clamp(21px,2.6vw,27px); margin:8px 0 12px; line-height:1.3}
+.mxeasy{margin:0 0 12px; padding:0; list-style:none}
+.mxeasy li{position:relative; padding:7px 0 7px 16px; font-size:16px; line-height:1.65; border-bottom:1px dashed var(--rule2)}
+.mxeasy li::before{content:""; position:absolute; left:2px; top:17px; width:5px; height:5px; border-radius:1px; background:var(--accent)}
+.mxbtns{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:16px}
+.mxb{font:inherit; font-size:15.5px; font-weight:700; padding:14px 10px; border-radius:6px; border:1.5px solid var(--rule); background:var(--panel); color:var(--ink); cursor:pointer}
+.mxb.yes:hover{border-color:var(--pos); color:var(--pos)} .mxb.no:hover{border-color:var(--neg); color:var(--neg)} .mxb.skip{color:var(--ink2); font-weight:600}
+.mxb:active{transform:translateY(1px)}
+.mxsub{display:flex; gap:8px; margin-top:12px}
+.mxlast{font-size:13px; margin-top:10px}
+.mxres{background:var(--panel); border:1px solid var(--rule); border-radius:8px; padding:16px; position:sticky; top:120px}
+@media (max-width:900px){ .mxres{position:static} }
+.mxconf{font-size:14px; margin-bottom:8px}
+.mxsec{font-size:12px; font-weight:700; margin:16px 0 6px}
+.mxr{border-bottom:1px dashed var(--rule2)}
+.mxr summary{display:flex; gap:9px; align-items:center; padding:8px 0; cursor:pointer; list-style:none}
+.mxr summary::-webkit-details-marker{display:none}
+.mxr img{width:30px; height:38px; object-fit:cover; object-position:center top; border-radius:2px; flex:none}
+.mxrk{width:22px; text-align:right; color:var(--ink3); font-weight:700; font-size:13px; flex:none}
+.mxnm{flex:1; min-width:0; font-size:14px; line-height:1.35}
+.mxd{font-size:11.5px}
+.mxp{font-size:17px; flex:none}
+.mxdet{padding:4px 0 12px 31px}
+.mxline{font-size:12.5px; padding:3px 0; line-height:1.5}
+.mxpb{display:grid; grid-template-columns:130px 1fr 40px; gap:8px; align-items:center; font-size:13px; padding:3px 0}
+.mxbar{height:7px; background:var(--rule2); border-radius:2px; overflow:hidden} .mxbar i{display:block; height:100%}
+.engcta{display:inline-block; margin-top:8px; font-size:13.5px; font-weight:700; color:var(--accent)}
 /* 의원 화면 안 탭 */
 .mtabs{display:flex; gap:2px; border-bottom:1px solid var(--rule); margin:-12px 0 28px; overflow-x:auto; scrollbar-width:none}
 .mtabs::-webkit-scrollbar{display:none}
@@ -681,11 +716,11 @@ body.eng-on footer,body.eng-on main#app{display:none}
 </div></header>
 <nav class="tabs"><div class="wrap">
   <a href="#" data-tab="home">국회의원</a>
+  <a href="#/매칭" data-tab="match">나와 같은 의원</a>
   <a href="#/my" data-tab="my">우리 동네</a>
   <a href="#/발언" data-tab="speech">발언</a>
   <a href="#/법안" data-tab="bill">법안</a>
   <a href="#/지역구" data-tab="map">지도</a>
-  <a href="#/매칭" data-tab="match">표결 매칭</a>
   <a href="#/spot" data-tab="spot">동네 가게</a>
   <a href="#/brand" data-tab="brand">브랜드</a>
 </div></nav>
@@ -786,8 +821,8 @@ body.eng-on footer,body.eng-on main#app{display:none}
     }).then(function(){
       /* local.js(우리 동네·의원 화면)가 app.js 라우터보다 먼저 정의되도록 순서 보장 */
       var t=document.createElement('script'); t.src='track.js?v=1'; t.async=false; document.body.appendChild(t);
-      var l=document.createElement('script'); l.src='local.js?v=13'; l.async=false; document.body.appendChild(l);
-      var s=document.createElement('script'); s.src='app.js?v=90'; s.async=false;
+      var l=document.createElement('script'); l.src='local.js?v=16'; l.async=false; document.body.appendChild(l);
+      var s=document.createElement('script'); s.src='app.js?v=91'; s.async=false;
       s.onload=function(){ var b=document.getElementById('boot'); if(b){ b.classList.add('gone'); setTimeout(function(){ b.remove(); },260); } };
       s.onerror=function(){ fail('화면 코드를 불러오지 못했어요.'); };
       document.body.appendChild(s);
