@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 32;
+var LOCAL_V = 34;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
   function get(f){ return fetch('local/'+f+'?v='+LOCAL_V).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }); }
@@ -651,8 +651,7 @@ function renderMap(mode, zoomSido){
     h += '<div class="map-jump" id="mjump"><button data-zm="in" aria-label="확대">+</button><button data-zm="out" aria-label="축소">−</button><button data-z="">전국</button>';
     ['서울','경기','인천','부산','대구','광주','대전','울산','세종','강원','충북','충남','전북','전남','경북','경남','제주'].forEach(function(s2){ h += '<button data-z="'+s2+'">'+s2+'</button>'; });
     h += '</div>';
-    h += '<div class="umwrap"><div id="map-wrap"><svg id="map" role="img" aria-label="국회의원 지역구와 시·군·구 지도"></svg></div><aside id="upanel" class="rule-card" aria-live="polite"></aside></div>';
-    h += '<div class="legend-g tn" id="ulegend" style="margin-top:10px"></div>';
+    h += '<div class="umwrap"><div><div id="map-wrap"><svg id="map" role="img" aria-label="국회의원 지역구와 시·군·구 지도"></svg><div class="umleg tn" id="ulegend" role="note" aria-label="범례"></div></div><p class="fine" id="unote" style="margin-top:8px"></p></div><aside id="upanel" class="rule-card" aria-live="polite"></aside></div>';
     h += '<details class="metric" style="margin-top:12px"><summary>두 지도를 어떻게 겹쳤나요</summary><div class="body">시·군·구 지도는 통계청 2018 경계, 지역구 지도는 제22대 국회의원 선거구(2024년 4월 선거) 경계예요. 두 지도의 좌표를 시·군·구 상자로 맞춰 겹쳤고 평균 오차는 지도 폭의 '+(DM.meta.fitMedian/7).toFixed(3)+'% 수준이에요. 세금 등급은 같은 유형(구·시·군)끼리 매긴 등급이에요. '+esc(D.meta.notes.grade||'')+'</div></details>';
     h += '</section>';
     APP.innerHTML = h;
@@ -689,9 +688,12 @@ function unifiedMap(mode, zoomSido, L, DM){
     var lg = document.getElementById('ulegend');
     if (mode==='dist'){
       var cnt = {}; DM.f.forEach(function(f){ var r=L.reps[f.c]||{}; var k=r.vacant?'공석':r.party; cnt[k]=(cnt[k]||0)+1; });
-      lg.innerHTML = Object.keys(cnt).sort(function(a,b){ return cnt[b]-cnt[a]; }).map(function(k){ return '<span><i style="background:'+(k==='공석'?'#C4BFB8':pcol(k))+'"></i>'+esc(k)+' '+cnt[k]+'</span>'; }).join('') + '<span class="muted">지역구 254곳 · 비례대표 46명은 지도에 없어요</span>';
+      lg.innerHTML = '<b class="umlh">전국 지역구 254곳</b>' + Object.keys(cnt).sort(function(a,b){ return cnt[b]-cnt[a]; }).map(function(k){ return '<span><i style="background:'+(k==='공석'?'#C4BFB8':pcol(k))+'"></i>'+esc(k)+' '+cnt[k]+'</span>'; }).join('');
+      document.getElementById('unote').textContent = '지역구 254곳을 지금 의원의 정당 색으로 칠했어요. 비례대표 46명은 지도에 없어요.';
     } else {
-      lg.innerHTML = '<span><i style="background:'+GRADE_FILL.A+'"></i>A (75+)</span><span><i style="background:'+GRADE_FILL.B+'"></i>B (50+)</span><span><i style="background:'+GRADE_FILL.C+'"></i>C (25+)</span><span><i style="background:'+GRADE_FILL.D+'"></i>D</span>'+(over?'<span class="muted">점선은 국회의원 지역구 경계</span>':'');
+      var gc = {A:0,B:0,C:0,D:0}; Object.keys(D.basic).forEach(function(cd){ var g = D.basic[cd].report && D.basic[cd].report.grade; if (g) gc[g]++; });
+      lg.innerHTML = '<b class="umlh">세금 성적표 등급 (전국)</b><span><i style="background:'+GRADE_FILL.A+'"></i>A (75+) '+gc.A+'곳</span><span><i style="background:'+GRADE_FILL.B+'"></i>B (50+) '+gc.B+'곳</span><span><i style="background:'+GRADE_FILL.C+'"></i>C (25+) '+gc.C+'곳</span><span><i style="background:'+GRADE_FILL.D+'"></i>D '+gc.D+'곳</span>'+(over?'<span class="umsep"><i class="dash"></i>지역구 경계</span>':'');
+      document.getElementById('unote').textContent = '시·군·구 226곳을 세금 성적표 등급으로 칠했어요. 점수는 같은 유형끼리 비교한 백분위 평균이에요.';
     }
     if (sel) highlight(sel);
     setVB(curVB);
@@ -701,6 +703,7 @@ function unifiedMap(mode, zoomSido, L, DM){
     /* 지도는 상자 안에 가로·세로 중 좁은 쪽에 맞춰 들어가므로, 실제 화면 배율(getScreenCTM)로 글자 크기를 정한다 */
     var ctm = svg.getScreenCTM(), u = ctm && ctm.a ? 1/ctm.a : vb[2]/svg.clientWidth, k = vb[2]/VB0[2];
     svg.querySelectorAll('#mLbS text').forEach(function(t){ t.style.fontSize=(15*u).toFixed(4)+'px'; t.style.strokeWidth=(3.4*u).toFixed(4)+'px'; t.style.opacity = Math.max(0, Math.min(1, (k-0.55)*4)).toFixed(3); }); /* 확대하면 구역 이름이 대신하므로 시·도 이름은 감춘다 */
+    var legEl = document.getElementById('ulegend'), legR = legEl && legEl.offsetParent ? legEl.getBoundingClientRect() : null;
     var frag = '', list = mode==='dist' ? DM.f.map(function(f){ return {lb:f.lb, w:f.bb[2], t:f.n.replace(/^\S+\s/,'')}; }) : idx.map(function(x){ return {lb:x.u.lb, w:x.u.bb[2], t:x.u.n}; });
     list.forEach(function(x){
       var wpx = x.w/u, fs = Math.min(14, 12 + (wpx-60)/80); if (wpx < 56 || k > 0.6) return;
@@ -708,6 +711,7 @@ function unifiedMap(mode, zoomSido, L, DM){
       if (x.t.length*fs*0.95 + 8 > wpx) return;
       var hw = (x.t.length*fs*0.95/2 + 4)*u, hh = (fs/2 + 3)*u;
       if (x.lb[0]-hw<vb[0]||x.lb[0]+hw>vb[0]+vb[2]||x.lb[1]-hh<vb[1]||x.lb[1]+hh>vb[1]+vb[3]) return;
+      if (legR && ctm){ var sx = ctm.a*x.lb[0]+ctm.e, sy = ctm.d*x.lb[1]+ctm.f, hwp = hw/u, hhp = hh/u; if (sx+hwp > legR.left-4 && sx-hwp < legR.right+4 && sy+hhp > legR.top-4 && sy-hhp < legR.bottom+4) return; }
       frag += '<text class="rl" x="'+x.lb[0]+'" y="'+x.lb[1]+'" text-anchor="middle" dominant-baseline="central" style="font-size:'+(fs*u).toFixed(4)+'px; stroke-width:'+(3*u).toFixed(4)+'px">'+esc(x.t)+'</text>';
     });
     svg.querySelector('#mLbM').innerHTML = frag;
