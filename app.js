@@ -1854,10 +1854,10 @@ function route(){
   if (hsh.indexOf('#/tax')===0) tab='map'; else if (hsh.indexOf('#/spot')===0) tab='spot'; else if (hsh.indexOf('#/brand')===0) tab='brand'; else if (hsh.indexOf('#/biz')===0) tab='spot'; else if (hsh.indexOf('#/my')===0) tab='my'; else if (hsh.indexOf('#/의원')===0) tab='home'; else if (hsh.indexOf('#/지역구')===0) tab='map'; else if (hsh.indexOf('#/발언')===0) tab='speech'; else if (hsh.indexOf('#/법안')===0) tab='bill'; else if (hsh.indexOf('#/매칭')===0) tab='match';
   document.querySelectorAll('nav.tabs a').forEach(function(a){ a.classList.toggle('on', a.dataset.tab===tab); });
   /* 발언·법안·매칭·지역구 지도는 같은 페이지 안의 엔진으로, 그 밖의 화면에서는 엔진을 숨긴다 */
-  if (/^#\/(발언|법안|매칭|내의원)(\/|\?|$)/.test(hsh)) return renderEngine(location.hash);
+  /* 의원 카드(홈)·의원 상세·발언·법안·매칭은 정치인 도감 엔진 그대로 */
+  if (!hsh || hsh==='#' || hsh==='#/') return renderEngine('#/의원');
+  if (/^#\/(의원|발언|법안|매칭|내의원)(\/|\?|$)/.test(hsh)) return renderEngine(location.hash);
   if (typeof hideEngine==='function') hideEngine();
-  if ((m = hsh.match(/^#\/의원\/([^\/?]+)(?:\/([^\/?]+))?/))) return renderMember(m[1], m[2]);
-  if (/^#\/의원(\?|$)/.test(hsh)) return renderMembers();
   if ((m = hsh.match(/^#\/my(?:\/([^\/]+))?(?:\/(.+))?$/))) return renderMy(m[1], m[2]);
   if ((m = hsh.match(/^#\/sido\/(.+)$/))) return renderSido(m[1]);
   if ((m = hsh.match(/^#\/gu\/(.+)$/))) return renderGu(m[1]);
@@ -1869,7 +1869,7 @@ function route(){
   if (hsh.indexOf('#/compare')===0) return renderCompare();
   if ((m = hsh.match(/^#\/brand\/(.+)$/))) return renderBrand(m[1]);
   if (hsh.indexOf('#/brand')===0) return renderBrand();
-  return renderMembers(true);
+  return renderEngine('#/의원');
 }
 countVisit();
 window.addEventListener('hashchange', route);

@@ -2226,5 +2226,17 @@ footer{background:transparent!important;padding:0!important;margin:28px auto 0!i
   </div>
   <div class="msdim" id="mSheetDim"></div>
 </div>
-</body>
+<script>(function(){if(!/[?&]embed=1/.test(location.search))return;var M=null,IX=null,B=null;
+function nm(id){return id==="#세종"?"세종시":id==="#제주"?"제주도":(B&&B[id]?B[id].sido+" "+B[id].name:id);}
+function load(){if(M)return Promise.resolve();return Promise.all([fetch("../local/members.json").then(function(r){return r.json();}),fetch("../local/index.json").then(function(r){return r.json();}),fetch("../local/reps.json").then(function(r){return r.json();})]).then(function(a){M=a[0].list;IX=a[1].index;B={};var bs=(window.top&&window.top.D&&window.top.D.basic)||{};for(var k in bs)B[k]=bs[k];});}
+function paint(){var sh=document.getElementById("sheet");if(!sh||!sh.classList.contains("on"))return;var hd=sh.querySelector(".sh-hd");if(!hd||hd.querySelector(".v2my"))return;
+var h=location.hash;try{h=decodeURIComponent(h);}catch(e){}var mm=h.match(new RegExp("^#/의원/([^/?]+)"));if(!mm)return;
+load().then(function(){var m=M.filter(function(z){return z.name===mm[1];})[0];if(!m||!m.sg||hd.querySelector(".v2my"))return;var cds=[];for(var cd in IX){if(IX[cd].some(function(d){return d.sg===m.sg;}))cds.push(cd);}if(!cds.length)return;
+var box=document.createElement("div");box.className="v2my";box.style.cssText="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0 2px;font-size:12.5px";
+box.innerHTML='<span style="color:var(--ink3);font-weight:600">우리 동네</span>';
+cds.forEach(function(cd){var a=document.createElement("a");a.href="../#/my/"+encodeURIComponent(cd);a.textContent=nm(cd)+" 한 장 →";a.style.cssText="border:1px solid var(--line);border-radius:4px;padding:5px 10px;font-weight:700;color:var(--ink);text-decoration:none;background:var(--panel)";
+a.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();try{window.top.location.hash="#/my/"+encodeURIComponent(cd);}catch(err){location.href=a.href;}});box.appendChild(a);});
+var dg=hd.querySelector(".dg");if(dg&&dg.parentElement){box.style.margin="8px 0 0";dg.parentElement.insertBefore(box,dg.nextSibling);}else hd.appendChild(box);});}
+new MutationObserver(function(){setTimeout(paint,30);}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]});
+addEventListener("hashchange",function(){setTimeout(paint,60);});})();</script></body>
 </html>
