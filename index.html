@@ -623,6 +623,9 @@ body.eng-on footer,body.eng-on main#app{display:none}
 #map path.dl{fill:none; stroke:var(--ink); stroke-width:1.1; stroke-dasharray:3 2.5; vector-effect:non-scaling-stroke; pointer-events:none; opacity:.55}
 #map path.gl{fill:none; stroke:var(--panel); stroke-width:.5; vector-effect:non-scaling-stroke; pointer-events:none; opacity:.85}
 #map path.sel{fill:none; stroke:var(--ink); stroke-width:2.6; vector-effect:non-scaling-stroke; pointer-events:none}
+/* 지도 글자: 진한 정당색·등급색 위에서도 읽히도록 흰 글자 + 어두운 테두리 (라이트·다크 공통) */
+#map #mLbM text, #map #mLbS text{fill:#fff; stroke:rgba(20,18,16,.62); stroke-linejoin:round; paint-order:stroke; font-weight:700; letter-spacing:-.01em}
+#map #mLbS text{font-weight:800}
 .upm{display:flex; gap:12px; align-items:center}
 @media (max-width:640px){
   #mjump{display:flex; flex-wrap:nowrap; overflow-x:auto; gap:6px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
@@ -901,7 +904,7 @@ body.eng-on.sheet-on main#app{display:block}
     }).then(function(){
       /* local.js(우리 동네·의원 화면)가 app.js 라우터보다 먼저 정의되도록 순서 보장 */
       var t=document.createElement('script'); t.src='track.js?v=2'; t.async=false; document.body.appendChild(t);
-      var l=document.createElement('script'); l.src='local.js?v=23'; l.async=false; document.body.appendChild(l);
+      var l=document.createElement('script'); l.src='local.js?v=26'; l.async=false; document.body.appendChild(l);
       var s=document.createElement('script'); s.src='app.js?v=94'; s.async=false;
       s.onload=function(){ var b=document.getElementById('boot'); if(b){ b.classList.add('gone'); setTimeout(function(){ b.remove(); },260); } };
       s.onerror=function(){ fail('화면 코드를 불러오지 못했어요.'); };
