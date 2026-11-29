@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 12;
+var LOCAL_V = 13;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
   function get(f){ return fetch('local/'+f+'?v='+LOCAL_V).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }); }
@@ -298,7 +298,7 @@ function loadMembers(){
   if (MEMBERS) return Promise.resolve(MEMBERS);
   return fetch('local/members.json?v='+LOCAL_V).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).then(function(j){ MEMBERS=j; return j; });
 }
-function memHref(m){ return '#/의원/'+encodeURIComponent((m.same||m.sameName) ? m.cd : m.name); }
+function memHref(m){ return '#/의원/'+encodeURIComponent(m.name); }
 function loadMember(cd){
   if (MEMBER_CACHE[cd]) return Promise.resolve(MEMBER_CACHE[cd]);
   return fetch('local/m/'+encodeURIComponent(cd)+'.json?v='+LOCAL_V).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).then(function(j){ MEMBER_CACHE[cd]=j; return j; });
@@ -506,19 +506,32 @@ function memberTab(x, tab, M){
 
 /* ---------- 발언·법안·매칭·지역구 지도: 같은 페이지 안의 엔진 ---------- */
 var ENG = {frame:null, ready:false, mute:false};
-var ENGINE_RE = /^#\/(발언|법안|매칭|내의원)(\/|\?|$)/;   /* 지역구 지도는 이 페이지의 하나로 합친 지도(renderMap)로 연다 */
+var ENGINE_RE = /^#\/(의원|발언|법안|매칭|내의원)(\/|\?|$)/;   /* 의원 카드·의원 상세·발언·법안·매칭은 정치인 도감 엔진 그대로. 지역구 지도는 합친 지도(renderMap) */
 function engineHost(){
   var host = document.getElementById('engHost');
   if (!host){
     host = document.createElement('div'); host.id = 'engHost'; host.hidden = true;
-    host.innerHTML = '<div id="engLoad" class="skel" style="padding:40px 0">국회 기록을 불러오는 중이에요. 처음 한 번은 조금 걸려요…</div>';
+    host.innerHTML = '<div id="engBar" class="wrap" hidden><div class="searchbox engsb"><span class="ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5 18 18"/></svg></span><input id="engQ" placeholder="우리 동네 국회의원 찾기: 동 이름이나 시·군·구 (예: 옥수동, 수원시)" autocomplete="off" aria-label="우리 동네 찾기"><div class="suggest" id="engSg" hidden role="listbox"></div></div></div>'
+      + '<div id="engLoad" class="skel" style="padding:40px 0">국회 기록을 불러오는 중이에요. 처음 한 번은 조금 걸려요…</div>';
+    var items = [];
+    localSearchItems(function(more){ items = more.filter(function(it){ return !/ 의원$/.test(it.t); }); });
+    setTimeout(function(){
+      var q = document.getElementById('engQ'), sg = document.getElementById('engSg');
+      q.addEventListener('input', function(){
+        var v = q.value.trim(); if (!v){ sg.hidden = true; return; }
+        var hit = items.filter(function(it){ return it.t.indexOf(v)>=0; }).sort(function(a,b){ return a.t.length-b.t.length; }).slice(0,8);
+        sg.innerHTML = hit.map(function(it){ return '<a href="'+it.href+'"><span>'+esc(it.t)+'</span><span class="muted">'+esc(it.s)+'</span></a>'; }).join('') || '<a><span class="muted">동 이름을 줄여서 넣어 보세요 (예: 행당1동 → 행당)</span></a>';
+        sg.hidden = false;
+      });
+      document.addEventListener('click', function(e){ if (!sg.contains(e.target) && e.target!==q) sg.hidden = true; });
+    }, 0);
     APP.parentNode.insertBefore(host, APP.nextSibling);
   }
   return host;
 }
 function engineFit(){
   if (!ENG.frame || document.getElementById('engHost').hidden) return;
-  var top = document.getElementById('engHost').getBoundingClientRect().top;
+  var top = ENG.frame.getBoundingClientRect().top;
   ENG.frame.style.height = Math.max(320, window.innerHeight - Math.max(0, top)) + 'px';
 }
 function engineTheme(){
@@ -533,16 +546,6 @@ function engineHook(){
   engineTheme();
   /* 엔진 안에서 의원을 누르면 이 페이지의 의원 화면으로.
      옛 앱은 데이터를 다 받은 뒤 open()을 여러 번 다시 정의하므로, 바뀔 때마다 다시 끼운다. */
-  /* 옛 앱의 open()은 앱 내부 범위라 바꿀 수 없어, 의원을 여는 클릭을 먼저 가로챈다 (별표·비교·바깥 링크는 그대로) */
-  cw.document.addEventListener('click', function(e){
-    var t = e.target.closest && e.target.closest('.qwho,button.card,button.go,[data-open-member]');
-    if (!t || e.target.closest('.starbtn,.cmpc,.star2,a[href]')) return;
-    var cd = t.getAttribute('data-cd'); if (!cd) return;
-    /* 옛 앱의 D도 내부 범위라, 이 페이지가 가진 의원 목록으로 이름을 찾는다 */
-    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-    var go = function(M){ var m = M && M.list.filter(function(z){ return z.cd===cd; })[0]; location.hash = m ? memHref(m) : '#/의원/'+encodeURIComponent(cd); };
-    if (MEMBERS) go(MEMBERS); else loadMembers().then(go, function(){ go(null); });
-  }, true);
   /* 엔진 주소 → 바깥 주소 (기록만 바꾸고 다시 그리지 않음) */
   function up(){
     if (ENG.mute) return;
@@ -555,16 +558,19 @@ function engineHook(){
   engineFit();
 }
 function syncTabs(dh){
-  var tab = /^#\/발언/.test(dh)?'speech':/^#\/법안/.test(dh)?'bill':/^#\/매칭/.test(dh)?'match':/^#\/지역구/.test(dh)?'map':'home';
+  var bar = document.getElementById('engBar'); if (bar){ var was = bar.hidden; bar.hidden = !/^#\/의원(\?|$)/.test(dh); if (was !== bar.hidden) requestAnimationFrame(engineFit); }
+  var tab = /^#\/발언/.test(dh)?'speech':/^#\/법안/.test(dh)?'bill':/^#\/매칭/.test(dh)?'match':'home';
   document.querySelectorAll('nav.tabs a').forEach(function(a){ a.classList.toggle('on', a.dataset.tab===tab); });
 }
 function renderEngine(hash){
+  if (!hash || hash==='#' || hash==='#/') hash = '#/의원';
   var host = engineHost();
   APP.hidden = true; host.hidden = false; document.body.classList.add('eng-on');
   var titles = {'발언':'발언','법안':'법안','매칭':'표결 매칭','지역구':'지역구 지도','내의원':'내 의원'};
   var dh = hash; try{ dh = decodeURIComponent(hash); }catch(e){}
   var slug = (dh.match(ENGINE_RE)||[])[1];
-  document.title = (titles[slug]||'국회 기록')+' · 정치인 도감';
+  document.title = slug==='의원' ? '정치인 도감 · 국회부터 우리 동네까지' : (titles[slug]||'국회 기록')+' · 정치인 도감';
+  document.getElementById('engBar').hidden = !/^#\/의원(\?|$)/.test(dh);
   if (!ENG.frame){
     ENG.frame = document.createElement('iframe');
     ENG.frame.title = '국회 기록'; ENG.frame.setAttribute('loading','eager');
