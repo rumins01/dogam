@@ -1824,13 +1824,13 @@ function renderBrandOne(nm){
 var LAST_TAB = 'home';
 var SUBNAV = {
   head: [['#/단체장','단체장',/^#\/단체장(\/|$)/],['#/단체장발언','발언',/^#\/단체장발언/],['#/공약','공약 찾기',/^#\/공약/]],
-  area: [['#/my','동네 고르기',/^#\/my/],['#/경제','경제생활',/^#\/(경제|gu|biz|sido)/],['#/spot','동네 가게',/^#\/spot/],['#/brand','브랜드',/^#\/brand/],['#/compare','비교',/^#\/compare/]],
-  asm: [['#/의원','의원 299명',/^#\/의원/],['#/매칭','나와 같은 의원',/^#\/매칭/],['#/발언','발언',/^#\/발언/],['#/법안','법안',/^#\/법안/],['#/내의원','관심 의원',/^#\/내의원/]],
+  area: [['#/my','동네 고르기',/^#\/my/],['#/경제','경제생활',/^#\/(경제|gu|biz|sido)/],['#/예산','예산',/^#\/예산/],['#/의회','의회 살림',/^#\/의회/],['#/spot','동네 가게',/^#\/spot/],['#/brand','브랜드',/^#\/brand/],['#/compare','비교',/^#\/compare/]],
+  asm: [['#/의원','의원 299명',/^#\/의원/],['#/성적표','의정 활동표',/^#\/성적표/],['#/매칭','나와 같은 의원',/^#\/매칭/],['#/발언','발언',/^#\/발언/],['#/법안','법안',/^#\/법안/],['#/내의원','관심 의원',/^#\/내의원/]],
 };
 function tabOf(hsh){
-  if (/^#\/(의원|매칭|발언|법안|내의원)/.test(hsh)) return 'asm';
+  if (/^#\/(의원|성적표|매칭|발언|법안|내의원)/.test(hsh)) return 'asm';
   if (/^#\/(단체장|공약)/.test(hsh)) return 'head';
-  if (/^#\/(my|경제|gu|biz|sido|spot|brand|compare)/.test(hsh)) return 'area';
+  if (/^#\/(my|경제|예산|의회|gu|biz|sido|spot|brand|compare)/.test(hsh)) return 'area';
   if (/^#\/(tax|지역구)/.test(hsh)) return 'map';
   return 'home';
 }
@@ -1900,6 +1900,9 @@ function route(e){
   if (/^#\/의원(\?|$)/.test(hsh)) return renderAssembly();
   if (/^#\/공약/.test(hsh)) return renderPledges();
   if (/^#\/단체장발언/.test(hsh)) return renderHeadQuotes();
+  if ((m = hsh.match(/^#\/성적표(?:\/([^\/?]+))?/))) return fxRoute('report', m[1]);
+  if ((m = hsh.match(/^#\/예산(?:\/([^\/?]+))?/))) return fxRoute('budget', m[1]);
+  if ((m = hsh.match(/^#\/의회(?:\/([^\/?]+))?/))) return fxRoute('council', m[1]);
   if (/^#\/단체장\/?$/.test(hsh)) return renderHeadsList();
   if ((m = hsh.match(/^#\/단체장\/시도\/([^\/?]+)/))) return renderPerson('gov', m[1]);
   if ((m = hsh.match(/^#\/단체장\/([^\/?]+)(?:\/(\d+))?/))) return renderPerson('head', m[1], m[2]);

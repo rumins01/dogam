@@ -1189,9 +1189,11 @@ nav.tabs .subnav a.on{background:var(--ink); border-color:var(--ink); color:var(
       return runScript(text[0]).then(function(){ return runScript(text[1]); });
     }).then(function(){
       /* local.js(우리 동네·의원 화면)가 app.js 라우터보다 먼저 정의되도록 순서 보장 */
-      var t=document.createElement('script'); t.src='track.js?v=3'; t.async=false; document.body.appendChild(t);
-      var l=document.createElement('script'); l.src='local.js?v=57'; l.async=false; document.body.appendChild(l);
-      var s=document.createElement('script'); s.src='app.js?v=104'; s.async=false;
+      var t=document.createElement('script'); t.src='track.js?v=4'; t.async=false; document.body.appendChild(t);
+      var l=document.createElement('script'); l.src='local.js?v=60'; l.async=false; document.body.appendChild(l);
+      /* 확장 기능: 의정 성적표 · 예산 한눈에 · 의회 살림 (각자 자기 파일, FX 자리에 등록) */
+      ['fx_report.js?v=4','fx_budget.js?v=4','fx_council.js?v=4'].forEach(function(f){ var x=document.createElement('script'); x.src=f; x.async=false; document.body.appendChild(x); });
+      var s=document.createElement('script'); s.src='app.js?v=105'; s.async=false;
       s.onload=function(){ var b=document.getElementById('boot'); if(b){ b.classList.add('gone'); setTimeout(function(){ b.remove(); },260); } };
       s.onerror=function(){ fail('화면 코드를 불러오지 못했어요.'); };
       document.body.appendChild(s);
