@@ -1002,6 +1002,41 @@ nav.tabs .subnav a.on{background:var(--ink); border-color:var(--ink); color:var(
 .hcard{display:flex; flex-direction:column; gap:6px; padding:14px; border:1px solid var(--rule); border-top:3px solid var(--pc); border-radius:8px; background:var(--panel); color:var(--ink); text-decoration:none; min-width:0}
 .hcard:hover{border-color:var(--accent)} .hchd{display:flex; gap:10px; align-items:center} .hchd em{display:block; font-style:normal; font-size:12px; font-weight:700; color:var(--accent)} .hchd b{font-size:17px}
 .hcp{font-size:13.5px; line-height:1.5; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical} .hcv{font-size:13px} .hcg{font-size:12.5px} .hcard .vzleg b{font-size:inherit}
+/* 데이터 먼저 홈 */
+.hdsec{margin-top:34px}
+.locpick{display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; border-style:solid; border-color:var(--accent); background:var(--panel)}
+.locbtns{display:flex; gap:8px; flex-wrap:wrap} .locbtns .mxgo2{text-decoration:none; display:inline-flex; align-items:center}
+.hdm,.hdp{display:flex; flex-wrap:wrap; gap:6px; margin:8px 0} .hdm .chip,.hdp .chip{min-height:34px}
+
+.dotplot{position:relative; margin:10px 0 4px; border-bottom:1px solid var(--rule)}
+.dot{position:absolute; width:var(--ds,9px); height:var(--ds,9px); transform:translateX(-50%); border-radius:50%; background:var(--pc); transition:opacity .15s}
+.dot::after{content:""; position:absolute; inset:-6px}
+#hdDots{scroll-margin-top:calc(var(--navH,105px) + 12px)}
+.pvrow.on{background:var(--panel); box-shadow:inset 3px 0 0 var(--accent)}
+#dotPop{position:absolute; z-index:96; width:240px; display:flex; flex-direction:column; gap:6px; padding:10px 12px; background:var(--panel); border:1px solid var(--rule); border-radius:8px; box-shadow:0 6px 20px rgba(0,0,0,.18); font-size:13.5px}
+#dotPop a{display:inline-flex; align-items:center; min-height:32px}
+.wsq{position:relative} .wsq::after{content:""; position:absolute; inset:-3px}
+.dot:hover{transform:translateX(-50%) scale(1.5); z-index:3} .dot.dim{opacity:.12}
+.dot.me{width:26px; height:26px; border:2px solid var(--ink); z-index:4; overflow:hidden; box-shadow:0 0 0 2px var(--bg)}
+.dot.me img{width:100%; height:100%; object-fit:cover; object-position:center top}
+@media (max-width:640px){ .dot.me{width:22px; height:22px} }
+.dpmed{position:absolute; top:0; bottom:20px; width:0; border-left:1.5px dashed var(--ink2)} .dpmed span{position:absolute; top:-2px; left:5px; font-size:11.5px; font-weight:700; color:var(--ink2); white-space:nowrap; font-style:normal}
+.dpax{position:absolute; left:0; right:0; bottom:0; display:flex; justify-content:space-between; font-size:11.5px; color:var(--ink3)}
+.pvlist{display:flex; flex-direction:column; gap:6px; margin-top:8px}
+.pvrow{display:grid; grid-template-columns:140px 1fr 190px; gap:10px; align-items:center; font:inherit; text-align:left; background:none; border:0; padding:6px 4px; border-radius:4px; cursor:pointer; color:var(--ink)}
+.pvrow:hover{background:var(--panel)} .pvn{display:flex; gap:6px; align-items:center; font-size:14px; font-weight:600}
+.pvbar{display:flex; height:14px; border-radius:3px; overflow:hidden; background:var(--rule2)} .pvbar i{display:block; height:100%}
+.pvt{font-size:12.5px; color:var(--ink2)}
+@media (max-width:640px){ .pvrow{grid-template-columns:96px 1fr} .pvt{grid-column:2} }
+.plmix{display:flex; flex-direction:column; gap:4px; margin-top:8px}
+.plmr{display:grid; grid-template-columns:110px 1fr 70px; gap:10px; align-items:center; font:inherit; text-align:left; background:none; border:0; padding:6px 4px; border-radius:4px; cursor:pointer; color:var(--ink); font-size:14px; min-height:36px}
+.plmr:hover{background:var(--panel)} .plmb{height:12px; background:var(--rule2); border-radius:3px; overflow:hidden} .plmb i{display:block; height:100%} .plmr b{text-align:right}
+.hface.me{border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink)}
+.waf{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-top:10px} @media (max-width:760px){ .waf{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.wafh{display:flex; gap:6px; align-items:baseline; flex-wrap:wrap; font-size:13.5px; margin-bottom:6px} .wafh .muted{font-size:12px; width:100%}
+.wafg{display:flex; flex-wrap:wrap; gap:3px}
+.wsq{width:16px; height:16px; border-radius:2px; display:block} .wsq:hover{transform:scale(1.4)} .wsq.me{outline:2.5px solid var(--ink); outline-offset:1px; z-index:2}
+@media (max-width:640px){ .wsq{width:14px; height:14px} }
 /* 의원 화면 안 탭 */
 .mtabs{display:flex; gap:2px; border-bottom:1px solid var(--rule); margin:-12px 0 28px; overflow-x:auto; scrollbar-width:none}
 .mtabs::-webkit-scrollbar{display:none}
@@ -1153,9 +1188,9 @@ nav.tabs .subnav a.on{background:var(--ink); border-color:var(--ink); color:var(
       return runScript(text[0]).then(function(){ return runScript(text[1]); });
     }).then(function(){
       /* local.js(우리 동네·의원 화면)가 app.js 라우터보다 먼저 정의되도록 순서 보장 */
-      var t=document.createElement('script'); t.src='track.js?v=2'; t.async=false; document.body.appendChild(t);
-      var l=document.createElement('script'); l.src='local.js?v=44'; l.async=false; document.body.appendChild(l);
-      var s=document.createElement('script'); s.src='app.js?v=102'; s.async=false;
+      var t=document.createElement('script'); t.src='track.js?v=3'; t.async=false; document.body.appendChild(t);
+      var l=document.createElement('script'); l.src='local.js?v=49'; l.async=false; document.body.appendChild(l);
+      var s=document.createElement('script'); s.src='app.js?v=103'; s.async=false;
       s.onload=function(){ var b=document.getElementById('boot'); if(b){ b.classList.add('gone'); setTimeout(function(){ b.remove(); },260); } };
       s.onerror=function(){ fail('화면 코드를 불러오지 못했어요.'); };
       document.body.appendChild(s);
