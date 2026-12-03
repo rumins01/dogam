@@ -1044,41 +1044,6 @@ nav.tabs .subnav a.on{background:var(--ink); border-color:var(--ink); color:var(
 .mtabs a.on{color:var(--ink); border-bottom-color:var(--accent)}
 .mtabs a:hover{color:var(--ink2)}
 
-/* 단체장 발언 */
-.hqtool{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:16px 0 4px}
-.hqtool .searchbox{flex:1 1 300px; max-width:none; margin:0}
-.hqtool select{flex:0 0 auto; width:auto}
-.hqtool .seg2 button{font:inherit; font-size:13px; padding:8px 12px; border:0; background:none; color:var(--ink2); cursor:pointer}
-.hqtool .seg2 button+button{border-left:1px solid var(--rule)}
-.hqtool .seg2 button.on{background:var(--ink); color:var(--bg)}
-.hqcount{margin:14px 0 0; font-size:14px}
-.hqclr{font:inherit; font-size:13px; background:none; border:0; padding:0 0 0 6px; cursor:pointer}
-.hqday{font-size:13.5px; font-weight:700; color:var(--ink2); margin:22px 0 8px; padding-bottom:6px; border-bottom:1px solid var(--rule); letter-spacing:-.01em}
-.hqlist{display:grid; gap:10px}
-.hqc{background:var(--panel); border:1px solid var(--rule); border-radius:8px; padding:14px 16px}
-.hqwho{display:flex; gap:10px; align-items:center; color:inherit; text-decoration:none; margin-bottom:10px; width:max-content; max-width:100%}
-.hqwho b{font-size:15px}
-.hqwho em{display:block; font-style:normal; font-size:12.5px; color:var(--ink2); margin-top:1px}
-.hqwho:hover b, .hqwho:focus-visible b{text-decoration:underline}
-.hqs{margin:0; font-size:16.5px; line-height:1.65; letter-spacing:-.015em; color:var(--ink); border-left:3px solid var(--pc, var(--accent)); padding:0 0 0 12px; word-break:keep-all; overflow-wrap:anywhere}
-.hqs::before{content:'“'} .hqs::after{content:'”'}
-.hqs mark, .hqwho mark{background:color-mix(in srgb, var(--accent) 20%, transparent); color:inherit; padding:0 1px; border-radius:2px}
-.hqm{display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; margin-top:9px; font-size:12.5px; color:var(--ink3)}
-.hqm a{color:var(--ink2)}
-.hqm .pcat{margin-left:0}
-.hqslot{margin-top:18px; padding-top:14px; border-top:1px solid var(--rule); scroll-margin-top:calc(var(--navH,105px) + 12px)}
-.hqh:focus{outline:none}
-.hqera{font-style:normal; font-size:11px; font-weight:700; color:var(--ink2); border:1px solid var(--rule); border-radius:3px; padding:0 5px}
-.hqh{font-size:16px; margin:0 0 10px; display:flex; align-items:baseline; gap:8px; flex-wrap:wrap}
-.hqh small{font-weight:400; color:var(--ink3); font-size:12.5px}
-.hqmon{display:flex; align-items:flex-end; gap:3px; height:34px; margin:2px 0 3px; max-width:420px}
-.hqmon i{flex:1; background:var(--accent); opacity:.7; border-radius:1px 1px 0 0}
-.hqmon i.z{background:var(--rule); opacity:1}
-.hqmonl{display:flex; justify-content:space-between; max-width:420px; font-size:10.5px; color:var(--ink3); margin-bottom:10px}
-.hqcats{margin-bottom:10px}
-.hqpl{font-style:normal; font-size:10px; font-weight:700; color:var(--accent); margin-left:4px; border:1px solid currentColor; border-radius:3px; padding:0 3px}
-.chip.on .hqpl{color:inherit}
-@media (max-width:640px){ .hqs{font-size:15.5px} .hqc{padding:12px 13px} .hqtool .searchbox{flex-basis:100%} .hqcats{flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; scrollbar-width:none} .hqcats .chip{flex:none} .hqm a{display:inline-flex; align-items:center; min-height:36px} }
 </style>
 <script>
 (function(){
@@ -1225,7 +1190,7 @@ nav.tabs .subnav a.on{background:var(--ink); border-color:var(--ink); color:var(
     }).then(function(){
       /* local.js(우리 동네·의원 화면)가 app.js 라우터보다 먼저 정의되도록 순서 보장 */
       var t=document.createElement('script'); t.src='track.js?v=3'; t.async=false; document.body.appendChild(t);
-      var l=document.createElement('script'); l.src='local.js?v=56'; l.async=false; document.body.appendChild(l);
+      var l=document.createElement('script'); l.src='local.js?v=57'; l.async=false; document.body.appendChild(l);
       var s=document.createElement('script'); s.src='app.js?v=104'; s.async=false;
       s.onload=function(){ var b=document.getElementById('boot'); if(b){ b.classList.add('gone'); setTimeout(function(){ b.remove(); },260); } };
       s.onerror=function(){ fail('화면 코드를 불러오지 못했어요.'); };
