@@ -1823,7 +1823,7 @@ function renderBrandOne(nm){
 /* ---------- 상단 탭과 하위 메뉴 ---------- */
 var LAST_TAB = 'home';
 var SUBNAV = {
-  head: [['#/단체장','단체장',/^#\/단체장/],['#/공약','공약 찾기',/^#\/공약/]],
+  head: [['#/단체장','단체장',/^#\/단체장(\/|$)/],['#/단체장발언','발언',/^#\/단체장발언/],['#/공약','공약 찾기',/^#\/공약/]],
   area: [['#/my','동네 고르기',/^#\/my/],['#/경제','경제생활',/^#\/(경제|gu|biz|sido)/],['#/spot','동네 가게',/^#\/spot/],['#/brand','브랜드',/^#\/brand/],['#/compare','비교',/^#\/compare/]],
   asm: [['#/의원','의원 299명',/^#\/의원/],['#/매칭','나와 같은 의원',/^#\/매칭/],['#/발언','발언',/^#\/발언/],['#/법안','법안',/^#\/법안/],['#/내의원','관심 의원',/^#\/내의원/]],
 };
@@ -1899,6 +1899,7 @@ function route(e){
   if (!hsh || hsh==='#' || hsh==='#/') return renderHome();
   if (/^#\/의원(\?|$)/.test(hsh)) return renderAssembly();
   if (/^#\/공약/.test(hsh)) return renderPledges();
+  if (/^#\/단체장발언/.test(hsh)) return renderHeadQuotes();
   if (/^#\/단체장\/?$/.test(hsh)) return renderHeadsList();
   if ((m = hsh.match(/^#\/단체장\/시도\/([^\/?]+)/))) return renderPerson('gov', m[1]);
   if ((m = hsh.match(/^#\/단체장\/([^\/?]+)(?:\/(\d+))?/))) return renderPerson('head', m[1], m[2]);
