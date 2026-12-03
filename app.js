@@ -373,20 +373,18 @@ function renderHome(){
   var h = '<div id="admStat" class="admstat" hidden></div>';
   h += '<section class="hero">';
   h += '<h1><span style="white-space:nowrap">우리를 대표하는</span> <span style="white-space:nowrap">정치인,</span><br>한 일로 보세요</h1>';
-  h += '<p class="lead">국회의원 299명, 시·도지사 16명, 시장·군수·구청장 227명. 이름이나 동네로 찾아보세요.</p>';
+  h += '<p class="lead">국회의원 299명, 시·도지사 16명, 시장·군수·구청장 227명의 기록을 먼저 그림으로 보여 드려요. 이름이나 동네로 바로 찾을 수도 있어요.</p>';
   h += '<div class="searchbox"><span class="ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5 18 18"/></svg></span><input id="q" placeholder="정치인 이름이나 동네 (예: 박성준, 오세훈, 수원시, 옥수동)" autocomplete="off" aria-label="정치인·동네 검색"><div class="sugg" id="sg" hidden></div></div>';
   h += '<div class="quick"><a href="#/의원">국회의원 299명</a><a href="#/단체장">단체장 243명</a><a href="#/매칭">나와 같은 표결을 한 의원</a></div>';
   h += '</section>';
   h += '<section id="homeMine" class="homemine"></section>';
-  h += '<section id="homeFaces"></section>';
-  h += '<section id="homeHeads"></section>';
-  h += '<section><div class="sechead"><div><h2>데이터 인사이트</h2><p class="lead" style="font-size:14.5px">정치인들의 기록에서 눈에 띄는 숫자예요. 누르면 그 기록으로 가요.</p></div></div><div class="kpirow" id="insights"></div></section>';
+  h += '<div id="homeData"></div>';
+  h += '<section><div class="sechead"><div><h2>데이터 인사이트</h2><p class="lead" style="font-size:14.5px">기록에서 눈에 띄는 숫자 여섯 개예요. 누르면 그 기록으로 가요.</p></div></div><div class="kpirow" id="insights"></div></section>';
   APP.innerHTML = h;
   renderAdminStat();
   bindSearch();
   homeMine('homeMine');
-  homeFaces('homeFaces');
-  homeHeads('homeHeads');
+  homeData('homeData');
   homeInsights('insights');
 }
 

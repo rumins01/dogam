@@ -105,12 +105,14 @@
   track('page_viewed',{referrer:document.referrer||'direct'});
   var last='';
   function screenOf(h){ var p=(h||'').replace(/^#\/?/,'').split(/[\/?]/)[0]; try{ p=decodeURIComponent(p); }catch(e){} return p||'home'; }
-  function emit(){ var h=location.hash||'#'; if(h===last) return; last=h; track('screen_viewed',{screen:screenOf(h), path:h}); }
+  /* 내 동네(동 이름·지역 코드)는 이 기기에만 남기고 통계로 보내지 않는다 */
+  function scrub(h){ if(!h) return h; var d=h; try{ d=decodeURIComponent(h); }catch(e){} return d.replace(/^#\/my\/[^?]*/, '#/my/*').replace(/^#\/my\?.*$/, '#/my?*').replace(/^#\/(gu|spot|biz|단체장|r)\/[^?]*/, '#/$1/*'); }
+  function emit(){ var h=location.hash||'#'; if(h===last) return; last=h; track('screen_viewed',{screen:screenOf(h), path:scrub(h)}); }
   addEventListener('hashchange',emit); setTimeout(emit,0);
   document.addEventListener('click',function(e){
     var t=e.target.closest&&e.target.closest('a,button,select,summary,.chip');
     if(!t) return;
     var label=t.getAttribute('aria-label')||t.title||(t.textContent||'').replace(/\s+/g,' ').trim().slice(0,60)||t.tagName;
-    track('ui_clicked',{label:label, tag:t.tagName.toLowerCase(), href:t.getAttribute('href')||undefined, path:location.hash});
+    track('ui_clicked',{label:label, tag:t.tagName.toLowerCase(), href:scrub(t.getAttribute('href'))||undefined, path:scrub(location.hash)});
   },{capture:true,passive:true});
 })();
