@@ -948,6 +948,39 @@ nav.tabs .subnav a.on{background:var(--ink); border-color:var(--ink); color:var(
 /* 홈 사람 카드 */
 .minec.pc{gap:6px} .pch{display:flex; gap:10px; align-items:center} .pch b{font-size:16px} .pch .minek{display:block}
 .minec .vzbt{margin:2px 0}
+/* 우리 동네 고르기 */
+.rpick{border:1px solid var(--rule); border-top:3px solid var(--accent); border-radius:8px; background:var(--panel); padding:18px 18px 20px}
+.rphd{display:flex; gap:16px; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; margin-bottom:14px} .rphd h2{font-size:22px; margin:0} .rphd p{margin:4px 0 0; font-size:14px}
+.rpst{display:flex; gap:6px; list-style:none; margin:0; padding:0} .rpst li{display:flex; gap:6px; align-items:center; font-size:13px; color:var(--ink3); padding:5px 10px; border:1px solid var(--rule); border-radius:4px}
+.rpst li b{display:inline-flex; width:18px; height:18px; border-radius:50%; align-items:center; justify-content:center; font-size:11px; background:var(--rule2); color:var(--ink2)}
+.rpst li.cur{color:var(--ink); border-color:var(--accent)} .rpst li.cur b{background:var(--accent); color:#fff} .rpst li.done b{background:var(--pos); color:#fff}
+.rpgrid{display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px} .rpgrid.g5{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:900px){ .rpgrid,.rpgrid.g5{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media (max-width:420px){ .rpgrid,.rpgrid.g5{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.rpb{position:relative; font:inherit; text-align:left; display:flex; flex-direction:column; gap:2px; padding:12px 12px; min-height:62px; border:1px solid var(--rule); border-radius:6px; background:var(--bg); color:var(--ink); cursor:pointer}
+.rpb:hover{border-color:var(--accent); background:color-mix(in srgb, var(--accent) 6%, var(--bg))} .rpb b{font-size:16px} .rpb span{font-size:12px}
+.rpg{position:absolute; top:10px; right:10px; width:9px; height:9px; border-radius:2px}
+.rpbar{display:flex; gap:12px; align-items:center; margin:0 0 12px; font-size:15px}
+.rpback{font:inherit; font-size:13.5px; font-weight:600; padding:7px 12px; min-height:36px; border:1px solid var(--rule); border-radius:4px; background:var(--bg); color:var(--ink2); cursor:pointer}
+/* 국회의원 여럿: 크게 고르기 */
+.rchhd{font-size:15px; line-height:1.65; margin-bottom:10px}
+.rchq{max-width:420px; margin:0 0 12px} .rchq input{padding:10px 14px 10px 40px; font-size:15px}
+.rchgrid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px} @media (max-width:760px){ .rchgrid{grid-template-columns:1fr} }
+.rchc{border:1px solid var(--rule); border-top:4px solid var(--pc); border-radius:8px; background:var(--panel); padding:16px; transition:opacity .15s}
+.rchc.dim{opacity:.4} .rchc.hit{border-color:var(--accent)}
+.rchp{display:flex; gap:14px; align-items:center; margin-bottom:8px} .rchp h3{font-size:22px; margin:2px 0; display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+.rchd{margin-top:10px} .rchdl{font-size:12.5px; font-weight:700; color:var(--ink3); margin-bottom:6px}
+.rchdc{display:flex; flex-wrap:wrap; gap:6px}
+.rchdong{display:inline-flex; align-items:center; min-height:36px; padding:0 12px; border:1px solid var(--rule); border-radius:4px; background:var(--bg); color:var(--ink); font-size:14px; font-weight:600; text-decoration:none}
+.rchdong:hover{border-color:var(--accent); color:var(--accent)} .rchdong.hit{background:var(--accent); border-color:var(--accent); color:var(--bg)} .rchdong.dim{opacity:.35}
+.rchmsg{font-size:13.5px; margin:-4px 0 10px; min-height:1em}
+.rpick{scroll-margin-top:calc(var(--navH,105px) + 12px)} .rphd h2:focus{outline:none}
+.rpleg{display:flex; flex-wrap:wrap; gap:4px 12px; font-size:12.5px; margin:-4px 0 10px} .rpleg span{display:inline-flex; align-items:center; gap:4px} .rpleg i{width:9px; height:9px; border-radius:2px; display:inline-block}
+.rpst li button{font:inherit; color:inherit; background:none; border:0; padding:0; display:flex; gap:6px; align-items:center; cursor:pointer; min-height:24px}
+.rpst li.done{cursor:pointer} .rpst li.done:hover{border-color:var(--accent)}
+.pnav a .pstk{flex-direction:row}
+.crumb a{min-width:32px; justify-content:center}
+.pstk{display:inline-flex} .pstk .pava{border:2px solid var(--panel)} .pstk .pava + .pava{margin-left:-10px}
 /* 의원 화면 안 탭 */
 .mtabs{display:flex; gap:2px; border-bottom:1px solid var(--rule); margin:-12px 0 28px; overflow-x:auto; scrollbar-width:none}
 .mtabs::-webkit-scrollbar{display:none}
@@ -1100,8 +1133,8 @@ nav.tabs .subnav a.on{background:var(--ink); border-color:var(--ink); color:var(
     }).then(function(){
       /* local.js(우리 동네·의원 화면)가 app.js 라우터보다 먼저 정의되도록 순서 보장 */
       var t=document.createElement('script'); t.src='track.js?v=2'; t.async=false; document.body.appendChild(t);
-      var l=document.createElement('script'); l.src='local.js?v=37'; l.async=false; document.body.appendChild(l);
-      var s=document.createElement('script'); s.src='app.js?v=97'; s.async=false;
+      var l=document.createElement('script'); l.src='local.js?v=41'; l.async=false; document.body.appendChild(l);
+      var s=document.createElement('script'); s.src='app.js?v=99'; s.async=false;
       s.onload=function(){ var b=document.getElementById('boot'); if(b){ b.classList.add('gone'); setTimeout(function(){ b.remove(); },260); } };
       s.onerror=function(){ fail('화면 코드를 불러오지 못했어요.'); };
       document.body.appendChild(s);

@@ -1919,7 +1919,8 @@ function route(e){
   if (typeof hideEngine==='function') hideEngine();
   APP.dataset.native = '1';
   /* 탭: 우리 동네(홈) · 공약 · 경제생활 · 국회의원 · 지도 */
-  if (!hsh || hsh==='#' || hsh==='#/' || /^#\/my\/?$/.test(hsh)) return renderHome();
+  if (/^#\/my\/?(\?.*)?$/.test(hsh)) return renderPickPage((hsh.split('?')[1]||''));
+  if (!hsh || hsh==='#' || hsh==='#/') return renderHome();
   if (/^#\/의원(\?|$)/.test(hsh)) return renderAssembly();
   if (/^#\/공약/.test(hsh)) return renderPledges();
   if (/^#\/경제/.test(hsh)) return renderEcon();
