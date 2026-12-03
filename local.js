@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 61;
+var LOCAL_V = 62;
 var LOCAL_P = null;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
@@ -2037,6 +2037,12 @@ function tapPop(root, sel){
    을 등록한다. 등록이 없으면 칸은 비어 있고 화면은 '준비 중'을 보인다.
    ===================================================================== */
 window.FX = window.FX || {page:{}, slot:{}};
+/* 공통 규칙 (2026-12-04): hidden 속성은 어떤 클래스의 display보다 우선한다.
+   .msmorebtn{display:block}처럼 display를 정한 요소는 hidden을 붙여도 그대로 보여서, 다 본 뒤에도 '더 보기'가 남고 숫자가 음수로 내려갔다.
+   index.html이 캐시에 남아 있어도 적용되게 여기서도 넣는다. */
+(function(){ if (document.getElementById('basecss')) return; var st = document.createElement('style'); st.id = 'basecss'; st.textContent = '[hidden]{display:none !important}'; document.head.appendChild(st); })();
+/* '더 보기' 버튼 문구: 남은 게 없으면 null(버튼을 그리지 않는다). step은 한 번에 더 보이는 수 */
+function moreText(rem, step, unit){ rem = Math.max(0, rem|0); if (!rem) return null; var n = Math.min(step, rem); return n+(unit||'건')+' 더 보기'+(rem > n ? ' <span class="muted">(남은 '+rem.toLocaleString()+(unit||'건')+')</span>' : ''); }
 function fxSlot(kind, data){ var a = ''; for (var k in data) if (data[k]!=null) a += ' data-'+k+'="'+esc(String(data[k]))+'"'; return '<div class="fxslot" data-fx="'+kind+'"'+a+'></div>'; }
 function fxFill(root){ [].forEach.call((root||document).querySelectorAll('.fxslot[data-fx]'), function(el){ if (el._fx) return; var f = FX.slot[el.dataset.fx]; if (!f) return; el._fx = 1; try{ f(el, el.dataset); }catch(e){ el.innerHTML = ''; } }); }
 /* 사람 화면·동네 한 장에서 칸 안 링크로 나갔다가 뒤로 오면 보던 자리로 */
@@ -2139,10 +2145,10 @@ function fillHQ(root){
       function draw(){
         var L2 = list.filter(function(q){ return !st.cat || q.cat===st.cat; }), lim = 5 + st.more*10;
         box.innerHTML = L2.slice(0, lim).map(function(q){ return hqCard(q, false); }).join('');
-        mb.hidden = L2.length <= lim; mb.textContent = (L2.length-lim)+'건 더 보기';
+        var mt = moreText(L2.length - lim, 10); mb.hidden = !mt; mb.innerHTML = mt || '';
         el.querySelectorAll('.hqcats [data-c]').forEach(function(b){ var on = b.dataset.c===st.cat; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on?'true':'false'); });
       }
-      mb.addEventListener('click', function(){ var n0 = box.children.length; st.more++; draw(); if (mb.hidden){ var nx = box.children[n0]; var a2 = nx && nx.querySelector('a'); if (a2){ a2.focus({preventScroll:true}); nx.scrollIntoView({block:'nearest'}); } } });
+      mb.addEventListener('click', function(){ if (mb.hidden) return; var n0 = box.children.length; st.more++; draw(); if (mb.hidden){ var nx = box.children[n0]; var a2 = nx && nx.querySelector('a'); if (a2){ a2.focus({preventScroll:true}); nx.scrollIntoView({block:'nearest'}); } } });
       var cr = el.querySelector('.hqcats'); if (cr) cr.addEventListener('click', function(e){ var b = e.target.closest('[data-c]'); if (!b) return; st.cat = b.dataset.c; st.more = 0; draw(); });
       draw(); hqLanded(el);
     });
@@ -2192,7 +2198,7 @@ function renderHeadQuotes(){
       if (!R2.length) o = '<p class="muted" style="margin:24px 0">조건에 맞는 발언이 없어요.'+(any?' <button class="lk" id="hqclr2">조건 지우기</button>':'')+'</p>';
       R2.slice(0, lim).forEach(function(q){ if (q.d!==last){ if (last) o += '</div>'; o += '<h3 class="hqday">'+esc(hqDay(q.d))+'</h3><div class="hqlist">'; last = q.d; } o += hqCard(q, true, HQS.q.trim()); });
       if (last) o += '</div>';
-      if (R2.length > lim) o += '<button class="msmorebtn" id="hqMore">'+Math.min(30, R2.length-lim)+'건 더 보기 <span class="muted">(남은 '+(R2.length-lim).toLocaleString()+'건)</span></button>';
+      var mt2 = moreText(R2.length - lim, 30); if (mt2) o += '<button class="msmorebtn" id="hqMore">'+mt2+'</button>';
       var out = document.getElementById('hqout'); out.innerHTML = o; hqBindJump(out, function(a){ HQS.retY = window.scrollY; HQS.retI = [].indexOf.call(out.querySelectorAll('.hqwho'), a); });
       var mb = document.getElementById('hqMore'); if (mb) mb.onclick = function(){ HQS.more++; draw(); };
       if (fc!=null){ var fb = document.querySelector('#hqc [data-c="'+fc.replace(/"/g,'')+'"]') || document.querySelector('#hqc [data-c=""]'); if (fb) fb.focus(); }
