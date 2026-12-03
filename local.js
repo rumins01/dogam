@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 58;
+var LOCAL_V = 61;
 var LOCAL_P = null;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
@@ -889,7 +889,7 @@ var MS_SORT = [
   ['part_a','표결 참여율 낮은 순', function(a,b){ return (a.tot?(a.part||0):999)-(b.tot?(b.part||0):999); }],
   ['prop','대표발의 많은 순', function(a,b){ return b.pn-a.pn; }],
   ['rate','발의 성사율 높은 순', function(a,b){ return (b.pr||0)-(a.pr||0); }],
-  ['speech','국감 발언 구간 많은 순', function(a,b){ return b.sp-a.sp; }],
+  ['speech','회의 발언 구간 많은 순', function(a,b){ return b.sp-a.sp; }],
   ['ptt','청원 소개 많은 순', function(a,b){ return b.pt-a.pt; }],
   ['defect','당론 이탈 높은 순', function(a,b){ return (b.cdef||0)-(a.cdef||0); }],
   ['defect_a','당론 이탈 낮은 순', function(a,b){ return (a.cdn?(a.cdef||0):999)-(b.cdn?(b.cdef||0):999); }],
@@ -906,7 +906,7 @@ function stickyTop(){ var n = document.querySelector('nav.tabs'), hd = document.
 function msBadge(m, k){
   var A = m.at!=null ? m.at-m.ap : null;
   var map = {reele:['선수', m.reele||'–'], age:['생년', m.by?m.by+'년':'–'], age_a:['생년', m.by?m.by+'년':'–'], prop:['대표발의', m.pn+'건'], rate:['발의 성사율', (m.pr||0)+'%'],
-    speech:['국감 발언', m.sp+'건'], ptt:['청원 소개', m.pt+'건'], defect:['당론 이탈', (m.cdef||0)+'%'], defect_a:['당론 이탈', (m.cdef||0)+'%'], again:['1년 새 변동', A==null?'–':(A>=0?'+':'')+amanW(A)], news:['5년 보도', m.nw+'건']};
+    speech:['회의 발언', m.sp+'건'], ptt:['청원 소개', m.pt+'건'], defect:['당론 이탈', (m.cdef||0)+'%'], defect_a:['당론 이탈', (m.cdef||0)+'%'], again:['1년 새 변동', A==null?'–':(A>=0?'+':'')+amanW(A)], news:['5년 보도', m.nw+'건']};
   var v = map[k]; return v ? '<div class="msb"><span>'+v[0]+'</span><b>'+esc(String(v[1]))+'</b></div>' : '';
 }
 function msCard(m, stars, cmps){
@@ -1051,7 +1051,7 @@ function cmpShow(M){
     ['표결 참여율', function(m){ return m.tot? m.part+'%<small>'+(m.tot-m.absent).toLocaleString()+' / '+m.tot.toLocaleString()+'건 · '+m.partRank+'위</small>' : '–'; }, function(m){ return m.tot?m.part:null; }],
     ['대표발의', function(m){ return m.pn+'건<small>성사 '+m.pp+'건 · '+(m.pr||0)+'%</small>'; }, function(m){ return m.pn; }],
     ['당론 이탈률', function(m){ return (m.cdef||0)+'%<small>쟁점 '+m.cdd+' / '+m.cdn+'건</small>'; }, null],
-    ['국감 발언 구간', function(m){ return m.sp+'건'; }, function(m){ return m.sp; }],
+    ['회의 발언 구간', function(m){ return m.sp+'건'; }, function(m){ return m.sp; }],
     ['청원 소개', function(m){ return m.pt+'건'; }, null],
     ['재산', function(m){ return m.at!=null? amanW(m.at)+'<small>1년 새 '+((m.at-m.ap)>=0?'+':'')+amanW(m.at-m.ap)+'</small>' : '–'; }, null],
     ['5년 보도', function(m){ return m.nw+'건'; }, null]
@@ -1594,7 +1594,7 @@ function drawMy(L, cd, dong, opt){
       if (w.trip && w.trip.amt) bud.push(['국외여비', w.trip.amt, w.trip.prev22 && w.trip.prev22.amt]);
       if (bud.length) h += vzBox('2026년 예산에 편성한 돈', '실제 지출이 아니라 편성 계획이에요. 위 막대가 2026년, 아래 옅은 막대가 이전 기록(업무추진비는 전년, 나머지는 2022년)이에요.', '<div class="vzcmp">'+bud.map(function(x2){ var mx = Math.max(x2[1], x2[2]||0)||1, d = x2[2] ? (x2[1]/x2[2]-1)*100 : null; return '<div class="vzcr"><span>'+esc(x2[0])+'</span><div class="vzcb2"><div class="vzcb"><i style="width:'+(x2[1]/mx*100).toFixed(1)+'%"></i></div>'+(x2[2]?'<div class="vzcb old"><i style="width:'+(x2[2]/mx*100).toFixed(1)+'%"></i></div>':'')+'</div><b class="tn">'+fmtWon(x2[1])+(d!=null?' <em class="'+(d>0?'neg':'pos')+'">'+(d>0?'+':'')+d.toFixed(0)+'%</em>':'')+'</b></div>'; }).join('')+'</div>');
       h += vzBox('동네 가게', '', '<div id="pvBiz"><div class="skel" style="height:120px"></div></div>', 2);
-      h += '</div><div class="pfoot"><a class="chip sm" href="#/gu/'+cd+'">세금 이야기 전체 →</a><a class="chip sm" href="#/spot/'+cd+'">그 자리, 뭐가 있었지? →</a><a class="chip sm" href="#/공약">다른 지역 공약과 견주기 →</a></div></section>';
+      h += '</div>'+fxSlot('budget', {cd:cd})+fxSlot('council', {cd:cd})+'<div class="pfoot"><a class="chip sm" href="#/gu/'+cd+'">세금 이야기 전체 →</a><a class="chip sm" href="#/spot/'+cd+'">그 자리, 뭐가 있었지? →</a><a class="chip sm" href="#/공약">다른 지역 공약과 견주기 →</a></div></section>';
     }
   });
   if (special && !ONLY) h += '<section class="person"><p class="muted">'+esc(sido)+'는 기초 지자체가 없어서 시·도지사가 생활 행정까지 함께 맡아요.</p></section>';
@@ -1620,7 +1620,7 @@ function drawMy(L, cd, dong, opt){
     if (sw.trip && sw.trip.amt) sb.push(['국외여비', [['2022', sw.trip.prev22&&sw.trip.prev22.amt], ['2026', sw.trip.amt]]]);
     sb.forEach(function(x2){ h += vzBox(esc(x2[0]), '예산 편성액(실제 지출 아님)', vzBars(x2[1], {unit:'won', hiLast:true, color:'#B98A2E'})); });
     });
-    h += '</div><div class="pfoot"><a class="chip sm" href="#/sido/'+esc(gov.key)+'">시·도 살림 전체 →</a></div></section>';
+    h += '</div>'+fxSlot('budget', {sido:gov.key})+fxSlot('council', {sido:gov.key})+'<div class="pfoot"><a class="chip sm" href="#/sido/'+esc(gov.key)+'">시·도 살림 전체 →</a></div></section>';
   }
 
   /* 3. 국회의원 */
@@ -1645,6 +1645,8 @@ function drawMy(L, cd, dong, opt){
 
   bindRepChooser(APP);
   fillHQ(APP);
+  fxFill(APP);
+  fxRestore();
   var sm = document.getElementById('setMy'); if (sm) sm.addEventListener('click', function(){ setMy(cd, pick && dong ? dong : null, pick ? pick.sg : null); var c = sm.closest('.setmy'); if (c) c.innerHTML = '<span>내 동네를 <b>'+esc(full)+'</b>(으)로 바꿨어요.</span>'; });
   APP.querySelectorAll('.pnav a').forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); var t = document.getElementById(a.dataset.sec); if (t) t.scrollIntoView({behavior:'smooth', block:'start'}); }); });
   var cp = document.getElementById('myCopy');
@@ -1683,7 +1685,7 @@ function drawMy(L, cd, dong, opt){
     hh += vzBullet({label:'표결 참여율', val:m.part, max:100, median:S.medPart, txt:m.tot?m.part+'%':'집계 전', rank:m.tot?rk(function(z){ return z.tot?z.part:null; }):null, n:nWith, note:m.tot?(m.tot-m.absent).toLocaleString()+' / '+m.tot.toLocaleString()+'건에 참여':''});
     hh += vzBullet({label:'대표발의', val:m.pn, max:mx(function(z){ return z.pn; }), median:med(function(z){ return z.pn; }), txt:(m.pn||0)+'건', rank:rk(function(z){ return z.pn; }), n:299, note:'그중 처리된 것 '+(m.pp||0)+'건 · 성사율 '+(m.pr||0)+'%'});
     hh += m.cdn ? vzBullet({label:'당론 이탈률', val:m.cdef, max:Math.max(25, mx(function(z){ return z.cdn>=20?z.cdef:null; })), median:S.medCdef, txt:(m.cdef||0)+'%', color:'#B98A2E', note:'당내 비교가 가능한 쟁점 '+(m.cdn||0)+'건 중 '+(m.cdd||0)+'건을 같은 당 다수와 다르게'}) : vzBullet({label:'당론 이탈률', val:0, max:1, txt:'집계 전', note:'당내 비교가 가능한 쟁점 표결이 아직 없어요.'});
-    hh += vzBullet({label:'국감 발언 구간', val:m.sp, max:mx(function(z){ return z.sp; }), median:med(function(z){ return z.sp; }), txt:(m.sp||0)+'건', rank:rk(function(z){ return z.sp; }), n:299});
+    hh += vzBullet({label:'회의 발언 구간', val:m.sp, max:mx(function(z){ return z.sp; }), median:med(function(z){ return z.sp; }), txt:(m.sp||0)+'건', rank:rk(function(z){ return z.sp; }), n:299});
     if (m.at==null) hh += vzBullet({label:'신고 재산', val:0, max:1, txt:'자료 없음', note:'장관 겸직 등으로 정부공직자윤리위원회가 따로 공개해요.'});
     if (m.at!=null) hh += vzBullet({label:'신고 재산', val:m.at, max:mx(function(z){ return z.at; }), median:med(function(z){ return z.at; }), txt:amanW(m.at), rank:rk(function(z){ return z.at; }), n:M.list.filter(function(z){ return z.at!=null; }).length, color:'var(--ink3)', note:'1년 새 '+((m.at-m.ap)>=0?'+':'−')+amanW(Math.abs(m.at-m.ap))});
     hh += '</div>';
@@ -1693,8 +1695,8 @@ function drawMy(L, cd, dong, opt){
     if (X.assetCats && X.assetCats.length){ var AC = ['#A8763E','#3F6A9E','#0F9D6B','#8B5CF6','#8A8580','#14B8A6'], debt = X.assetCats.filter(function(z){ return /채무/.test(z.k); }).reduce(function(a2,z){ return a2+(+z.v||0); }, 0)*1000; hh += vzBox('재산은 무엇으로', '국회공보 정기 재산변동 공개 · 비율은 채무를 빼기 전 자산 합계 기준', vzStack(X.assetCats.filter(function(z){ return !/채무/.test(z.k) && z.v>0; }).map(function(x2, i2){ return {k:x2.k, v:x2.v*1000, c:AC[i2%AC.length]}; }), {unit:'won', pct:true})+(debt?'<div class="vzkv"><span>채무 <b class="neg">−'+fmtWon(debt)+'</b></span><span>순재산 <b>'+amanW(m.at)+'</b></span></div>':'')); }
     if (rep.bills && rep.bills.length) hh += vzBox('최근 대표발의', '', '<ul class="plist">'+rep.bills.map(function(x2){ return '<li><a class="lk" href="'+esc(x2.link)+'" target="_blank" rel="noopener">'+esc(x2.name)+'</a> <span class="muted tn">'+esc(x2.dt)+'</span></li>'; }).join('')+'</ul>');
     if (rep.cv && rep.cv.length) hh += vzBox('최근 쟁점 표결에서의 선택', '', '<ul class="plist">'+rep.cv.map(function(x2){ return '<li><b class="'+(x2.r==='찬성'?'pos':x2.r==='반대'?'neg':'muted')+'">'+esc(x2.r)+'</b> '+esc(x2.name)+' <span class="muted tn">'+esc(x2.dt)+' · 찬 '+x2.y+' 반 '+x2.n+'</span></li>'; }).join('')+'</ul>');
-    hh += '</div><div class="pfoot"><a class="chip sm" href="'+memHref(m.cd?m:{name:rep.name, cd:rep.cd})+'">'+esc(rep.name)+' 의원 상세 기록 →</a><a class="chip sm" href="#/매칭">나와 같은 표결을 한 의원 찾기 →</a></div>';
-    box.innerHTML = hh;
+    hh += '</div>'+fxSlot('report', {mcd:rep.cd})+'<div class="pfoot"><a class="chip sm" href="#/성적표/'+esc(rep.cd)+'">'+esc(rep.name)+' 의원 의정 활동표 →</a><a class="chip sm" href="'+memHref(m.cd?m:{name:rep.name, cd:rep.cd})+'">'+esc(rep.name)+' 의원 상세 기록 →</a><a class="chip sm" href="#/매칭">나와 같은 표결을 한 의원 찾기 →</a></div>';
+    box.innerHTML = hh; fxFill(box);
   }).catch(function(){ var box = document.getElementById('pvRep'); if (box) box.innerHTML = '<p class="muted">의원 기록을 불러오지 못했어요.</p>'; });
 }
 
@@ -1922,7 +1924,7 @@ var HD_METRICS = [
   ['part','표결 참여율', function(m){ return m.tot ? m.part : null; }, function(v){ return v.toFixed(1)+'%'; }, '본회의 기명표결에 실제로 참여한 비율이에요(출석률 아님).'],
   ['pn','대표발의', function(m){ return m.pn; }, function(v){ return Math.round(v)+'건'; }, '직접 대표로 낸 법안 수예요.'],
   ['cdef','당론 이탈률', function(m){ return m.cdn>=20 ? m.cdef : null; }, function(v){ return v.toFixed(1)+'%'; }, '찬반이 갈린 표결에서 같은 당 다수와 다르게 투표한 비율이에요. 비교 가능한 표결이 20건 이상인 의원만 셌어요.'],
-  ['sp','국감 발언', function(m){ return m.sp; }, function(v){ return Math.round(v)+'건'; }, '국정감사 회의록에서 발언한 구간 수예요.'],
+  ['sp','회의 발언', function(m){ return m.sp; }, function(v){ return Math.round(v)+'건'; }, '국회 영상회의록에서 본회의·상임위·국정감사·특위 등 모든 회의의 발언 구간 수예요.'],
   ['at','신고 재산', function(m){ return m.at; }, function(v){ return amanW(v); }, '국회공보 정기 재산변동 공개 기준이에요.']
 ];
 function homeData(elId){
@@ -2027,6 +2029,34 @@ function tapPop(root, sel){
    ===================================================================== */
 /* 발언 화면 스타일은 이 파일과 함께 배포한다: index.html이 캐시에 남아 있어도 새 화면이 맨글자로 보이지 않게 */
 (function(){ if (document.getElementById('hqcss')) return; var st = document.createElement('style'); st.id = 'hqcss'; st.textContent = "/* 단체장 발언 */\n.hqtool{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:16px 0 4px}\n.hqtool .searchbox{flex:1 1 300px; max-width:none; margin:0}\n.hqtool select{flex:0 0 auto; width:auto}\n.hqtool .seg2 button{font:inherit; font-size:13px; padding:8px 12px; border:0; background:none; color:var(--ink2); cursor:pointer}\n.hqtool .seg2 button+button{border-left:1px solid var(--rule)}\n.hqtool .seg2 button.on{background:var(--ink); color:var(--bg)}\n.hqcount{margin:14px 0 0; font-size:14px}\n.hqclr{font:inherit; font-size:13px; background:none; border:0; padding:0 0 0 6px; cursor:pointer}\n.hqday{font-size:13.5px; font-weight:700; color:var(--ink2); margin:22px 0 8px; padding-bottom:6px; border-bottom:1px solid var(--rule); letter-spacing:-.01em}\n.hqlist{display:grid; gap:10px}\n.hqc{background:var(--panel); border:1px solid var(--rule); border-radius:8px; padding:14px 16px}\n.hqwho{display:flex; gap:10px; align-items:center; color:inherit; text-decoration:none; margin-bottom:10px; width:max-content; max-width:100%}\n.hqwho b{font-size:15px}\n.hqwho em{display:block; font-style:normal; font-size:12.5px; color:var(--ink2); margin-top:1px}\n.hqwho:hover b, .hqwho:focus-visible b{text-decoration:underline}\n.hqs{margin:0; font-size:16.5px; line-height:1.65; letter-spacing:-.015em; color:var(--ink); border-left:3px solid var(--pc, var(--accent)); padding:0 0 0 12px; word-break:keep-all; overflow-wrap:anywhere}\n.hqs::before{content:'“'} .hqs::after{content:'”'}\n.hqs mark, .hqwho mark{background:color-mix(in srgb, var(--accent) 20%, transparent); color:inherit; padding:0 1px; border-radius:2px}\n.hqm{display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; margin-top:9px; font-size:12.5px; color:var(--ink3)}\n.hqm a{color:var(--ink2)}\n.hqm .pcat{margin-left:0}\n.hqslot{margin-top:18px; padding-top:14px; border-top:1px solid var(--rule); scroll-margin-top:calc(var(--navH,105px) + 12px)}\n.hqh:focus{outline:none}\n.hqera{font-style:normal; font-size:11px; font-weight:700; color:var(--ink2); border:1px solid var(--rule); border-radius:3px; padding:0 5px}\n.hqh{font-size:16px; margin:0 0 10px; display:flex; align-items:baseline; gap:8px; flex-wrap:wrap}\n.hqh small{font-weight:400; color:var(--ink3); font-size:12.5px}\n.hqmon{display:flex; align-items:flex-end; gap:3px; height:34px; margin:2px 0 3px; max-width:420px}\n.hqmon i{flex:1; background:var(--accent); opacity:.7; border-radius:1px 1px 0 0}\n.hqmon i.z{background:var(--rule); opacity:1}\n.hqmonl{display:flex; justify-content:space-between; max-width:420px; font-size:10.5px; color:var(--ink3); margin-bottom:10px}\n.hqcats{margin-bottom:10px}\n.hqpl{font-style:normal; font-size:10px; font-weight:700; color:var(--accent); margin-left:4px; border:1px solid currentColor; border-radius:3px; padding:0 3px}\n.chip.on .hqpl{color:inherit}\n@media (max-width:640px){ .hqs{font-size:15.5px} .hqc{padding:12px 13px} .hqtool .searchbox{flex-basis:100%} .hqcats{flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; scrollbar-width:none} .hqcats .chip{flex:none} .hqm a{display:inline-flex; align-items:center; min-height:36px} }"; document.head.appendChild(st); })();
+/* =====================================================================
+   확장 기능 자리 (2026-12-04): 의정 성적표 · 예산 한눈에 · 의회 살림
+   각 기능은 자기 파일(fx_report.js / fx_budget.js / fx_council.js)에서
+   FX.page[kind] = function(arg){...}   (#/성적표[/의원코드] · #/예산[/지역] · #/의회[/지역])
+   FX.slot[kind] = function(el, data){...} (사람 화면·동네 한 장 안의 칸)
+   을 등록한다. 등록이 없으면 칸은 비어 있고 화면은 '준비 중'을 보인다.
+   ===================================================================== */
+window.FX = window.FX || {page:{}, slot:{}};
+function fxSlot(kind, data){ var a = ''; for (var k in data) if (data[k]!=null) a += ' data-'+k+'="'+esc(String(data[k]))+'"'; return '<div class="fxslot" data-fx="'+kind+'"'+a+'></div>'; }
+function fxFill(root){ [].forEach.call((root||document).querySelectorAll('.fxslot[data-fx]'), function(el){ if (el._fx) return; var f = FX.slot[el.dataset.fx]; if (!f) return; el._fx = 1; try{ f(el, el.dataset); }catch(e){ el.innerHTML = ''; } }); }
+/* 사람 화면·동네 한 장에서 칸 안 링크로 나갔다가 뒤로 오면 보던 자리로 */
+document.addEventListener('click', function(e){
+  var a = e.target.closest && e.target.closest('#app .fxslot a[href^="#"], #app .pfoot a[href^="#"]'); if (!a) return;
+  var h = location.hash||''; try{ h = decodeURIComponent(h); }catch(x){}
+  if (!/^#\/(my|단체장)\//.test(h)) return;
+  try{ sessionStorage.setItem('dg_ret', JSON.stringify({h:h, y:Math.round(window.scrollY), t:(a.getAttribute('href')||'')})); }catch(x){}
+}, true);
+function fxRestore(){
+  var r = null; try{ r = JSON.parse(sessionStorage.getItem('dg_ret')||'null'); }catch(e){}
+  if (!r) return; var h = location.hash||''; try{ h = decodeURIComponent(h); }catch(e){}
+  if (r.h!==h) return; sessionStorage.removeItem('dg_ret');
+  setTimeout(function(){ window.scrollTo(0, r.y); var a = [].filter.call(APP.querySelectorAll('a[href]'), function(x){ return x.getAttribute('href')===r.t; })[0]; if (a) try{ a.focus({preventScroll:true}); }catch(e){} }, 450);
+}
+function fxRoute(kind, arg){
+  var f = FX.page[kind]; try{ arg = arg ? decodeURIComponent(arg) : null; }catch(e){}
+  if (!f){ APP.innerHTML = '<div class="skel">이 화면은 준비 중이에요.</div>'; return; }
+  try{ f(arg); }catch(e){ APP.innerHTML = '<div class="skel">화면을 그리지 못했어요.</div>'; }
+}
 var HQ = null, HQ_P = null;
 function loadHQ(){
   if (HQ) return Promise.resolve(HQ);
