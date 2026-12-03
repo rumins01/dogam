@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 50;
+var LOCAL_V = 53;
 var LOCAL_P = null;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
@@ -746,6 +746,14 @@ function renderMatch(){
    법안을 누르면 법안 탭의 표결 내용(옛 앱 toggleVotes)을 바텀 시트(웹은 팝업)로 띄운다. */
 var MX_PER = 3, MX_ROUNDS = 3;
 function mTie(sc){ var r = sc.slice().sort(function(a,b){ return b.sim-a.sim; }); if (!r.length || !r[0].n) return 0; var top = r[0].sim; return r.filter(function(x){ return x.n && x.sim >= top-0.03; }).length; }
+/* 답한 뒤: 질문 카드가 화면 위로 올라가 있을 때만, 고정 메뉴 바로 아래로 맞춘다 (화면 맨 위에 있으면 그대로) */
+function mxScroll(){
+  var el = document.querySelector('.mxwrap'); if (!el) return;
+  var t = el.querySelector('.mxt'); if (t){ t.setAttribute('tabindex','-1'); try{ t.focus({preventScroll:true}); }catch(e){} }
+  var navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--navH')) || 105, top = el.getBoundingClientRect().top;
+  if (top >= navH + 4) return;
+  window.scrollTo({top: Math.max(0, top + window.scrollY - navH - 12), behavior: 'smooth'});
+}
 function drawMatch(MT, M, L){
   var st = mState(); st.ties = st.ties || [];
   /* 예전 저장값 정리: 순서에 없는 답은 버리고, 새 흐름의 최대 9문항까지만 남긴다 */
@@ -839,11 +847,11 @@ function drawMatch(MT, M, L){
     if (!q) return; st.ans[q.id] = +b.dataset.a; st.order.push(q.id); st.cont = false; mSave(st);
     /* 찬성·반대 같은 정치적 선택은 통계로 보내지 않는다 (몇 번째 문항인지만) */
     try{ if (window.dgTrack){ dgTrack('match_answered', {n: st.order.length}); if (st.order.length%MX_PER===0) dgTrack('match_round_done', {r: st.order.length/MX_PER}); } }catch(e){}
-    drawMatch(MT, M, L); var el = document.querySelector('.mxwrap'); if (el) el.scrollIntoView({block:'start', behavior:'smooth'});
+    drawMatch(MT, M, L); mxScroll();
   }); });
   var mr = document.getElementById('mxRows'); if (mr) mr.addEventListener('click', function(){ var hh = APP.querySelector('.mxmorerows'); if (hh) hh.hidden = false; mr.remove(); });
-  APP.querySelectorAll('[data-more]').forEach(function(mo){ mo.addEventListener('click', function(){ st.cont = true; mSave(st); try{ if (window.dgTrack) dgTrack('match_more', {r: Math.ceil(st.order.length/MX_PER)+1}); }catch(e){} drawMatch(MT, M, L); var el = document.querySelector('.mxwrap'); if (el) el.scrollIntoView({block:'start', behavior:'smooth'}); }); });
-  var u = document.getElementById('mxUndo'); if (u) u.addEventListener('click', function(){ var id = st.order.pop(); if (id) delete st.ans[id]; st.cont = false; mSave(st); drawMatch(MT, M, L); });
+  APP.querySelectorAll('[data-more]').forEach(function(mo){ mo.addEventListener('click', function(){ st.cont = true; mSave(st); try{ if (window.dgTrack) dgTrack('match_more', {r: Math.ceil(st.order.length/MX_PER)+1}); }catch(e){} drawMatch(MT, M, L); mxScroll(); }); });
+  var u = document.getElementById('mxUndo'); if (u) u.addEventListener('click', function(){ var id = st.order.pop(); if (id) delete st.ans[id]; st.cont = false; mSave(st); drawMatch(MT, M, L); mxScroll(); });
   var rs = document.getElementById('mxReset'); if (rs) rs.addEventListener('click', function(){ st = {ans:{}, order:[], ties:[]}; mSave(st); drawMatch(MT, M, L); window.scrollTo({top:0}); });
   APP.querySelectorAll('.mxbill').forEach(function(b){ b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); var bb = MT.bills.filter(function(z){ return z.id===b.dataset.bill; })[0]; try{ if (window.dgTrack) dgTrack('match_bill_open', {}); }catch(x){} openBillOverlay(b.dataset.bill, bb); }); });
 }
