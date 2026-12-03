@@ -879,6 +879,75 @@ nav.tabs .subnav a.on{background:var(--ink); border-color:var(--ink); color:var(
 .plcs{display:inline-flex; gap:4px; margin-left:6px; vertical-align:1px} .plcs i{font-style:normal; font-size:11px; color:var(--ink3); border:1px solid var(--rule); border-radius:3px; padding:0 5px}
 .plt1{border-color:var(--accent); color:var(--accent); font-size:11px}
 .plft{margin-top:auto; padding-top:6px; font-size:13px; display:flex; gap:10px; flex-wrap:wrap}
+/* 사람 중심 동네 한 장 */
+.pnav{position:sticky; top:var(--navH,105px); z-index:20; display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; background:var(--bg); padding:8px 0; margin:6px 0 10px; border-bottom:1px solid var(--rule2)}
+.pnav::-webkit-scrollbar{display:none}
+.pnav a{flex:none; display:flex; gap:8px; align-items:center; padding:5px 12px 5px 6px; border:1px solid var(--rule); border-radius:6px; background:var(--panel); color:var(--ink); text-decoration:none}
+.pnav a:hover{border-color:var(--accent)}
+.pnav a span{display:flex; flex-direction:column; line-height:1.2} .pnav a b{font-size:14px} .pnav a em{font-style:normal; font-size:11.5px; color:var(--ink3)}
+.pava{display:inline-flex; align-items:center; justify-content:center; flex:none; object-fit:cover; object-position:center top; border-radius:4px; background:var(--bg2)}
+.pava.noimg{color:#fff; font-weight:800}
+.person{border-top:2px solid var(--ink); padding-top:18px; margin-top:26px; scroll-margin-top:calc(var(--navH,105px) + 64px)}
+.phd{display:flex; gap:16px; align-items:flex-start}
+.pid{min-width:0; flex:1} .prole{font-size:13px; font-weight:700; color:var(--accent)}
+.pid h2{font-size:clamp(24px,3vw,30px); margin:2px 0 4px; display:flex; gap:8px; align-items:center; flex-wrap:wrap} .ptag{font-size:13px}
+.pmeta{font-size:13.5px; color:var(--ink2)}
+.pcar{margin:6px 0 0; padding:0; list-style:none; font-size:13px; color:var(--ink2); line-height:1.6}
+.pduty{margin:12px 0 4px; padding:10px 14px; background:var(--panel); border:1px solid var(--rule); border-radius:6px; font-size:14px; line-height:1.6} .pduty b{color:var(--accent); margin-right:6px}
+.psub{font-size:18px; margin:22px 0 8px}
+.pfoot{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px}
+.pedu{font-size:14px; line-height:1.6; margin:4px 0 0}
+.pplol{margin:4px 0 10px; padding-left:20px; font-size:14.5px; line-height:1.6} .pplol li{padding:4px 0; border-bottom:1px dashed var(--rule2)} .pplol li:last-child{border-bottom:0}
+.pcat{font-style:normal; font-size:11px; font-weight:700; color:var(--pc); border:1px solid color-mix(in srgb, var(--pc) 45%, transparent); border-radius:3px; padding:0 5px; margin-left:4px; white-space:nowrap}
+.plist{margin:4px 0 0; padding-left:16px; font-size:13.5px; line-height:1.6} .plist li{padding:3px 0}
+/* 그림 상자 */
+.vzgrid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:10px; grid-auto-flow:dense}
+@media (min-width:1101px){ .vz.vzr3{grid-row:span 3} }
+.vzsvg{max-width:520px}
+.vzg .vzgl{position:absolute; top:22px; font-size:10.5px; font-weight:700; color:var(--ink2)}
+.vzcb2{display:flex; flex-direction:column; gap:3px} .vzcb2 .vzcb{height:9px}
+.pnav a.on{border-color:var(--accent); box-shadow:inset 0 -2px 0 var(--accent)}
+.psal{border-top-width:1px; padding-top:14px; margin-top:18px}
+:root[data-theme="dark"] .pcat{color:color-mix(in srgb, var(--pc) 55%, #fff)}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) .pcat{color:color-mix(in srgb, var(--pc) 55%, #fff)} }
+.crumb a{display:inline-flex; align-items:center; min-height:32px; padding:0 4px}
+.pplol a, .vzsrc a{display:inline-flex; align-items:center; min-height:32px}
+.minec .vzleg b{font-size:inherit}
+@media (max-width:1100px){ .vzgrid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:640px){ .vzgrid{grid-template-columns:1fr} }
+.vzgrid.in{margin-top:0; grid-template-columns:repeat(2,minmax(0,1fr))} @media (max-width:760px){ .vzgrid.in{grid-template-columns:1fr} }
+.vz{border:1px solid var(--rule); border-radius:8px; background:var(--panel); padding:14px 16px; min-width:0}
+.vz.vzfull{grid-column:1 / -1}
+.pvote{margin-top:8px; max-width:360px; font-size:13px} .pvote b{font-size:15px} .pvote .muted{font-size:11.5px}
+.pid .pedu{font-size:13px; color:var(--ink2); margin-top:4px}
+.vz.vzw{grid-column:span 2} @media (max-width:640px){ .vz.vzw{grid-column:auto} }
+.vzw2{grid-column:1 / -1}
+.vz h4{font-size:15px; margin:0 0 2px} .vzsub{font-size:12.5px; line-height:1.5; margin-bottom:8px}
+.vzsvg{display:block; width:100%; height:auto; overflow:visible}
+.vzsvg .vzv{font-size:10.5px; font-weight:700; fill:var(--ink2)} .vzsvg .vzx{font-size:10.5px; fill:var(--ink3)}
+.vzna{font-size:13px} .vzone b{font-size:22px}
+.vzstack{display:flex; height:14px; border-radius:3px; overflow:hidden; background:var(--rule2); margin:6px 0 8px} .vzstack i{display:block; height:100%}
+.vzleg{display:flex; flex-wrap:wrap; gap:4px 12px; font-size:12.5px; color:var(--ink2)} .vzleg span{display:inline-flex; align-items:center; gap:5px} .vzleg i{width:10px; height:10px; border-radius:2px; display:inline-block}
+.vzleg.sm{font-size:11.5px; gap:2px 8px}
+.vzb{padding:8px 0; border-bottom:1px dashed var(--rule2)} .vzb:last-child{border-bottom:0}
+.vzbh{display:flex; gap:8px; align-items:baseline; font-size:13.5px} .vzbh span{flex:1; color:var(--ink2)} .vzbh b{font-size:16px} .vzbh em{font-style:normal; font-size:12px; color:var(--ink3); min-width:76px; text-align:right}
+.vzbt{position:relative; height:10px; background:var(--rule2); border-radius:3px; margin:6px 0 2px} .vzbt i{position:absolute; left:0; top:0; bottom:0; border-radius:3px; background:var(--accent)} .vzbt u{position:absolute; top:-3px; bottom:-3px; width:2px; margin-left:-1px; background:var(--ink); text-decoration:none}
+.vzbt.big{height:16px} .vzbig{font-size:30px; font-weight:800; margin:2px 0}
+.vzbn{font-size:12px}
+.vzg{position:relative; height:26px; margin:16px 0 10px} .vzg i{position:absolute; top:6px; height:14px} 
+.vzg u{position:absolute; top:0; bottom:0; width:3px; margin-left:-1.5px; background:var(--ink); text-decoration:none} .vzg u b{position:absolute; top:-17px; left:50%; transform:translateX(-50%); font-size:12px}
+.vzkv{display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12.5px; color:var(--ink2); margin-top:12px} .vzkv b{color:var(--ink)}
+.vzcmp{display:flex; flex-direction:column; gap:8px} .vzcr{display:grid; grid-template-columns:110px 1fr auto; gap:8px; align-items:center; font-size:13px}
+.vzcb{position:relative; height:12px; background:var(--rule2); border-radius:3px} .vzcb i{position:absolute; left:0; top:0; bottom:0; border-radius:3px; background:#B98A2E} .vzcb i.old{background:color-mix(in srgb, #B98A2E 35%, transparent)}
+.vzcr b em{font-style:normal; font-size:11.5px; margin-left:3px}
+.vzdiv{display:flex; flex-direction:column; gap:5px} .vzdr{display:grid; grid-template-columns:minmax(90px,170px) 1fr 64px; gap:8px; align-items:center; font-size:13px}
+.vzdb{position:relative; height:12px; background:linear-gradient(to right, transparent calc(50% - 0.5px), var(--rule) calc(50% - 0.5px), var(--rule) calc(50% + 0.5px), transparent calc(50% + 0.5px))}
+.vzdb i{position:absolute; top:0; bottom:0; border-radius:2px} .vzdb i.p{left:50%; background:var(--pos)} .vzdb i.n{right:50%; background:var(--neg)}
+.vzdr b{text-align:right}
+.vzsrc{font-size:12.5px; margin-top:6px}
+/* 홈 사람 카드 */
+.minec.pc{gap:6px} .pch{display:flex; gap:10px; align-items:center} .pch b{font-size:16px} .pch .minek{display:block}
+.minec .vzbt{margin:2px 0}
 /* 의원 화면 안 탭 */
 .mtabs{display:flex; gap:2px; border-bottom:1px solid var(--rule); margin:-12px 0 28px; overflow-x:auto; scrollbar-width:none}
 .mtabs::-webkit-scrollbar{display:none}
@@ -1031,7 +1100,7 @@ nav.tabs .subnav a.on{background:var(--ink); border-color:var(--ink); color:var(
     }).then(function(){
       /* local.js(우리 동네·의원 화면)가 app.js 라우터보다 먼저 정의되도록 순서 보장 */
       var t=document.createElement('script'); t.src='track.js?v=2'; t.async=false; document.body.appendChild(t);
-      var l=document.createElement('script'); l.src='local.js?v=33'; l.async=false; document.body.appendChild(l);
+      var l=document.createElement('script'); l.src='local.js?v=37'; l.async=false; document.body.appendChild(l);
       var s=document.createElement('script'); s.src='app.js?v=97'; s.async=false;
       s.onload=function(){ var b=document.getElementById('boot'); if(b){ b.classList.add('gone'); setTimeout(function(){ b.remove(); },260); } };
       s.onerror=function(){ fail('화면 코드를 불러오지 못했어요.'); };
