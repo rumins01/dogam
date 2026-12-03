@@ -425,7 +425,7 @@ function summaryRow(j, m, c2){
     if (c2) h += '<small class="c2">'+esc(c2.nm)+' '+(v2!=null ? met.fmt(v2) : '자료 없음')+'</small>';
     h += '</div>';
   });
-  return h + '</div><p class="fr-sumcap">중앙값은 국회의원 '+j.pool.length+'명(표결 수집 공백 '+j.gapN+'명 제외) 가운데 값이 있는 의원 기준이에요. 아래에서 분포와 공개 평가 항목을 볼 수 있어요.</p>';
+  return h + '</div><p class="fr-sumcap">중앙값은 국회의원 '+j.pool.length+'명'+(j.gapN ? '(표결 수집 공백 '+j.gapN+'명 제외)' : '')+' 가운데 값이 있는 의원 기준이에요. 아래에서 분포와 공개 평가 항목을 볼 수 있어요.</p>';
 }
 /* ---------- 분포의 표 대안: 이름·값 목록 (검색 · 가나다순/값 순) ---------- */
 function dlRender(box, j, met, m, c2, g, st){
@@ -494,7 +494,7 @@ function sheetHTML(j, m, embed){
   h += rubricBlock(j, m);
   /* 분포 */
   var GS = groups(j, m);
-  h += '<section class="fr-sec"><h2>국회의원 '+j.m.length+'명 가운데 어디쯤일까</h2><p class="fr-sub">2026년 재보궐선거·비례대표 승계로 들어와 표결 기록을 아직 모으지 못한 '+j.gapN+'명은 모든 분포와 중앙값의 분모에서 뺐어요(기준 '+j.pool.length+'명).</p><p class="fr-sub fr-noprint">점 하나가 의원 한 명이에요. 파란 세로선이 이 의원'+(c2 ? ', 주황 세로선이 '+esc(c2.nm)+' 의원' : '')+'이고, 검은 선들은 무리별 중앙값(줄 세웠을 때 가운데 값)이에요. 무리를 고르면 그 의원들 점이 진해지고 아래 문장이 그 무리 기준으로 바뀌어요. 점을 누르면 그 의원이 누구인지 보여요.</p>';
+  h += '<section class="fr-sec"><h2>국회의원 '+j.m.length+'명 가운데 어디쯤일까</h2>'+(j.gapN ? '<p class="fr-sub">2026년 재보궐선거·비례대표 승계로 들어와 표결 기록을 아직 모으지 못한 '+j.gapN+'명은 모든 분포와 중앙값의 분모에서 뺐어요(기준 '+j.pool.length+'명).</p>' : '<p class="fr-sub">임기 중간에 들어온 의원(2026년 6월 재보궐 14명, 1월 비례대표 승계 1명)은 들어온 뒤의 표결만 세요.</p>')+'<p class="fr-sub fr-noprint">점 하나가 의원 한 명이에요. 파란 세로선이 이 의원'+(c2 ? ', 주황 세로선이 '+esc(c2.nm)+' 의원' : '')+'이고, 검은 선들은 무리별 중앙값(줄 세웠을 때 가운데 값)이에요. 무리를 고르면 그 의원들 점이 진해지고 아래 문장이 그 무리 기준으로 바뀌어요. 점을 누르면 그 의원이 누구인지 보여요.</p>';
   h += '<div class="fr-seg fr-noprint" role="group" aria-label="견줄 무리">'+GS.map(function(x){ return '<button type="button" data-g="'+esc(x.k)+'" aria-pressed="'+(x.k===g)+'"'+(x.off ? ' disabled title="'+esc(x.why)+'"' : '')+'>'+esc(x.l)+(x.sub && x.l!==x.sub ? ' <small>'+esc(x.sub)+'</small>' : '')+(x.off ? '' : ' <small>'+x.n+'명</small>')+'</button>'; }).join('')+'</div>';
   h += '<p class="fr-ponly fr-sub">점 하나가 의원 한 명, 파란 선이 이 의원'+(c2 ? ', 주황 선이 '+esc(c2.nm)+' 의원' : '')+'이에요. 검은 선은 중앙값(실선 전체 · 파선 정당 · 점선 상임위)이에요. 진한 점과 위치 문장의 기준: '+esc(glabel(j, m, g))+'.</p>';
   h += '<div class="fr-grid">'+M.map(function(met){ return metCard(j, met, m, c2, g); }).join('')+'</div></section>';
