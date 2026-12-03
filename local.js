@@ -4,14 +4,14 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 64;
+var LOCAL_V = 65;
 var LOCAL_P = null;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
   if (LOCAL_P) return LOCAL_P;
   function get(f){ return fetch('local/'+f+'?v='+LOCAL_V).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }); }
   return LOCAL_P = Promise.all([get('index.json'), get('reps.json')]).then(function(a){
-    LOCAL = {index:a[0].index, reps:a[1].reps, meta:a[1].meta, heads:a[1].heads||{}, headsMeta:a[1].headsMeta||{}, govp:a[1].govp||{}, govPhoto:a[1].govPhoto||{}};
+    LOCAL = {index:a[0].index, reps:a[1].reps, meta:a[1].meta, heads:a[1].heads||{}, headsMeta:a[1].headsMeta||{}, govp:a[1].govp||{}, govPhoto:a[1].govPhoto||{}, govNamu:a[1].govNamu||{}};
     /* 단체장 사진은 선관위 당선인 명부 사진으로 통일한다 (시·도지사도 같은 출처, 같은 비율) */
     (D.govs||[]).forEach(function(g){ if (LOCAL.govPhoto[g.name]) g.photo = LOCAL.govPhoto[g.name]; });
     if (D.meta && D.meta.notes && a[1].photoSrc) D.meta.notes.photo = '단체장 사진은 '+a[1].photoSrc+'에서 가져왔어요. 국회의원 사진은 열린국회정보예요.'; (D.meta.sources||[]).forEach(function(x){ if (/^단체장 사진/.test(x.name||'')){ x.name = '단체장 사진 — 중앙선거관리위원회 선거통계시스템'; x.detail = '제9회 전국동시지방선거 당선인 명부 사진 · 시·도지사 16명, 시장·군수·구청장 227명 전원'; x.url = 'https://info.nec.go.kr/'; } }); if (typeof renderFoot==='function' && document.getElementById('foot')) try{ renderFoot(); }catch(e){}
@@ -1530,6 +1530,8 @@ function pledgeCatStack(list){
   var c = {}; list.forEach(function(t){ var k = plMain(t); c[k]=(c[k]||0)+1; });
   return vzStack(Object.keys(PCOL7).filter(function(k){ return c[k]; }).map(function(k){ return {k:k==='기타'?'분류 안 됨':k, v:c[k], c:PCOL7[k]}; }), {suf:'건', label:'공약 분야'});
 }
+/* 나무위키 바로가기 (국회의원 상세와 같은 자리·문구) */
+function namuLink(u){ return u ? '<a class="pnamu" href="'+esc(u)+'" target="_blank" rel="noopener">나무위키에서 더보기 →</a>' : ''; }
 function pHead(id, roleTxt, name, party, photo, metaBits, career, duty, extra){
   var h = '<section class="person" id="'+id+'"><div class="phd">'+pAva(name, party, photo, 64)+'<div class="pid"><div class="prole">'+roleTxt+'</div><h2>'+esc(name)+' <span class="ptag">'+partyTag(party)+'</span></h2>';
   if (metaBits.length) h += '<div class="pmeta">'+metaBits.map(esc).join(' · ')+'</div>';
@@ -1577,7 +1579,7 @@ function drawMy(L, cd, dong, opt){
   if (!ONLY || ONLY==='head') heads.forEach(function(x, i){
     var unit = b.name.slice(-1);
     h += pHead('p-head-'+i, esc(x.area)+' '+esc(x.title)+' · 민선 9기'+(x.note?' · '+esc(x.note):''), x.name, x.party, x.photo||null,
-      [x.age?x.age+'세':'', x.sex||'', x.job||''].filter(Boolean), x.career, '인허가, 주차·보도, 청소, 복지 창구처럼 생활 행정과 '+(heads.length>1?'개편으로 나뉜 지역의 ':'우리 '+esc(unit)+' ')+'살림을 맡아요.', x.edu ? '<div class="pedu">학력 · '+esc(x.edu)+'</div>' : '');
+      [x.age?x.age+'세':'', x.sex||'', x.job||''].filter(Boolean), x.career, '인허가, 주차·보도, 청소, 복지 창구처럼 생활 행정과 '+(heads.length>1?'개편으로 나뉜 지역의 ':'우리 '+esc(unit)+' ')+'살림을 맡아요.', (x.edu ? '<div class="pedu">학력 · '+esc(x.edu)+'</div>' : '')+namuLink(x.namu));
     h += '<div class="vzgrid">';
     if (x.pledges && x.pledges.length){
       h += vzBox('선거 때 약속한 5가지', '당선 당시 공약이에요. 이행 여부는 아니에요.', '<ol class="pplol">'+x.pledges.map(function(p){ var k = plMain(p.t); return '<li>'+esc(p.t)+(k!=='기타'?' <i class="pcat" style="--pc:'+PCOL7[k]+'">'+esc(k)+'</i>':'')+'</li>'; }).join('')+'</ol>'+pledgeCatStack(x.pledges.map(function(p){ return p.t; }))+(x.psrc?'<div class="vzsrc"><a class="lk" href="'+esc(x.psrc)+'" target="_blank" rel="noopener">선관위 정책·공약마당 원문↗</a></div>':''), 2);
@@ -1606,7 +1608,7 @@ function drawMy(L, cd, dong, opt){
   if (gov && (!ONLY || ONLY==='gov')){
     var lks = gov.lofinKeys || [gov.key], sk0 = lks.indexOf(sido)>=0 ? sido : lks[0], s0 = D.sido[sk0] || {};
     h += pHead('p-gov', esc(gov.region)+' 시·도지사 · 민선 9기'+(gov.note?' · '+esc(gov.note):''), gov.name, gov.party, gov.photo,
-      [gp.age?gp.age+'세':'', gp.sex||'', gp.job||''].filter(Boolean), gp.career, '광역 교통·광역 개발, 시·도 예산 '+(s0.budget26?fmtWon(lks.reduce(function(a,k){ return a+((D.sido[k]||{}).budget26||{total:0}).total; },0)):'')+'을 맡아요.', (gp.edu ? '<div class="pedu">학력 · '+esc(gp.edu)+'</div>' : '') + (gov.vote ? '<div class="pvote"><span>당선 득표율 <b class="tn">'+gov.vote+'%</b></span><div class="vzbt"><i style="width:'+gov.vote+'%; background:'+pcol(gov.party)+'"></i><u style="left:50%" title="과반"></u></div><span class="muted">2026-06-03 · 눈금은 과반</span></div>' : ''));
+      [gp.age?gp.age+'세':'', gp.sex||'', gp.job||''].filter(Boolean), gp.career, '광역 교통·광역 개발, 시·도 예산 '+(s0.budget26?fmtWon(lks.reduce(function(a,k){ return a+((D.sido[k]||{}).budget26||{total:0}).total; },0)):'')+'을 맡아요.', (gp.edu ? '<div class="pedu">학력 · '+esc(gp.edu)+'</div>' : '') + namuLink((LOCAL && LOCAL.govNamu || {})[gov.name]) + (gov.vote ? '<div class="pvote"><span>당선 득표율 <b class="tn">'+gov.vote+'%</b></span><div class="vzbt"><i style="width:'+gov.vote+'%; background:'+pcol(gov.party)+'"></i><u style="left:50%" title="과반"></u></div><span class="muted">2026-06-03 · 눈금은 과반</span></div>' : ''));
     h += '<div class="vzgrid">';
     var gps = (gov.pledges||[]);
     h += vzBox('공약 '+gps.length+'건', '분야는 원문의 분류예요.', '<ol class="pplol">'+gps.slice().sort(function(a,c){ return (c.top?1:0)-(a.top?1:0); }).map(function(p){ var k = PL_MAP[p.cat]||p.cat; return '<li>'+(p.top&&!/^1호/.test(p.text)?'<span class="tag plt1">1호</span> ':'')+esc(p.text)+' <i class="pcat" style="--pc:'+(PCOL7[k]||'#999')+'">'+esc(k)+'</i>'+(p.src?' <a class="muted" href="'+esc(p.src)+'" target="_blank" rel="noopener" style="font-size:11.5px">출처↗</a>':'')+'</li>'; }).join('')+'</ol>'
@@ -2043,7 +2045,7 @@ window.FX = window.FX || {page:{}, slot:{}};
 /* 공통 규칙 (2026-12-04): hidden 속성은 어떤 클래스의 display보다 우선한다.
    .msmorebtn{display:block}처럼 display를 정한 요소는 hidden을 붙여도 그대로 보여서, 다 본 뒤에도 '더 보기'가 남고 숫자가 음수로 내려갔다.
    index.html이 캐시에 남아 있어도 적용되게 여기서도 넣는다. */
-(function(){ if (document.getElementById('basecss')) return; var st = document.createElement('style'); st.id = 'basecss'; st.textContent = '[hidden]{display:none !important}'; document.head.appendChild(st); })();
+(function(){ if (document.getElementById('basecss')) return; var st = document.createElement('style'); st.id = 'basecss'; st.textContent = '[hidden]{display:none !important} .pnamu{display:inline-flex; align-items:center; min-height:32px; margin-top:6px; font-size:13.5px; font-weight:600; color:var(--accent); text-decoration:none} .pnamu:hover{text-decoration:underline}'; document.head.appendChild(st); })();
 /* '더 보기' 버튼 문구: 남은 게 없으면 null(버튼을 그리지 않는다). step은 한 번에 더 보이는 수 */
 function moreText(rem, step, unit){ rem = Math.max(0, rem|0); if (!rem) return null; var n = Math.min(step, rem); return n+(unit||'건')+' 더 보기'+(rem > n ? ' <span class="muted">(남은 '+rem.toLocaleString()+(unit||'건')+')</span>' : ''); }
 function fxSlot(kind, data){ var a = ''; for (var k in data) if (data[k]!=null) a += ' data-'+k+'="'+esc(String(data[k]))+'"'; return '<div class="fxslot" data-fx="'+kind+'"'+a+'></div>'; }
