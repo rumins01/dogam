@@ -981,6 +981,27 @@ nav.tabs .subnav a.on{background:var(--ink); border-color:var(--ink); color:var(
 .pnav a .pstk{flex-direction:row}
 .crumb a{min-width:32px; justify-content:center}
 .pstk{display:inline-flex} .pstk .pava{border:2px solid var(--panel)} .pstk .pava + .pava{margin-left:-10px}
+/* 정치인 먼저 */
+.faces{display:grid; grid-template-columns:repeat(auto-fill,minmax(66px,1fr)); gap:8px 6px; margin:8px 0 18px}
+.face{display:flex; flex-direction:column; align-items:center; gap:4px; text-decoration:none; color:var(--ink); padding:4px 2px; border-radius:6px}
+.face:hover{background:var(--panel)} .face img,.face .noimg{width:52px; height:65px; object-fit:cover; object-position:center top; border-radius:4px; border-bottom:3px solid var(--pc); background:var(--bg2)}
+.face .noimg{display:flex; align-items:center; justify-content:center; font-weight:800; color:var(--ink2)}
+.face .fn{font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%}
+.fgh{display:flex; align-items:center; gap:6px; font-size:15px; border-bottom:1px solid var(--rule2); padding-bottom:4px}
+.hrow{display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:8px} @media (max-width:900px){ .hrow{grid-template-columns:repeat(4,minmax(0,1fr))} }
+.hface{display:flex; flex-direction:column; align-items:center; gap:3px; padding:10px 4px; border:1px solid var(--rule); border-top:3px solid var(--pc); border-radius:6px; background:var(--panel); color:var(--ink); text-decoration:none; text-align:center}
+.hface:hover{border-color:var(--accent)} .hface b{font-size:14px} .hface span{font-size:11.5px}
+.hmsd{margin:6px 0 10px; display:flex; flex-wrap:wrap; gap:6px} .hmsd .chip{min-height:34px}
+.fgrp.fcut:not(.fopen) .faces .face:nth-child(n+13){display:none}
+.fmore{margin-left:auto; font:inherit; font-size:13px; font-weight:600; padding:6px 10px; min-height:32px; border:1px solid var(--rule); border-radius:4px; background:var(--panel); color:var(--ink2); cursor:pointer} @media (max-width:640px){ .hmsd{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none} .hmsd > *{flex:none} }
+.pminis{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px} @media (max-width:900px){ .pminis{grid-template-columns:repeat(2,minmax(0,1fr))} } @media (max-width:560px){ .pminis{grid-template-columns:1fr} }
+.pmini{display:flex; gap:10px; align-items:center; padding:10px 12px; border:1px solid var(--rule); border-radius:6px; background:var(--panel); color:var(--ink); text-decoration:none; min-width:0}
+.pmini:hover{border-color:var(--accent)} .pmini > span{display:flex; flex-direction:column; min-width:0} .pmini em{font-style:normal; font-size:11.5px; font-weight:700; color:var(--accent)} .pmini b{font-size:15px} .pmini i{font-style:normal; font-size:12px}
+.pmini small{font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.hcards{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:8px 0 18px} @media (max-width:900px){ .hcards{grid-template-columns:repeat(2,minmax(0,1fr))} } @media (max-width:560px){ .hcards{grid-template-columns:1fr} }
+.hcard{display:flex; flex-direction:column; gap:6px; padding:14px; border:1px solid var(--rule); border-top:3px solid var(--pc); border-radius:8px; background:var(--panel); color:var(--ink); text-decoration:none; min-width:0}
+.hcard:hover{border-color:var(--accent)} .hchd{display:flex; gap:10px; align-items:center} .hchd em{display:block; font-style:normal; font-size:12px; font-weight:700; color:var(--accent)} .hchd b{font-size:17px}
+.hcp{font-size:13.5px; line-height:1.5; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical} .hcv{font-size:13px} .hcg{font-size:12.5px} .hcard .vzleg b{font-size:inherit}
 /* 의원 화면 안 탭 */
 .mtabs{display:flex; gap:2px; border-bottom:1px solid var(--rule); margin:-12px 0 28px; overflow-x:auto; scrollbar-width:none}
 .mtabs::-webkit-scrollbar{display:none}
@@ -1030,10 +1051,10 @@ nav.tabs .subnav a.on{background:var(--ink); border-color:var(--ink); color:var(
   <button class="themebtn" id="themeBtn" onclick="cycleTheme()" aria-label="화면 밝기 바꾸기"></button>
 </div></header>
 <nav class="tabs" aria-label="주요 메뉴"><div class="wrap">
-  <a href="#" data-tab="home">우리 동네</a>
-  <a href="#/공약" data-tab="pledge">공약</a>
-  <a href="#/경제" data-tab="econ">경제생활</a>
+  <a href="#" data-tab="home">정치인</a>
   <a href="#/의원" data-tab="asm">국회의원</a>
+  <a href="#/단체장" data-tab="head">단체장</a>
+  <a href="#/my" data-tab="area">우리 동네</a>
   <a href="#/지역구" data-tab="map">지도</a>
 </div><div class="wrap subnav" id="subnav" hidden aria-label="하위 메뉴"></div></nav>
 <main id="app" class="wrap"><div class="skel">불러오는 중이에요…</div></main>
@@ -1133,8 +1154,8 @@ nav.tabs .subnav a.on{background:var(--ink); border-color:var(--ink); color:var(
     }).then(function(){
       /* local.js(우리 동네·의원 화면)가 app.js 라우터보다 먼저 정의되도록 순서 보장 */
       var t=document.createElement('script'); t.src='track.js?v=2'; t.async=false; document.body.appendChild(t);
-      var l=document.createElement('script'); l.src='local.js?v=41'; l.async=false; document.body.appendChild(l);
-      var s=document.createElement('script'); s.src='app.js?v=99'; s.async=false;
+      var l=document.createElement('script'); l.src='local.js?v=44'; l.async=false; document.body.appendChild(l);
+      var s=document.createElement('script'); s.src='app.js?v=102'; s.async=false;
       s.onload=function(){ var b=document.getElementById('boot'); if(b){ b.classList.add('gone'); setTimeout(function(){ b.remove(); },260); } };
       s.onerror=function(){ fail('화면 코드를 불러오지 못했어요.'); };
       document.body.appendChild(s);
