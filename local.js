@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 82;
+var LOCAL_V = 83;
 var LOCAL_P = null;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
@@ -210,7 +210,7 @@ function budCard(B, key, place, href, o){
   o = o||{}; var R = B && B.R[key];
   if (!R) return vzCard({title:esc(place)+' 예산', body:'<p class="vz-na">이 지역은 예산 자료가 아직 없어요</p>'});
   var yi = B.years.indexOf(B.base), T = R.T && R.T[yi];
-  var parts = BUD_FIX.map(function(c){ var i = B.F.map(function(f){ return f[0]; }).indexOf(c); return {k:B.F[i][1], v:R.F[i]||0}; });
+  var parts = BUD_FIX.map(function(c){ var i = B.F.map(function(f){ return f[0]; }).indexOf(c); return {k:B.F[i][1], v:R.F[i]||0, c:B.F[i][3]}; });
   var tot = (R.F||[]).reduce(function(a,v){ return a+(v||0); }, 0), fixed = parts.reduce(function(a,p){ return a+p.v; }, 0);
   parts.push({k:'그 밖 분야', v:Math.max(0, tot - fixed)});
   var W = fmtWon, sz = UI.vizSize(o.big ? 'stackBig' : 'stack');
@@ -1709,7 +1709,7 @@ function vzBars(pts, o){
   var s = '<svg class="vzsvg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(o.label||'막대 그래프')+'">';
   pts.forEach(function(p, i){
     var cx = 4 + (W-8)*(i+0.5)/n, hh = Math.max(1.5, Math.abs(p[1])/mx*(H-T-B)), y = H-B-hh, last = i===n-1;
-    s += '<rect x="'+(cx-bw/2).toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hh.toFixed(1)+'" rx="2" fill="'+(o.color||'var(--accent)')+'" opacity="'+(o.hiLast&&!last?0.45:1)+'"><title>'+esc(p[0])+': '+esc(vzShort(p[1], o.unit))+'</title></rect>';
+    s += '<rect x="'+(cx-bw/2).toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hh.toFixed(1)+'" rx="2" fill="'+(o.hiLast ? (last ? 'var(--vz-me,#D97706)' : 'var(--vz-all,var(--accent))') : (o.color||'var(--accent)'))+'"><title>'+esc(p[0])+': '+esc(vzShort(p[1], o.unit))+'</title></rect>';
     if (n<=5 || last || i===0) s += '<text x="'+cx.toFixed(1)+'" y="'+(y-4).toFixed(1)+'" text-anchor="middle" class="vzv">'+esc(vzShort(p[1], o.unit))+'</text>';
     s += '<text x="'+cx.toFixed(1)+'" y="'+(H-5)+'" text-anchor="middle" class="vzx">'+esc(p[0])+'</text>';
   });
@@ -2236,7 +2236,7 @@ function renderHeadsList(){
       if (HL.seg==='gov') r.G.forEach(function(g){ var ps = g.pledges||[]; if (!ps.length){ none++; return; } N++; ps.forEach(function(p){ P++; var cs = [PL_MAP[p.cat]||p.cat]; plCats(p.text).forEach(function(c){ if (c!=='기타' && cs.indexOf(c)<0) cs.push(c); }); cs.forEach(function(k){ if (cnt[k]==null) k = '기타'; cnt[k]++; }); }); });   /* 공약 찾기(renderPledges)와 같은 분류: 원문 분류 + 제목 낱말 분야 */
       else r.H.forEach(function(z){ var ps = z.x.pledges||[]; if (!ps.length){ none++; return; } N++; ps.forEach(function(p){ P++; plCats(p.t).forEach(function(k){ if (cnt[k]==null) k = '기타'; cnt[k]++; }); }); });
       var pre = ['경제·일자리','교통·인프라','복지·돌봄'];
-      el.innerHTML = vzCard({title:'공약에 담긴 분야', href:'#/공약', big:P.toLocaleString()+'건', body:vzBarsH(pre.map(function(k){ return {k:k, v:cnt[k]}; }), {max:P, suf:'건', label:'공약 '+P+'건 중 '+pre.map(function(k){ return k+' '+cnt[k]+'건'; }).join(', ')}),
+      el.innerHTML = vzCard({title:'공약에 담긴 분야', href:'#/공약', big:P.toLocaleString()+'건', body:vzBarsH(pre.map(function(k){ return {k:k, v:cnt[k], c:PCOL7[k]}; }), {max:P, suf:'건', label:'공약 '+P+'건 중 '+pre.map(function(k){ return k+' '+cnt[k]+'건'; }).join(', ')}),
         note:(HL.seg==='gov'?'시·도지사':'시장·군수·구청장')+' '+N+'명의 공약 '+P.toLocaleString()+'건 · 3개 분야 미리보기, 한 공약이 여러 분야에 들 수 있어요(분야 간 중복)'+(none?' · 공약 자료 없는 '+none+'명 제외':'')+'.', table:vzTable('분야별 공약 건수(분야 간 중복)', ['분야','건수'], cats.map(function(k){ return [k, cnt[k]+'건']; }))});
     }
     function draw(){
