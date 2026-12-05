@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script>/* 기기 모드: app(휴대폰·폴드·터치 태블릿) | web(마우스 PC). 마크업은 같고 속성만 바뀌어요 */(function(){var Q="(max-width:720px), (max-height:500px) and (pointer:coarse), (pointer:coarse) and (max-width:1180px)";try{var f=new URLSearchParams(location.search).get("ui");}catch(e){}var m=window.matchMedia?matchMedia(Q):null;function s(){var v=(f==="app"||f==="web")?f:(m&&m.matches?"app":"web");document.documentElement.setAttribute("data-ui",v);}s();if(m){try{m.addEventListener("change",s);}catch(e){m.addListener&&m.addListener(s);}}window.DG_UI_MQ=Q;})();</script>
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -1048,30 +1049,30 @@ nav.tabs .subnav a.on{background:var(--ink); border-color:var(--ink); color:var(
 
 /* 모바일: 주요 5탭은 화면 아래 고정 탭바(앱처럼), 하위 메뉴는 위에 그대로 (2026-12-05) */
 .tabico{display:none}
-@media (max-width:720px), (max-height:500px) and (pointer:coarse), (pointer:coarse) and (max-width:1180px){
-  html{scroll-padding-bottom:calc(var(--tabbarH,0px) + 8px)}
-  nav.tabs > .wrap:not(.subnav){position:fixed; left:0; right:0; bottom:0; z-index:50; display:grid; grid-template-columns:repeat(5,1fr); gap:0; padding:0 0 env(safe-area-inset-bottom,0px); background:var(--bg); border-top:1px solid var(--rule2); overflow:visible}
-  nav.tabs > .wrap:not(.subnav) a{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:56px; padding:6px 0 5px; font-size:11.5px; font-weight:600; letter-spacing:-.02em; line-height:1.1; color:var(--ink2); border-bottom:0; border-top:2px solid transparent; margin-top:-1px; -webkit-tap-highlight-color:transparent}
-  nav.tabs > .wrap:not(.subnav) a .tabico{display:block; width:22px; height:22px}
-  nav.tabs > .wrap:not(.subnav){padding-left:max(0px, calc((100vw - 640px)/2)); padding-right:max(0px, calc((100vw - 640px)/2))}
-  nav.tabs > .wrap:not(.subnav) a.on{color:var(--accent); border-top-color:var(--accent)}
-  nav.tabs > .wrap:not(.subnav) a.on .tabico{stroke-width:2.1}
-  nav.tabs > .wrap:not(.subnav) a:active{background:var(--bg2)}
-  nav.tabs{border-bottom:0}
-  nav.tabs .subnav{border-top:0; border-bottom:1px solid var(--rule2); padding:8px 12px 9px; background:var(--bg)}
-  body{padding-bottom:calc(57px + env(safe-area-inset-bottom,0px))}
-  body.kbd nav.tabs > .wrap:not(.subnav){display:none}
-  nav.tabs > .wrap:not(.subnav){transition:transform .2s ease}
-  body.tbhide nav.tabs > .wrap:not(.subnav){transform:translateY(110%)}
-  body.kbd{padding-bottom:0}
-  #dgCmpBar{bottom:calc(var(--tabbarH,57px) + 14px)}
-  body:has(#dgCmpBar.on){padding-bottom:calc(57px + 76px + env(safe-area-inset-bottom,0px))}
-  #dgToast{bottom:calc(var(--tabbarH,57px) + 16px)}
-  body:has(#dgCmpBar.on) #dgToast{bottom:calc(var(--tabbarH,57px) + 76px)}
-  nav.tabs > .wrap:not(.subnav) #cmpChip{display:none}
-  header.top #cmpChip{font-size:12.5px; font-weight:700; color:var(--accent); padding:6px 10px; margin-left:auto; margin-right:6px; white-space:nowrap}
-  header.top #cmpChip + .themebtn, header.top #cmpChip ~ .themebtn{margin-left:0}
-}
+/* 기기 모드(app)에서만: html[data-ui] 기준 */
+  html[data-ui="app"]{scroll-padding-bottom:calc(var(--tabbarH,0px) + 8px)}
+  html[data-ui="app"] nav.tabs > .wrap:not(.subnav){position:fixed; left:0; right:0; bottom:0; z-index:50; display:grid; grid-template-columns:repeat(5,1fr); gap:0; padding:0 0 env(safe-area-inset-bottom,0px); background:var(--bg); border-top:1px solid var(--rule2); overflow:visible}
+  html[data-ui="app"] nav.tabs > .wrap:not(.subnav) a{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:56px; padding:6px 0 5px; font-size:11.5px; font-weight:600; letter-spacing:-.02em; line-height:1.1; color:var(--ink2); border-bottom:0; border-top:2px solid transparent; margin-top:-1px; -webkit-tap-highlight-color:transparent}
+  html[data-ui="app"] nav.tabs > .wrap:not(.subnav) a .tabico{display:block; width:22px; height:22px}
+  html[data-ui="app"] nav.tabs > .wrap:not(.subnav){padding-left:max(0px, calc((100vw - 640px)/2)); padding-right:max(0px, calc((100vw - 640px)/2))}
+  html[data-ui="app"] nav.tabs > .wrap:not(.subnav) a.on{color:var(--accent); border-top-color:var(--accent)}
+  html[data-ui="app"] nav.tabs > .wrap:not(.subnav) a.on .tabico{stroke-width:2.1}
+  html[data-ui="app"] nav.tabs > .wrap:not(.subnav) a:active{background:var(--bg2)}
+  html[data-ui="app"] nav.tabs{border-bottom:0}
+  html[data-ui="app"] nav.tabs .subnav{border-top:0; border-bottom:1px solid var(--rule2); padding:8px 12px 9px; background:var(--bg)}
+  html[data-ui="app"] body{padding-bottom:calc(57px + env(safe-area-inset-bottom,0px))}
+  html[data-ui="app"] body.kbd nav.tabs > .wrap:not(.subnav){display:none}
+  html[data-ui="app"] nav.tabs > .wrap:not(.subnav){transition:transform .2s ease}
+  html[data-ui="app"] body.tbhide nav.tabs > .wrap:not(.subnav){transform:translateY(110%)}
+  html[data-ui="app"] body.kbd{padding-bottom:0}
+  html[data-ui="app"] #dgCmpBar{bottom:calc(var(--tabbarH,57px) + 14px)}
+  html[data-ui="app"] body:has(#dgCmpBar.on){padding-bottom:calc(57px + 76px + env(safe-area-inset-bottom,0px))}
+  html[data-ui="app"] #dgToast{bottom:calc(var(--tabbarH,57px) + 16px)}
+  html[data-ui="app"] body:has(#dgCmpBar.on) #dgToast{bottom:calc(var(--tabbarH,57px) + 76px)}
+  html[data-ui="app"] nav.tabs > .wrap:not(.subnav) #cmpChip{display:none}
+  html[data-ui="app"] header.top #cmpChip{font-size:12.5px; font-weight:700; color:var(--accent); padding:6px 10px; margin-left:auto; margin-right:6px; white-space:nowrap}
+  html[data-ui="app"] header.top #cmpChip + .themebtn, html[data-ui="app"] header.top #cmpChip ~ .themebtn{margin-left:0}
+
 @media print{ nav.tabs > .wrap:not(.subnav){display:none!important} body{padding-bottom:0!important} }
 
 /* 지도 화면: 머리를 한 줄로 */
@@ -1082,22 +1083,22 @@ nav.tabs .subnav a.on{background:var(--ink); border-color:var(--ink); color:var(
 .umS{display:none}
 #mjump{margin-bottom:8px}
 .umwrap{margin-top:0}
-@media (max-width:720px), (pointer:coarse) and (max-width:1180px){
-  .umsec{margin-top:8px}
-  .umh1{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
-  .umbar{flex-wrap:nowrap; gap:8px; margin-bottom:6px}
-  .umbar .seg2{flex:1 1 auto; display:flex; min-width:0}
-  .umbar .seg2 button{flex:1; padding:8px 6px; font-size:13px; white-space:nowrap}
-  .umchk{flex:none; font-size:12px; gap:4px}
-  #mjump{display:flex; flex-wrap:nowrap; overflow-x:auto; gap:6px; scrollbar-width:none; margin-bottom:6px}
-  #mjump::-webkit-scrollbar{display:none}
-  #mjump button{flex:none; padding:6px 11px; font-size:12.5px; margin-right:0}
-  #unote{margin-top:4px!important; font-size:11px}
-  .umL{display:none} .umS{display:inline}
-  /* 범례는 비어 있는 오른쪽 아래 바다로 옮겨 수도권을 가리지 않게 */
+/* 기기 모드(app)에서만: html[data-ui] 기준 */
+  html[data-ui="app"] .umsec{margin-top:8px}
+  html[data-ui="app"] .umh1{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+  html[data-ui="app"] .umbar{flex-wrap:nowrap; gap:8px; margin-bottom:6px}
+  html[data-ui="app"] .umbar .seg2{flex:1 1 auto; display:flex; min-width:0}
+  html[data-ui="app"] .umbar .seg2 button{flex:1; padding:8px 6px; font-size:13px; white-space:nowrap}
+  html[data-ui="app"] .umchk{flex:none; font-size:12px; gap:4px}
+  html[data-ui="app"] #mjump{display:flex; flex-wrap:nowrap; overflow-x:auto; gap:6px; scrollbar-width:none; margin-bottom:6px}
+  html[data-ui="app"] #mjump::-webkit-scrollbar{display:none}
+  html[data-ui="app"] #mjump button{flex:none; padding:6px 11px; font-size:12.5px; margin-right:0}
+  html[data-ui="app"] #unote{margin-top:4px!important; font-size:11px}
+  html[data-ui="app"] .umL{display:none} html[data-ui="app"] .umS{display:inline}
+  html[data-ui="app"] /* 범례는 비어 있는 오른쪽 아래 바다로 옮겨 수도권을 가리지 않게 */
   #ulegend.umleg{left:auto; right:6px; top:auto; bottom:6px; width:max-content; max-width:calc(100% - 12px); padding:6px 8px; font-size:10.5px; column-gap:8px; opacity:.96}
-  #ulegend.umleg *{white-space:nowrap}
-}
+  html[data-ui="app"] #ulegend.umleg *{white-space:nowrap}
+
 </style>
 <script>
 (function(){
@@ -1141,7 +1142,7 @@ nav.tabs .subnav a.on{background:var(--ink); border-color:var(--ink); color:var(
   <button class="themebtn" id="themeBtn" onclick="cycleTheme()" aria-label="화면 밝기 바꾸기"></button>
 </div></header>
 <nav class="tabs" aria-label="주요 메뉴"><div class="wrap">
-  <a href="#" data-tab="home"><svg class="tabico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 4l9 6.5"/><path d="M5.5 9v10.5h13V9"/><path d="M10 19.5v-5h4v5"/></svg><span>정치인</span></a>
+  <a href="#" data-tab="home"><svg class="tabico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 4l9 6.5"/><path d="M5.5 9v10.5h13V9"/><path d="M10 19.5v-5h4v5"/></svg><span>홈</span></a>
   <a href="#/의원" data-tab="asm"><svg class="tabico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M4.5 9.5h15"/><path d="M12 3.5 4.5 7.5h15z"/><path d="M6.5 9.5v8M10 9.5v8M14 9.5v8M17.5 9.5v8"/></svg><span>국회의원</span></a>
   <a href="#/단체장" data-tab="head"><svg class="tabico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg><span>단체장</span></a>
   <a href="#/my" data-tab="area"><svg class="tabico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span>우리 동네</span></a>
@@ -1243,11 +1244,15 @@ nav.tabs .subnav a.on{background:var(--ink); border-color:var(--ink); color:var(
       return runScript(text[0]).then(function(){ return runScript(text[1]); });
     }).then(function(){
       /* local.js(우리 동네·의원 화면)가 app.js 라우터보다 먼저 정의되도록 순서 보장 */
-      var t=document.createElement('script'); t.src='track.js?v=4'; t.async=false; document.body.appendChild(t);
-      var l=document.createElement('script'); l.src='local.js?v=68'; l.async=false; document.body.appendChild(l);
+      var t=document.createElement('script'); t.src='track.js?v=5'; t.async=false; document.body.appendChild(t);
+      var vz=document.createElement('script'); vz.src='viz.js?v=1'; vz.async=false; document.body.appendChild(vz);
+      var u=document.createElement('script'); u.src='ui.js?v=14'; u.async=false; document.body.appendChild(u);
+      var ua=document.createElement('script'); ua.src='ui-app.js?v=4'; ua.async=false; document.body.appendChild(ua);
+      var uw=document.createElement('script'); uw.src='ui-web.js?v=2'; uw.async=false; document.body.appendChild(uw);
+      var l=document.createElement('script'); l.src='local.js?v=82'; l.async=false; document.body.appendChild(l);
       /* 확장 기능: 의정 성적표 · 예산 한눈에 · 의회 살림 (각자 자기 파일, FX 자리에 등록) */
-      ['fx_report.js?v=5','fx_budget.js?v=4','fx_council.js?v=4'].forEach(function(f){ var x=document.createElement('script'); x.src=f; x.async=false; document.body.appendChild(x); });
-      var s=document.createElement('script'); s.src='app.js?v=109'; s.async=false;
+      ['fx_report.js?v=6','fx_budget.js?v=7','fx_council.js?v=4'].forEach(function(f){ var x=document.createElement('script'); x.src=f; x.async=false; document.body.appendChild(x); });
+      var s=document.createElement('script'); s.src='app.js?v=116'; s.async=false;
       s.onload=function(){ var b=document.getElementById('boot'); if(b){ b.classList.add('gone'); setTimeout(function(){ b.remove(); },260); } };
       s.onerror=function(){ fail('화면 코드를 불러오지 못했어요.'); };
       document.body.appendChild(s);
