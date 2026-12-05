@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 80;
+var LOCAL_V = 82;
 var LOCAL_P = null;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
@@ -2438,7 +2438,7 @@ function tapPop(root, sel){
    사람 키: 'h|이름|지역'(시장·군수·구청장) · 'g|시도키'(시·도지사)
    ===================================================================== */
 /* 발언 화면 스타일은 이 파일과 함께 배포한다: index.html이 캐시에 남아 있어도 새 화면이 맨글자로 보이지 않게 */
-(function(){ if (document.getElementById('hqcss')) return; var st = document.createElement('style'); st.id = 'hqcss'; st.textContent = "/* 단체장 발언 */\n.hqtool{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:16px 0 4px}\n.hqtool .searchbox{flex:1 1 300px; max-width:none; margin:0}\n.hqtool select{flex:0 0 auto; width:auto}\n.hqtool .seg2 button{font:inherit; font-size:13px; padding:8px 12px; border:0; background:none; color:var(--ink2); cursor:pointer}\n.hqtool .seg2 button+button{border-left:1px solid var(--rule)}\n.hqtool .seg2 button.on{background:var(--ink); color:var(--bg)}\n.hqcount{margin:14px 0 0; font-size:14px}\n.hqclr{font:inherit; font-size:13px; background:none; border:0; padding:0 0 0 6px; cursor:pointer}\n.hqday{font-size:13.5px; font-weight:700; color:var(--ink2); margin:22px 0 8px; padding-bottom:6px; border-bottom:1px solid var(--rule); letter-spacing:-.01em}\n.hqlist{display:grid; gap:10px}\n.hqc{background:var(--panel); border:1px solid var(--rule); border-radius:8px; padding:14px 16px}\n.hqwho{display:flex; gap:10px; align-items:center; color:inherit; text-decoration:none; margin-bottom:10px; width:max-content; max-width:100%}\n.hqwho b{font-size:15px}\n.hqwho em{display:block; font-style:normal; font-size:12.5px; color:var(--ink2); margin-top:1px}\n.hqwho:hover b, .hqwho:focus-visible b{text-decoration:underline}\n.hqs{margin:0; font-size:16.5px; line-height:1.65; letter-spacing:-.015em; color:var(--ink); border-left:3px solid var(--pc, var(--accent)); padding:0 0 0 12px; word-break:keep-all; overflow-wrap:anywhere}\n.hqs::before{content:'“'} .hqs::after{content:'”'}\n.hqs mark, .hqwho mark{background:color-mix(in srgb, var(--accent) 20%, transparent); color:inherit; padding:0 1px; border-radius:2px}\n.hqm{display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; margin-top:9px; font-size:12.5px; color:var(--ink3)}\n.hqm a{color:var(--ink2)}\n.hqm .pcat{margin-left:0}\n.hqslot{margin-top:18px; padding-top:14px; border-top:1px solid var(--rule); scroll-margin-top:calc(var(--navH,105px) + 12px)}\n.hqh:focus{outline:none}\n.hqera{font-style:normal; font-size:11px; font-weight:700; color:var(--ink2); border:1px solid var(--rule); border-radius:3px; padding:0 5px}\n.hqh{font-size:16px; margin:0 0 10px; display:flex; align-items:baseline; gap:8px; flex-wrap:wrap}\n.hqh small{font-weight:400; color:var(--ink3); font-size:12.5px}\n.hqmon{display:flex; align-items:flex-end; gap:3px; height:34px; margin:2px 0 3px; max-width:420px}\n.hqmon i{flex:1; background:var(--accent); opacity:.7; border-radius:1px 1px 0 0}\n.hqmon i.z{background:var(--rule); opacity:1}\n.hqmonl{display:flex; justify-content:space-between; max-width:420px; font-size:10.5px; color:var(--ink3); margin-bottom:10px}\n.hqcats{margin-bottom:10px}\n.hqpl{font-style:normal; font-size:10px; font-weight:700; color:var(--accent); margin-left:4px; border:1px solid currentColor; border-radius:3px; padding:0 3px}\n.chip.on .hqpl{color:inherit}\n@media (max-width:640px){ .hqs{font-size:15.5px} .hqc{padding:12px 13px} .hqtool .searchbox{flex-basis:100%} .hqcats{flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; scrollbar-width:none} .hqcats .chip{flex:none} .hqm a{display:inline-flex; align-items:center; min-height:36px} }"; document.head.appendChild(st); })();
+(function(){ if (document.getElementById('hqcss')) return; var st = document.createElement('style'); st.id = 'hqcss'; st.textContent = "/* 단체장 발언 (2026-12-05: 국회의원 발언 탭과 같은 형식) */\n:root{--hqpos:#1F7A4D}\n@media (prefers-color-scheme: dark){ :root:not([data-theme=\"light\"]){--hqpos:#5FBF8C} }\n:root[data-theme=\"dark\"]{--hqpos:#5FBF8C}\n.hqv{--hqmono:ui-monospace,\"SF Mono\",Menlo,Consolas,monospace}\n.hqbar{display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:4px 0 16px; margin:0 0 16px; border-bottom:1px solid var(--rule)}\n.hqbar input{flex:1 1 220px; min-width:180px; height:50px; padding:0 16px; border:1px solid var(--rule); border-radius:8px; background:var(--panel); color:var(--ink); font:inherit; font-size:15px}\n.hqbar input:focus{outline:2px solid var(--accent); outline-offset:-1px}\n.hqctl{display:flex; align-items:center; gap:8px; flex:0 1 auto; min-width:0; flex-wrap:wrap}\n.hqctl select{height:46px; padding:0 34px 0 12px; border-radius:8px; border:1px solid var(--rule); background-color:var(--panel); color:var(--ink); font:inherit; font-size:13px; font-weight:700; cursor:pointer; flex:none; width:168px}\n.hqseg{display:inline-flex; border:1px solid var(--rule); border-radius:8px; overflow:hidden; flex:none}\n.hqseg button{border:0; border-left:1px solid var(--rule); background:var(--panel); color:var(--ink2); height:46px; padding:0 12px; font:inherit; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap}\n.hqseg button:first-child{border-left:0}\n.hqseg button em{font-style:normal; margin-left:5px; opacity:.6; font-family:var(--hqmono); font-size:11.5px}\n.hqseg button[aria-pressed=true]{background:var(--accent); color:#fff}\n.hqseg button[aria-pressed=true] em{opacity:.85}\n.hqmeta{display:flex; align-items:center; gap:7px; margin-left:auto; flex:0 0 auto}\n.hqmeta span{border-radius:999px; padding:5px 12px; font-size:12.5px; font-weight:600; white-space:nowrap; background:color-mix(in srgb, var(--hqpos) 12%, transparent); color:var(--hqpos)}\n.hqmeta b{font-family:var(--hqmono); font-weight:800; margin-left:3px}\n.hqhead{background:var(--panel); border:1px solid var(--rule); border-radius:8px; padding:16px 18px 2px; margin-bottom:12px}\n.hqthd{display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; margin-bottom:5px}\n.hqthd h2{margin:0; font-size:18px; font-weight:800; letter-spacing:-.02em}\n.hqtot{background:color-mix(in srgb, var(--accent) 12%, transparent); color:var(--accent); border-radius:999px; padding:3px 11px; font-size:12.5px; font-weight:700}\n.hqtot b{font-family:var(--hqmono); font-weight:800; margin-right:1px}\n.hqlede{margin:0 0 4px; font-size:13px; color:var(--ink2); line-height:1.65; max-width:62ch}\n.hqlede b{color:var(--ink); font-weight:700}\n.hqfine{margin:0 0 12px; font-size:12px; color:var(--ink3); line-height:1.6}\n.hqfine a{color:var(--accent)}\n.hqfrow{display:grid; grid-template-columns:44px 1fr; align-items:start; gap:10px; padding:9px 0; border-top:1px solid var(--rule)}\n.hqfrl{font-size:11.5px; font-weight:800; color:var(--ink3); letter-spacing:.03em; padding-top:9px; white-space:nowrap}\n.hqgrp{display:flex; gap:6px; flex-wrap:wrap}\n.hqgrp button{padding:7px 13px; min-height:38px; border-radius:6px; background:var(--panel); border:1px solid var(--rule); font:inherit; font-size:13px; font-weight:700; color:var(--ink3); cursor:pointer; white-space:nowrap}\n.hqgrp button:hover{border-color:var(--ink3); color:var(--ink)}\n.hqgrp button[aria-pressed=true]{background:var(--ink); color:var(--bg); border-color:var(--ink)}\n.hqgrp button em{font-style:normal; font-variant-numeric:tabular-nums; opacity:.6; font-size:11.5px; margin-left:3px}\n.hqcnt{display:flex; align-items:baseline; gap:8px; padding:12px 0 10px; border-top:1px solid var(--rule); font-size:12.5px; color:var(--ink3); font-weight:600}\n.hqcnt b{font-family:var(--hqmono); font-size:15px; font-weight:800; color:var(--ink)}\n.hqcnt .hqord{margin-left:auto; font-size:12px; font-weight:500; text-align:right}\n.hqclr{font:inherit; font-size:12.5px; background:none; border:0; padding:0 0 0 6px; cursor:pointer; color:var(--accent)}\n.hqgrid{display:grid; grid-template-columns:1fr; gap:12px}\n.qc{background:var(--panel); border:1px solid var(--rule); border-radius:8px; padding:14px 16px 13px; display:flex; flex-direction:column; gap:8px; transition:border-color .16s; min-width:0}\n.qc:hover{border-color:var(--ink3)}\n.qc.on{border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent)}\n.qc-hd{display:flex; align-items:center; gap:9px; min-width:0}\n.qc-who{display:flex; align-items:center; gap:8px; color:inherit; text-decoration:none; min-width:0}\n.qc-ph{width:26px; height:32px; border-radius:2px; overflow:hidden; flex:none; background:var(--bg2); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; color:var(--ink3)}\n.qc-ph img{width:100%; height:100%; object-fit:cover; display:block}\n.qc-nm{font-size:14.5px; font-weight:800; color:var(--ink); letter-spacing:-.02em; white-space:nowrap}\n.qc-who:hover .qc-nm, .qc-who:focus-visible .qc-nm{text-decoration:underline; text-underline-offset:3px}\n.qc-pt{font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}\n.qc-rl{font-size:12px; color:var(--ink3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0}\n.qc-src{font-size:12px; font-weight:700; padding:2px 7px; border-radius:3px; white-space:nowrap; background:color-mix(in srgb, var(--hqpos) 12%, transparent); color:var(--hqpos); flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis}\n.qc-hd time{margin-left:auto; font-size:12px; color:var(--ink3); font-variant-numeric:tabular-nums; white-space:nowrap; flex:none}\n.qc-tx{display:block; width:100%; text-align:left; background:none; border:0; padding:0; cursor:pointer; font:inherit; color:var(--ink); font-size:15.5px; line-height:1.72; letter-spacing:-.015em; word-break:keep-all; overflow-wrap:anywhere}\n.qc-tx:hover{color:var(--accent)}\n.qc-mk{font-size:20px; font-weight:800; color:var(--ink3); opacity:.42; line-height:1; vertical-align:-3px; margin-right:1px; font-style:normal}\n.qc-mk.cl{vertical-align:-5px; margin:0 0 0 1px}\n.qc-bd{font-style:italic}\n.qc-tx mark, .qc-who mark{background:color-mix(in srgb, var(--accent) 20%, transparent); color:inherit; padding:0 1px; border-radius:2px}\n.qc-ft{display:flex; align-items:center; gap:8px; padding-top:2px}\n.qc-tg{flex:1 1 auto; min-width:0; display:flex; gap:5px; flex-wrap:wrap}\n.qc-tg span{font-size:12px; padding:2px 7px; border-radius:4px; background:var(--panel); border:1px solid var(--rule); color:var(--ink3); font-weight:600; white-space:nowrap}\n.qc-more{flex:0 0 auto; display:inline-flex; align-items:center; gap:3px; background:none; border:0; padding:6px 0 6px 6px; margin:0; cursor:pointer; font:inherit; font-size:12.5px; font-weight:700; color:var(--accent); white-space:nowrap}\n.qc-more:hover{text-decoration:underline; text-underline-offset:3px}\n.qc-more svg{width:11px; height:11px; transition:transform .18s}\n.qc.on .qc-more svg{transform:rotate(90deg)}\n.qc-x{border-top:1px dashed var(--rule); padding-top:12px; margin-top:2px}\n.qc-xh{font-size:12px; font-weight:700; color:var(--ink3); margin-bottom:7px}\n.qc-art{display:block; padding:7px 0; text-decoration:none}\n.qc-art b{display:block; font-size:14px; font-weight:600; color:var(--ink); line-height:1.5}\n.qc-art:hover b{color:var(--accent)}\n.qc-art span{display:block; font-size:12px; color:var(--ink3); margin-top:2px}\n.qc-xl{display:flex; flex-wrap:wrap; gap:4px 16px; margin-top:6px}\n.qc-xl a{display:inline-flex; align-items:center; min-height:32px; font-size:13px; font-weight:700; color:var(--accent); text-decoration:none}\n.qc-xl a:hover{text-decoration:underline; text-underline-offset:3px}\n.qc-xn{font-size:12px; color:var(--ink3); margin:4px 0 0}\n.hqmorebtn{margin-top:14px}\n.hqlist{display:grid; gap:10px}\n.hqslot{margin-top:18px; padding-top:14px; border-top:1px solid var(--rule); scroll-margin-top:calc(var(--navH,105px) + 12px)}\n.hqh:focus{outline:none}\n.hqera{font-style:normal}\n.hqh{font-size:16px; margin:0 0 10px; display:flex; align-items:baseline; gap:8px; flex-wrap:wrap}\n.hqh small{font-weight:400; color:var(--ink3); font-size:12.5px}\n.hqmon{display:flex; align-items:flex-end; gap:3px; height:34px; margin:2px 0 3px; max-width:420px}\n.hqmon i{flex:1; background:var(--accent); opacity:.7; border-radius:1px 1px 0 0}\n.hqmon i.z{background:var(--rule); opacity:1}\n.hqmonl{display:flex; justify-content:space-between; max-width:420px; font-size:10.5px; color:var(--ink3); margin-bottom:10px}\n.hqcats{margin-bottom:10px}\n.hqpl{font-style:normal; font-size:10px; font-weight:700; color:var(--accent); margin-left:4px; border:1px solid currentColor; border-radius:3px; padding:0 3px}\n.chip.on .hqpl{color:inherit}\n@media (max-width:640px){\n  .qc{padding:13px 14px 12px} .qc.on{box-shadow:none}\n  .qc-rl{display:none}\n  .qc-hd{flex-wrap:wrap; row-gap:4px}\n  .qc-who, .qc-pt, .qc-src{flex:none}\n  .hqhead{padding:14px 14px 2px}\n  .hqfrow{grid-template-columns:1fr; gap:5px; padding:8px 0}\n  .hqfrl{padding-top:0}\n  .hqgrp{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding-bottom:2px}\n  .hqgrp::-webkit-scrollbar{display:none}\n  .hqgrp button{flex:none}\n  .hqcats{flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; scrollbar-width:none} .hqcats .chip{flex:none}\n}\n@media (max-width:560px){\n  .hqbar input{flex-basis:100%}\n  .hqctl{width:100%}\n  .hqctl select{flex:1 1 auto; width:auto}\n  .hqseg{flex:1 1 100%; order:2}\n  .hqseg button{flex:1 1 auto; padding:0 6px}\n  .hqmeta{width:100%; margin-left:0}\n  .hqmeta span{flex:1 1 0; text-align:center}\n}\n"; document.head.appendChild(st); })();
 /* =====================================================================
    확장 기능 자리 (2026-12-04): 의정 성적표 · 예산 한눈에 · 의회 살림
    각 기능은 자기 파일(fx_report.js / fx_budget.js / fx_council.js)에서
@@ -2482,7 +2482,7 @@ function loadHQ(){
     headUniq(L).forEach(function(z){ var x = z.x; who['h|'+x.name+'|'+x.area] = {gone:x.gone||null, kind:'head', name:x.name, party:x.party, photo:x.photo||null, role:x.area+' '+x.title, area:x.area, sidos:[z.sido], href:headHref(z.cd, z.i), jump:'p-say-0', cd:z.cd, pcats:(x.pledges||[]).map(function(p){ return plMain(p.t); })}; });
     (D.govs||[]).forEach(function(g){ var job = (L.govp[g.region]||{}).job || ''; who['g|'+g.key] = {kind:'gov', name:g.name, party:g.party, photo:g.photo||null, role:/(시장|지사)$/.test(job) ? job : g.region+(/도$/.test(g.region) ? '지사' : '장'), area:g.region, sidos:g.lofinKeys||[g.key], href:govHref(g.key), jump:'p-say-g', key:g.key, pcats:(g.pledges||[]).map(function(p){ return PL_MAP[p.cat]||p.cat; })}; });
     var Q = [], byK = {};
-    (J.q||[]).forEach(function(r){ var k = J.p[r[0]], w = who[k]; if (!w) return; var q = {k:k, w:w, s:r[1], d:r[2], ms:r[3], mu:r[4], mt:r[5], n:r[6]||1, cat:plMain(r[1])}; Q.push(q); (byK[k] = byK[k] || []).push(q); });
+    (J.q||[]).forEach(function(r){ var k = J.p[r[0]], w = who[k]; if (!w) return; var q = {i:Q.length, k:k, w:w, s:r[1], d:r[2], ms:r[3], mu:r[4], mt:r[5], n:r[6]||1, cat:plMain(r[1])}; Q.push(q); (byK[k] = byK[k] || []).push(q); });
     HQ = {meta:J.meta||{}, Q:Q, byK:byK, who:who, nPeople:Object.keys(byK).length};
     return HQ;
   }).catch(function(e){ HQ_P = null; throw e; });
@@ -2500,16 +2500,34 @@ function hqDay(d){
   var r = hqDate(d); return /오늘|어제|전$/.test(r) ? r+' · '+lab : lab;
 }
 function hqHi(s, v){ var e = esc(s); if (!v) return e; var ev = esc(v); return e.split(ev).join('<mark>'+ev+'</mark>'); }
-/* 발언 카드 한 장. withWho=false면 사람 화면 안(누가 말했는지 이미 보이는 곳) */
+/* 발언 카드 한 장 (2026-12-05: 국회의원 발언 카드와 같은 형식). withWho=false면 사람 화면 안(누가 말했는지 이미 보이는 곳) */
+function hqPh(w){ return '<span class="qc-ph">'+(w.photo ? '<img src="'+esc(w.photo)+'" alt="'+esc(w.name)+' 사진" loading="lazy">' : esc((w.name||'').charAt(0)))+'</span>'; }
 function hqCard(q, withWho, hi){
-  var w = q.w, c = q.cat!=='기타' ? '<i class="pcat" style="--pc:'+PCOL7[q.cat]+'">'+esc(q.cat)+'</i>' : '';
-  var h = '<article class="hqc" style="--pc:'+pcol(w.party)+'">';
-  if (withWho) h += '<a class="hqwho" href="'+w.href+'" data-hqjump="'+w.jump+'">'+pAva(w.name, w.party, w.photo, 34)+'<span><b>'+hqHi(w.name, hi)+'</b> <span class="ptag">'+partyTag(w.party)+'</span><em>'+hqHi(w.role, hi)+'</em></span></a>';
-  h += '<blockquote class="hqs">'+hqHi(q.s, hi)+'</blockquote>';
-  var era = q.d < '2026-06-04' ? '후보 때' : q.d < '2026-07-01' ? '당선인 때' : '';
-  h += '<div class="hqm"><span class="tn" title="기사 보도일 '+esc(q.d)+'">'+esc(hqDate(q.d))+'</span><span>'+esc(q.ms||'')+(q.n>1 ? ' 외 '+(q.n-1)+'곳' : '')+'</span><a href="'+esc(q.mu)+'" target="_blank" rel="noopener" title="'+esc(q.mt||'')+'">기사 원문↗</a>'+c+(era?'<i class="hqera" title="민선 9기 취임(2026-07-01) 전에 한 말">'+era+'</i>':'')+'</div>';
+  var w = q.w, era = q.d < '2026-06-04' ? '후보 때' : q.d < '2026-07-01' ? '당선인 때' : '', tg = '';
+  if (q.cat!=='기타') tg += '<span>#'+esc(q.cat)+'</span>';
+  if (era) tg += '<span class="hqera" title="민선 9기 취임(2026-07-01) 전에 한 말">'+era+'</span>';
+  var h = '<article class="qc" data-qi="'+q.i+'"><header class="qc-hd">';
+  if (withWho) h += '<a class="qc-who" href="'+w.href+'" data-hqjump="'+w.jump+'">'+hqPh(w)+'<span class="qc-nm">'+hqHi(w.name, hi)+'</span><span class="qc-pt" style="color:'+pcol(w.party)+'">'+esc(w.party||'무소속')+'</span></a><span class="qc-rl">'+hqHi(w.role, hi)+'</span>';
+  h += '<span class="qc-src" title="'+esc(q.ms||'')+(q.n>1 ? ' 외 '+(q.n-1)+'곳' : '')+'">'+esc(q.ms||'언론')+'</span><time datetime="'+esc(q.d)+'" title="기사 보도일">'+esc(q.d)+'</time></header>';
+  h += '<button type="button" class="qc-tx" data-hqx aria-expanded="false"><span class="qc-mk">“</span><span class="qc-bd">'+hqHi(q.s, hi)+'</span><span class="qc-mk cl">”</span></button>';
+  h += '<div class="qc-ft"><div class="qc-tg">'+tg+'</div><button type="button" class="qc-more" data-hqx aria-expanded="false">기사 보기<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></div>';
   return h+'</article>';
 }
+/* 카드 펼침: 이 발언이 실린 기사 */
+function hqBody(q, inOwn){
+  var w = q.w;
+  return '<div class="qc-x"><div class="qc-xh">이 발언이 실린 기사</div><a class="qc-art" href="'+esc(q.mu)+'" target="_blank" rel="noopener"><b>'+esc(q.mt||'기사 제목 없음')+'</b><span>'+esc(q.ms||'')+' · '+esc(q.d)+' 보도</span></a>'
+    + (q.n>1 ? '<p class="qc-xn">같은 말을 실은 기사가 '+(q.n-1)+'곳 더 있어요. 가장 완전한 문장을 실은 기사 하나로 묶었어요.</p>' : '')
+    + '<div class="qc-xl"><a href="'+esc(q.mu)+'" target="_blank" rel="noopener">기사 원문 보기 ↗</a>'+(inOwn ? '' : '<a href="'+w.href+'" data-hqjump="'+w.jump+'">'+esc(w.name)+'의 발언 모두 보기</a>')+'</div></div>';
+}
+document.addEventListener('click', function(e){
+  var b = e.target.closest && e.target.closest('[data-hqx]'); if (!b || !HQ) return;
+  var c = b.closest('.qc'), q = c && HQ.Q[+c.dataset.qi]; if (!q) return;
+  var on = !c.classList.contains('on'); c.classList.toggle('on', on);
+  c.querySelectorAll('[data-hqx]').forEach(function(x){ x.setAttribute('aria-expanded', on ? 'true' : 'false'); });
+  var x = c.querySelector('.qc-x'); if (!on){ if (x) x.remove(); return; }
+  if (!x){ var sl = c.closest('.hqslot'); c.insertAdjacentHTML('beforeend', hqBody(q, !!(sl && sl.dataset.mode!=='mini'))); hqBindJump(c); }
+});
 function hqBindJump(root, onGo){
   root.querySelectorAll('[data-hqjump]').forEach(function(a){ if (a._hqj) return; a._hqj = 1; a.addEventListener('click', function(){ window.HQ_JUMP = a.dataset.hqjump; try{ sessionStorage.setItem('dg_jump', a.dataset.hqjump); }catch(e){} if (onGo) onGo(a); }); });
 }
@@ -2564,8 +2582,9 @@ function fillHQ(root){
     });
   }).catch(function(){ slots.forEach(function(el){ if (el.isConnected) el.innerHTML = '<p class="muted">발언을 불러오지 못했어요.</p>'; }); });
 }
-/* 단체장 발언 탭 (#/단체장발언) */
-var HQS = {q:'', sido:'', lvl:'', cat:'', mine:0, more:0};
+/* 단체장 발언 탭 (#/단체장발언) — 2026-12-05 국회의원 발언 탭(말말말)과 같은 형식 */
+var HQS = {q:'', sido:'', lvl:'', cat:'', mine:0, more:0, sort:'new'};
+var HQ_SORTS = [['new','최신순','최신 발언부터'],['old','오래된순','가장 오래된 발언부터'],['name','단체장 가나다순','이름 가나다 · 같은 사람은 최신순'],['area','지역순','시·도와 시·군·구 가나다 · 같은 곳은 최신순'],['media','매체순','매체 이름 가나다 · 같은 매체는 최신순'],['long','발언 긴 순','문장이 긴 발언부터'],['news','같은 말 실은 매체 많은 순','여러 매체가 함께 실은 발언부터']];
 function renderHeadQuotes(){
   document.title = '단체장 발언 · 정치인 도감';
   APP.innerHTML = '<div class="skel">발언을 불러오는 중이에요…</div>';
@@ -2574,55 +2593,82 @@ function renderHeadQuotes(){
     var L = LOCAL, my = myPlace(), myKeys = {};
     if (my && my.cd){ (L.heads[my.cd]||[]).forEach(function(x){ myKeys['h|'+x.name+'|'+x.area] = 1; }); var sd = my.cd.charAt(0)==='#' ? my.cd.slice(1) : (D.basic[my.cd]||{}).sido; if (sd) myKeys['g|'+govKeyOf(sd)] = 1; }
     if (!my) HQS.mine = 0;
+    if (!HQ_SORTS.some(function(s){ return s[0]===HQS.sort; })) HQS.sort = 'new';
     var nGov = Object.keys(H.byK).filter(function(k){ return k.charAt(0)==='g'; }).length;
-    var h = '<section class="pghd"><h1>단체장 발언</h1><p class="lead">시·도지사와 시장·군수·구청장이 언론에 한 말 '+H.Q.length.toLocaleString()+'건이에요. 말한 사람이 이름과 직함으로 분명한 기사 본문 인용만 모았고, 매일 아침 9시에 새 기사를 더해요.</p>'
-      + '<p class="fine" style="margin-top:4px">날짜는 기사 보도일 · 사람마다 최근 기사에서 최대 40건 · 시·도지사 '+nGov+'명, 시장·군수·구청장 '+(H.nPeople-nGov)+'명의 말'+(H.meta.gen?' · 마지막 갱신 '+esc(H.meta.gen):'')+' · <a class="lk" href="#/발언">국회의원 발언은 여기</a></p></section>';
-    if (!H.Q.length){ APP.innerHTML = h+'<p class="muted" style="margin:30px 0">아직 모은 발언이 없어요. 내일 아침 갱신 뒤에 다시 와 주세요.</p>'; return; }
-    h += '<div class="hqtool"><div class="searchbox"><span class="ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5 18 18"/></svg></span><input id="hqq" placeholder="말·이름·지역 (예: 주차, 오세훈, 수원)" autocomplete="off" aria-label="발언 찾기"></div>'
-      + '<select id="hqsd" class="search" aria-label="시·도"><option value="">전국</option>'+RP_SIDO.map(function(s2){ return '<option value="'+s2+'">'+s2+'</option>'; }).join('')+'</select>'
-      + '<div class="seg2" id="hql" role="group" aria-label="직책">'+[['','전체'],['gov','시·도지사'],['head','시장·군수·구청장']].map(function(x){ return '<button data-l="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>'
-      + (my ? '<button class="chip sm" id="hqmine" aria-pressed="false">우리 동네 단체장만</button>' : '')+'</div>';
-    h += '<div class="chiprow hqcats" id="hqc" style="margin:10px 0 0" role="group" aria-label="분야"></div><div class="hqcount" id="hqn" aria-live="polite"></div><div id="hqout"></div>';
+    var latest = H.Q.reduce(function(m, q){ return q.d > m ? q.d : m; }, '');
+    var fine = '날짜는 기사 보도일 · 사람마다 최근 기사에서 최대 40건 · 시·도지사 '+nGov+'명, 시장·군수·구청장 '+(H.nPeople-nGov)+'명의 말 · 매일 아침 9시에 새 기사를 더해요'+(H.meta.gen?' (마지막 갱신 '+esc(H.meta.gen)+')':'')+' · <a href="#/발언">국회의원 발언은 여기</a>';
+    var h = '<div class="hqv"><h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">단체장 발언</h1>';
+    if (!H.Q.length){ APP.innerHTML = h+'<div class="hqhead"><div class="hqthd"><h2>말말말</h2></div><p class="hqlede">아직 모은 발언이 없어요. 내일 아침 갱신 뒤에 다시 와 주세요.</p><p class="hqfine">'+fine+'</p></div></div>'; return; }
+    h += '<div class="hqbar"><input type="search" id="hqq" placeholder="발언·단체장 이름·지역 검색" aria-label="발언 찾기 (말·이름·지역)" autocomplete="off">'
+      + '<span class="hqctl"><select id="hqsort" aria-label="발언 정렬 기준" title="정렬 기준">'+HQ_SORTS.map(function(s){ return '<option value="'+s[0]+'">'+s[1]+'</option>'; }).join('')+'</select>'
+      + '<span class="hqseg" id="hql" role="group" aria-label="직책"></span></span>'
+      + (latest ? '<span class="hqmeta"><span>최신 <b>'+esc(latest)+'</b></span></span>' : '')+'</div>';
+    h += '<div class="hqhead"><div class="hqthd"><h2>말말말</h2><span class="hqtot"><b>'+H.Q.length.toLocaleString()+'</b>건</span></div>'
+      + '<p class="hqlede">시·도지사와 시장·군수·구청장이 한 말 가운데 언론 기사 <b>본문</b>에서 가져온 <b>따옴표 안의 발언 원문</b>이에요. 말한 사람이 이름과 직함으로 분명한 인용만 모았어요.</p>'
+      + '<p class="hqfine">'+fine+'</p>'
+      + '<div class="hqfrow"><span class="hqfrl">분야</span><div class="hqgrp" id="hqc" role="group" aria-label="분야"></div></div>'
+      + '<div class="hqfrow"><span class="hqfrl">지역</span><div class="hqgrp" id="hqsd" role="group" aria-label="지역"></div></div>'
+      + '<div class="hqcnt" id="hqn" aria-live="polite"></div></div>'
+      + '<div class="hqgrid" id="hqout"></div><div id="hqmorew"></div></div>';
     APP.innerHTML = h;
-    var qi = document.getElementById('hqq'); qi.value = HQS.q; document.getElementById('hqsd').value = HQS.sido;
-    function base(){
+    var qi = document.getElementById('hqq'), so = document.getElementById('hqsort'); qi.value = HQS.q; so.value = HQS.sort;
+    function base(skip){
       var v = HQS.q.trim();
       return H.Q.filter(function(q){ var w = q.w;
-        if (HQS.lvl && w.kind!==HQS.lvl) return false;
-        if (HQS.sido && w.sidos.indexOf(HQS.sido)<0) return false;
-        if (HQS.mine && !myKeys[q.k]) return false;
+        if (skip!=='lvl' && HQS.lvl && w.kind!==HQS.lvl) return false;
+        if (skip!=='sido' && HQS.sido && w.sidos.indexOf(HQS.sido)<0) return false;
+        if (skip!=='sido' && HQS.mine && !myKeys[q.k]) return false;
+        if (skip!=='cat' && HQS.cat && q.cat!==HQS.cat) return false;
         if (v && (q.s+' '+w.name+' '+w.role+' '+w.sidos.join(' ')).indexOf(v)<0) return false;
         return true; });
     }
+    function areaKey(w){ return (w.sidos[0]||'')+' '+(w.kind==='gov' ? '' : w.area); }
+    function sorted(A){
+      var s = HQS.sort, B2 = A.slice(), ko = function(a, b){ return String(a).localeCompare(String(b), 'ko'); }, nw = function(a, b){ return a.d < b.d ? 1 : a.d > b.d ? -1 : a.i - b.i; };
+      if (s==='old') return B2.sort(function(a, b){ return a.d < b.d ? -1 : a.d > b.d ? 1 : a.i - b.i; });
+      if (s==='name') return B2.sort(function(a, b){ return ko(a.w.name, b.w.name) || nw(a, b); });
+      if (s==='area') return B2.sort(function(a, b){ return ko(areaKey(a.w), areaKey(b.w)) || nw(a, b); });
+      if (s==='media') return B2.sort(function(a, b){ return ko(a.ms||'', b.ms||'') || nw(a, b); });
+      if (s==='long') return B2.sort(function(a, b){ return b.s.length - a.s.length || nw(a, b); });
+      if (s==='news') return B2.sort(function(a, b){ return (b.n||1) - (a.n||1) || nw(a, b); });
+      return B2.sort(nw);
+    }
+    function btn(attr, val, label, n, on){ return '<button '+attr+'="'+esc(val)+'" aria-pressed="'+(on?'true':'false')+'">'+label+(n!=null ? ' <em>'+n.toLocaleString()+'</em>' : '')+'</button>'; }
     function draw(){
-      var ae = document.activeElement, fc = ae && ae.closest && ae.closest('#hqc') ? ae.dataset.c : null, fMore = ae && ae.id==='hqMore', fClr = ae && /hqclr/.test(ae.id||''), nOld = document.querySelectorAll('#hqout .hqc').length;
-      var B = base(), cc = {}; B.forEach(function(q){ if (q.cat!=='기타') cc[q.cat] = (cc[q.cat]||0)+1; });
+      var ae = document.activeElement, fg = ae && ae.closest && ae.closest('.hqgrp, .hqseg') ? [ae.parentNode.id, ae.getAttribute('data-c')!=null ? 'data-c' : ae.getAttribute('data-s')!=null ? 'data-s' : 'data-l', ae.getAttribute('data-c')||ae.getAttribute('data-s')||ae.getAttribute('data-l')||''] : null;
+      var fMore = ae && ae.id==='hqMore', fClr = ae && /hqclr/.test(ae.id||''), nOld = document.querySelectorAll('#hqout .qc').length;
+      /* 분야 */
+      var Bc = base('cat'), cc = {}; Bc.forEach(function(q){ if (q.cat!=='기타') cc[q.cat] = (cc[q.cat]||0)+1; });
       if (HQS.cat && !cc[HQS.cat]) HQS.cat = '';
-      var R2 = HQS.cat ? B.filter(function(q){ return q.cat===HQS.cat; }) : B;
-      document.getElementById('hqc').innerHTML = '<button class="chip sm'+(HQS.cat?'':' on')+'" data-c="" aria-pressed="'+(HQS.cat?'false':'true')+'">모든 분야</button>'+Object.keys(PCOL7).filter(function(c2){ return cc[c2]; }).map(function(c2){ var on = HQS.cat===c2; return '<button class="chip sm'+(on?' on':'')+'" data-c="'+esc(c2)+'" aria-pressed="'+on+'"><i class="psw" style="background:'+PCOL7[c2]+'"></i>'+esc(c2)+' '+cc[c2]+'</button>'; }).join('');
-      document.querySelectorAll('#hql [data-l]').forEach(function(b){ b.classList.toggle('on', b.dataset.l===HQS.lvl); b.setAttribute('aria-pressed', b.dataset.l===HQS.lvl?'true':'false'); });
-      var mi = document.getElementById('hqmine'); if (mi){ mi.classList.toggle('on', !!HQS.mine); mi.setAttribute('aria-pressed', HQS.mine?'true':'false'); }
+      document.getElementById('hqc').innerHTML = btn('data-c', '', '전체', Bc.length, !HQS.cat)+Object.keys(PCOL7).filter(function(c2){ return cc[c2]; }).map(function(c2){ return btn('data-c', c2, esc(c2), cc[c2], HQS.cat===c2); }).join('');
+      /* 지역 */
+      var Bs = base('sido'), sc = {}, nMy = 0; Bs.forEach(function(q){ q.w.sidos.forEach(function(s2){ sc[s2] = (sc[s2]||0)+1; }); if (myKeys[q.k]) nMy++; });
+      document.getElementById('hqsd').innerHTML = btn('data-s', '', '전국', Bs.length, !HQS.sido && !HQS.mine)+(my ? btn('data-s', '__my', '우리 동네', nMy, !!HQS.mine) : '')+RP_SIDO.filter(function(s2){ return sc[s2] || HQS.sido===s2; }).map(function(s2){ return btn('data-s', s2, esc(s2), sc[s2]||0, HQS.sido===s2 && !HQS.mine); }).join('');
+      /* 직책 */
+      var Bl = base('lvl'), lc = {gov:0, head:0}; Bl.forEach(function(q){ lc[q.w.kind]++; });
+      document.getElementById('hql').innerHTML = [['','전체',Bl.length],['gov','시·도지사',lc.gov],['head','시장·군수·구청장',lc.head]].map(function(x){ return btn('data-l', x[0], x[1], x[2], HQS.lvl===x[0]); }).join('');
+      var R2 = sorted(base()), so2 = HQ_SORTS.filter(function(s){ return s[0]===HQS.sort; })[0];
       var any = HQS.q.trim() || HQS.sido || HQS.lvl || HQS.cat || HQS.mine;
-      document.getElementById('hqn').innerHTML = '<b class="tn">'+R2.length.toLocaleString()+'건</b> <span class="muted">· '+new Set(R2.map(function(q){ return q.k; })).size+'명 · 최신순</span>'+(any?' <button class="lk hqclr" id="hqclr">조건 지우기</button>':'');
-      var lim = 30 + HQS.more*30, o = '', last = '';
-      if (!R2.length) o = '<p class="muted" style="margin:24px 0">조건에 맞는 발언이 없어요.'+(any?' <button class="lk" id="hqclr2">조건 지우기</button>':'')+'</p>';
-      R2.slice(0, lim).forEach(function(q){ if (q.d!==last){ if (last) o += '</div>'; o += '<h3 class="hqday">'+esc(hqDay(q.d))+'</h3><div class="hqlist">'; last = q.d; } o += hqCard(q, true, HQS.q.trim()); });
-      if (last) o += '</div>';
-      var mt2 = moreText(R2.length - lim, 30); if (mt2) o += '<button class="msmorebtn" id="hqMore">'+mt2+'</button>';
-      var out = document.getElementById('hqout'); out.innerHTML = o; hqBindJump(out, function(a){ HQS.retY = window.scrollY; HQS.retI = [].indexOf.call(out.querySelectorAll('.hqwho'), a); });
+      document.getElementById('hqn').innerHTML = '<b>'+R2.length.toLocaleString()+'</b>건 <span>· '+new Set(R2.map(function(q){ return q.k; })).size+'명</span>'+(any?' <button class="hqclr" id="hqclr">조건 지우기</button>':'')+'<span class="hqord">'+so2[1]+' · '+so2[2]+'</span>';
+      var lim = 30 + HQS.more*30, hi = HQS.q.trim();
+      var out = document.getElementById('hqout');
+      out.innerHTML = R2.length ? R2.slice(0, lim).map(function(q){ return hqCard(q, true, hi); }).join('') : '<p class="muted" style="margin:24px 0">조건에 맞는 발언이 없어요.'+(any?' <button class="hqclr" id="hqclr2">조건 지우기</button>':'')+'</p>';
+      var mt2 = moreText(R2.length - lim, 30);
+      document.getElementById('hqmorew').innerHTML = mt2 ? '<button class="msmorebtn hqmorebtn" id="hqMore">'+mt2+'</button>' : '';
+      hqBindJump(out, function(a){ HQS.retY = window.scrollY; HQS.retI = [].indexOf.call(out.querySelectorAll('.qc-who'), a); });
       var mb = document.getElementById('hqMore'); if (mb) mb.onclick = function(){ HQS.more++; draw(); };
-      if (fc!=null){ var fb = document.querySelector('#hqc [data-c="'+fc.replace(/"/g,'')+'"]') || document.querySelector('#hqc [data-c=""]'); if (fb) fb.focus(); }
-      else if (fMore){ var nc = document.querySelectorAll('#hqout .hqc')[nOld]; var nl = nc && nc.querySelector('a'); if (nl){ nl.focus({preventScroll:true}); nc.scrollIntoView({block:'nearest'}); } }
+      if (fg){ var box = document.getElementById(fg[0]); var fb = box && ([].filter.call(box.querySelectorAll('button'), function(x){ return x.getAttribute(fg[1])===fg[2]; })[0] || box.querySelector('button')); if (fb) fb.focus({preventScroll:true}); }
+      else if (fMore){ var nc = document.querySelectorAll('#hqout .qc')[nOld]; var nl = nc && (nc.querySelector('.qc-who') || nc.querySelector('.qc-tx')); if (nl){ nl.focus({preventScroll:true}); nc.scrollIntoView({block:'nearest'}); } }
       else if (fClr) qi.focus();
-      [document.getElementById('hqclr'), document.getElementById('hqclr2')].forEach(function(b){ if (b) b.onclick = function(){ HQS.q = ''; HQS.sido = ''; HQS.lvl = ''; HQS.cat = ''; HQS.mine = 0; HQS.more = 0; qi.value = ''; document.getElementById('hqsd').value = ''; draw(); }; });
+      [document.getElementById('hqclr'), document.getElementById('hqclr2')].forEach(function(b){ if (b) b.onclick = function(){ HQS.q = ''; HQS.sido = ''; HQS.lvl = ''; HQS.cat = ''; HQS.mine = 0; HQS.more = 0; qi.value = ''; draw(); }; });
     }
     var t0; qi.addEventListener('input', function(){ clearTimeout(t0); t0 = setTimeout(function(){ HQS.q = qi.value; HQS.more = 0; draw(); }, 140); });
-    document.getElementById('hqsd').addEventListener('change', function(){ HQS.sido = this.value; HQS.more = 0; draw(); });
+    so.addEventListener('change', function(){ HQS.sort = so.value; HQS.more = 0; draw(); });
     document.getElementById('hql').addEventListener('click', function(e){ var b = e.target.closest('[data-l]'); if (!b) return; HQS.lvl = b.dataset.l; HQS.more = 0; draw(); });
     document.getElementById('hqc').addEventListener('click', function(e){ var b = e.target.closest('[data-c]'); if (!b) return; HQS.cat = b.dataset.c; HQS.more = 0; draw(); });
-    var mi0 = document.getElementById('hqmine'); if (mi0) mi0.addEventListener('click', function(){ HQS.mine = HQS.mine ? 0 : 1; HQS.more = 0; draw(); });
+    document.getElementById('hqsd').addEventListener('click', function(e){ var b = e.target.closest('[data-s]'); if (!b) return; var v = b.dataset.s; if (v==='__my'){ HQS.mine = 1; HQS.sido = ''; } else { HQS.mine = 0; HQS.sido = v; } HQS.more = 0; draw(); });
     draw();
     /* 사람 화면에 갔다가 뒤로 오면: 보던 자리와 누른 카드로 */
-    if (HQS.retY!=null){ var ry = HQS.retY, ri = HQS.retI; HQS.retY = null; requestAnimationFrame(function(){ window.scrollTo(0, ry); var w2 = document.querySelectorAll('#hqout .hqwho')[ri]; if (w2) try{ w2.focus({preventScroll:true}); }catch(e){} }); }
+    if (HQS.retY!=null){ var ry = HQS.retY, ri = HQS.retI; HQS.retY = null; requestAnimationFrame(function(){ window.scrollTo(0, ry); var w2 = document.querySelectorAll('#hqout .qc-who')[ri]; if (w2) try{ w2.focus({preventScroll:true}); }catch(e){} }); }
   }).catch(function(){ APP.innerHTML = '<div class="skel">발언을 불러오지 못했어요.</div>'; });
 }
