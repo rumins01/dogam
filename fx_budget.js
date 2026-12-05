@@ -366,7 +366,17 @@ function pickerHtml(I, k, withLink){
   var sidoOpts = RP_SIDO.map(function(s){ return '<option value="'+s+'"'+(s===sd?' selected':'')+'>'+esc(SIDO_LONG[s])+'</option>'; }).join('') + '<option value="전남광주"'+(k==='전남광주'?' selected':'')+'>전남광주 (광주+전남 합산)</option>';
   var list = Object.keys(D.basic).filter(function(c){ return D.basic[c].sido===sd && I.R[c]; }).sort(function(a, b){ return D.basic[a].name.localeCompare(D.basic[b].name, 'ko'); });
   var guOpts = k==='전남광주' ? '<option value="전남광주" selected>광주·전남 본청 두 곳 합산</option>' : '<option value="'+esc(sd)+'"'+(k===sd?' selected':'')+'>'+esc(SIDO_LONG[sd])+' 본청 (시·도 살림)</option>' + list.map(function(c){ return '<option value="'+c+'"'+(c===k?' selected':'')+'>'+esc(D.basic[c].name)+'</option>'; }).join('');
-  return '<div class="fb-pick"><label for="fbSd">지역</label><select id="fbSd" aria-label="시·도 고르기">'+sidoOpts+'</select><select id="fbGu" aria-label="시·군·구 고르기">'+guOpts+'</select>'+(withLink ? '<span class="fb-links"><a href="#/의회/'+encodeURIComponent(k)+'">같은 지역 의회 살림 →</a></span>' : '')+'</div>';
+  return '<div class="fb-pick"><label for="fbSd">지역</label><select id="fbSd" aria-label="시·도 고르기">'+sidoOpts+'</select><select id="fbGu" aria-label="시·군·구 고르기">'+guOpts+'</select>'+(withLink ? '<span class="fb-links"><a href="#/의회/'+encodeURIComponent(k)+'">같은 지역 의회 살림</a></span>' : '')+'</div>';
+}
+/* 대표 그림: 분야 구성 띠(굵게, 고정 3개 + 그 밖) + 분야 표(비중 막대) */
+function budVizHtml(I, Y, place){
+  if (typeof vzStackMini!=='function') return '';
+  var code = I.F.map(function(f){ return f[0]; }), tot = (Y.F||[]).reduce(function(a, v){ return a+(v||0); }, 0); if (!tot) return '';
+  var parts = ['080','120','070'].map(function(c){ var i = code.indexOf(c); return {k:I.F[i][1], v:Y.F[i]||0}; }); var fx = parts.reduce(function(a, p){ return a+p.v; }, 0); parts.push({k:'그 밖 분야', v:Math.max(0, tot-fx)});
+  var sz = UI.vizSize('stackBig'), ord = I.F.map(function(f, i){ return i; }).filter(function(i){ return Y.F[i]; }).sort(function(a, c){ return (Y.F[c]||0)-(Y.F[a]||0); });
+  var row1 = function(i){ var v = Y.F[i]||0; return '<div class="vz-bh" role="listitem"><span class="vz-bhk">'+esc(I.F[i][1])+'</span><span class="vz-bht"><i style="width:'+(v/tot*100).toFixed(1)+'%"></i></span><b class="vz-bhv">'+esc(W(v))+' · '+(Math.round(v/tot*1000)/10)+'%</b></div>'; };
+  var tbl = '<div class="vz-barsh" style="margin-top:12px" role="list" aria-label="금액이 큰 분야 3개">'+ord.slice(0,3).map(row1).join('')+'</div><details class="vz-tbl"><summary>표로 보기 · 분야 '+ord.length+'개 모두</summary><div class="vz-barsh" style="margin-top:6px" role="list" aria-label="분야별 금액과 비중">'+ord.map(function(i){ var v = Y.F[i]||0; return '<div class="vz-bh" role="listitem"><span class="vz-bhk">'+esc(I.F[i][1])+'</span><span class="vz-bht"><i style="width:'+(v/tot*100).toFixed(1)+'%"></i></span><b class="vz-bhv">'+esc(W(v))+' · '+(Math.round(v/tot*1000)/10)+'%</b></div>'; }).join('')+'</div></details>';
+  return '<div class="pg-viz">'+vzCard({title:'어디에 쓰나요', big:esc(W(tot)), body:vzStackMini(parts, {top:4, h:sz.h, total:tot, fmt:function(v){ return W(v); }, label:place+' '+I.base+'년 본예산 분야 구성: '+parts.map(function(p){ return p.k+' '+Math.round(p.v/tot*100)+'%'; }).join(', ')})+tbl, note:'단위 원 · '+I.base+'년 본예산, 분모는 같은 해 분야 합계(기금 제외). 분야 이름은 지방재정 공식 분류 그대로예요.'})+'</div>';
 }
 function renderPage(I, k, R){
   var me = I.R[k], Y = R.y[I.base], pop = R.pop[I.base], isComb = k==='전남광주', tt = TYPE_TXT[me.t] || me.t;
@@ -376,9 +386,11 @@ function renderPage(I, k, R){
   var stripF = FB.cur && FB.cur.k===k ? FB.cur.stripF : -1;
   FB.cur = {k:k, I:I, R:R, sel:sel, stripF:stripF};
   var h = '<div class="crumb"><a href="#">홈</a> › <a href="#/예산">예산 한눈에</a> › '+esc(me.n)+'</div>';
-  h += pickerHtml(I, k, true);
-  h += '<section class="pghd fb-hd"><h1>'+I.base+'년 '+esc(isComb ? '광주·전남 합산' : me.t==='광역' ? SIDO_LONG[k] : me.s)+' 예산 <span class="fb-big tn">'+esc(W(Y.T))+'</span>, 어디에 쓰나</h1>';
-  h += '<p class="lead">일반회계와 특별회계를 더한 '+I.base+'년 본예산(처음 세운 예산) 세출 총계예요. 기금 '+esc(W(Y.fund))+'은 따로 있어요.</p>';
+  var place = isComb ? '광주·전남 합산' : me.t==='광역' ? SIDO_LONG[k] : me.s;
+  h += '<section class="pg" data-pg="bud"><header class="pg-hd">'+pickerHtml(I, k, true)+'<h1 class="ui-h1">'+I.base+'년 '+esc(place)+' 예산 <span class="tn">'+esc(W(Y.T))+'</span></h1><p class="ui-fine" style="margin-top:-6px">일반·특별회계 본예산 세출 총계, 기금 '+esc(W(Y.fund))+' 별도(포함하지 않음). '+I.base+'년 본예산은 '+(I.base-1)+'년 말 전임 집행부가 짰어요.</p></header>';
+  h += budVizHtml(I, Y, place);
+  h += '<div class="pg-list">';
+  h += '<section class="pghd fb-hd">';
   var ly0 = I.stlYears[I.stlYears.length-1], S0 = R.stl[ly0];
   h += '<div class="fb-kpis">'
     + '<div class="fb-kpi"><span>'+I.base+'년 본예산</span><b class="tn">'+esc(W(Y.T))+'</b><em>일반+특별회계 세출 총계 · 기금 '+esc(W(Y.fund))+' 별도</em></div>'
@@ -409,6 +421,7 @@ function renderPage(I, k, R){
   h += '<p class="muted" style="margin:8px 0 6px">청구 기관: <b>'+esc(orgName(k))+'</b></p><textarea id="fbFoiT" aria-label="정보공개청구 문안" spellcheck="false"></textarea><div class="fb-act"><button type="button" class="chip" id="fbFoiC">문안 복사</button><a class="chip" href="https://www.open.go.kr/" target="_blank" rel="noopener">정보공개포털 열기↗</a><span class="muted" id="fbFoiM" role="status"></span></div></div>';
   h += '</div>';
   h += '<p class="fb-src">자료: 행정안전부 지방재정365 재정데이터셋, <a href="https://lofin365.go.kr/portal/LF5100000.do" target="_blank" rel="noopener">구조별 기능별 세출예산</a>(2018-'+I.base+' 본예산) · 세출예산 · 세입결산·세출결산(2018-'+(I.base-1)+') · 주민1인당세출예산액(인구) · 세부사업별 세출현황(집행 자료, 그해 12월 31일 기준, '+I.base+'년은 '+esc(fmtYmd(I.bizYmd[I.base]))+' 기준). 분야 합계가 세출예산 총계와 맞는지 243곳 9년치를 모두 대조했어요('+esc(I.verify.fnbudVsExpbud)+' 일치). 기능은 대전참여자치시민연대 <a href="http://moni-budget.cham.or.kr/" target="_blank" rel="noopener">모니(Moni)</a>를 본떴어요.</p>';
+  h += '</div><div class="pg-detail" data-empty="1"></div></section>';
   APP.innerHTML = h;
   bindPicker(I);
   drawAll();

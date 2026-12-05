@@ -371,7 +371,7 @@ function profileCharts(x){
 
     <div class="chart wide">
       <h5>299명 중 위치</h5>
-      <div class="cs">굵은 선이 본인, 흐린 선이 <b>${esc(x.party)}</b> 평균 위치예요 · 오른쪽일수록 상위</div>
+      <div class="cs">굵은 선이 본인, 흐린 선이 <b>${esc(x.party)}</b> 평균 위치예요 · 오른쪽으로 갈수록 값이 커요</div>
       ${pctBar('표결 참여율', V.part??0, '%', RA.part??0, RP.part??0, x.party)}
       ${pctBar('대표발의', x.prop.n, '건', RA.prop??0, RP.prop??0, x.party)}
       ${pctBar('발의 성사율', x.prop.rate??0, '%', RA.rate??0, RP.rate??0, x.party)}
@@ -469,11 +469,11 @@ function pctBar(label, val, unit, pAll, pParty, party, key){
   const fmt  = v => (v==null?'–': (Math.round(v*10)/10)+(unit||''));
   const better = (avg!=null && METRIC_VAL[key] && CURM) ? (METRIC_VAL[key](CURM) >= avg) : null;
   return `<div class="pctrow2" style="--pc3:${pc(party)}"
-    data-tip="${esc(label)} ${val}${unit||''} · ${noRank?'순위 없음(기록 미보유)':nf(nAll)+'명 중 '+rk+'위'}${avg!=null?' · 전체 평균 '+fmt(avg):''}">
+    data-tip="${esc(label)} ${val}${unit||''} · ${noRank?'기록 없음':nf(nAll)+'명 기록 기준'}${avg!=null?' · 전체 평균 '+fmt(avg):''}">
     <div class="ph2">
       <span class="pl3">${esc(label)}</span>
       <b class="pv2">${val}${unit||''}</b>
-      <span class="prk">${noRank?'<span class="pnr">기록 없음</span>':`<b>${rk}위</b><span class="pof">/ ${nf(nAll)}명</span>`}</span>
+      <span class="prk">${noRank?'<span class="pnr">기록 없음</span>':''}</span>
     </div>
     <div class="track2">
       <i class="fill" style="width:${Math.max(2,pAll)}%"></i>
@@ -481,7 +481,7 @@ function pctBar(label, val, unit, pAll, pParty, party, key){
     </div>
     <div class="pfoot">
       <span class="pend">낮음</span>
-      ${avg!=null?`<span class="pavg">전체 평균 <b>${fmt(avg)}</b>${better!=null?` · 이 의원은 <b class="${better?'up':'dn'}">평균보다 ${better?'높아요':'낮아요'}</b>`:''}</span>`:'<span></span>'}
+      ${avg!=null?`<span class="pavg">전체 평균 <b>${fmt(avg)}</b></span>`:'<span></span>'}
       <span class="pend">높음</span>
     </div>
   </div>`;
@@ -611,7 +611,7 @@ const METRIC_DOC = [
   '공식 당론 자료가 아니라 이 대시보드가 계산한 값이에요. 분모는 전체 표결이 아니라 반대 10표 이상 나온 쟁점 의안이에요. 전체 기준으로 계산하면 반대표가 거의 없는 표결에 희석돼 변별력이 없어요.'],
  ['발언 구간','국회 영상회의록에서 집계한 발언 구간 수 (상한 없음)','발언 시간이 아니라 회의록의 발언 단위 수예요. 본회의·상임위·국정감사·특위 등 모든 회의가 대상이고 상임위 일반 회의는 빠져 있어요. 발언 탭에 실리는 발언문(의원당 최대 40건)과는 다른 숫자예요.'],
  ['신고 재산','본인·배우자·직계존비속 재산 합계에서 채무를 뺀 금액',
-  '2026년 3월 공개, 2025-12-31 기준이에요. 장관 겸직 등 22명은 정부공직자윤리위원회가 따로 공개해 여기 없어요. 순위는 자료가 있는 277명 기준이에요.'],
+  '2026년 3월 공개, 2025-12-31 기준이에요. 그 뒤에 의원이 된 15명(2026년 1월 승계 1명, 6월 재보궐 14명)과 장관 겸직 등으로 정부공직자윤리위원회가 따로 공개하는 8명은 여기 없어요. 비교는 자료가 있는 276명 기준이에요.'],
  ['쟁점 의안','본회의 기명표결에서 반대가 10표 이상 나온 의안',
   '전체 1,656건 중 113건(6.8%)이에요. 나머지 중 1,098건은 반대표가 0표, 445건은 1~9표라 성향 비교에 쓰기 어려워요.'],
  ['뉴스','구글 뉴스에서 「의원명 의원」으로 검색한 최근 5년 기사',
@@ -1702,7 +1702,7 @@ function voteCard(x){
       <span class="al">표결 참여</span>
       <b>${v.part??'–'}%</b>
       <em class="nt2">${nf(cast)}/${nf(tot)}</em>
-      ${rk?`<span class="arank">${rk}<i>위</i></span>`:''}
+      
     </div>
     <div class="amix">${seg(y,'y','찬성')}${seg(nn,'n','반대')}${seg(a2,'a','기권')}</div>
     <div class="aleg">
@@ -1736,12 +1736,12 @@ function assetCard(x){
   const seg=(v,cls,nm)=> v>0 ? `<i class="ax-${cls}" style="width:${(v/sum*100).toFixed(1)}%"
       data-tip="${nm} ${AMAN(v)} · 자산의 ${Math.round(v/sum*100)}%"></i>` : '';
   return `<div class="acard"
-      data-tip="신고 재산 ${AMAN(a.t)} · ${n}명 중 ${a.rk}위(상위 ${pctTop}%) · 1년 새 ${diff>=0?'+':''}${AMAN(diff)} · 부동산 ${AMAN(re)} / 금융 ${AMAN(fi)} / 기타 ${AMAN(et)}">
+      data-tip="신고 재산 ${AMAN(a.t)} · 1년 새 ${diff>=0?'+':''}${AMAN(diff)} · 부동산 ${AMAN(re)} / 금융 ${AMAN(fi)} / 기타 ${AMAN(et)}">
     <div class="arow1">
       <span class="al">재산</span>
       <b>${AMAN(a.t)}</b>
       <em class="${diff>=0?'up':'dn'}">${diff>=0?'▲':'▼'}${AMAN(Math.abs(diff))}</em>
-      <span class="arank">${a.rk}<i>위</i></span>
+      
     </div>
     <div class="amix">${seg(re,'re','부동산')}${seg(fi,'fi','금융')}${seg(et,'et','기타')}</div>
     <div class="aleg">
@@ -2326,10 +2326,10 @@ function renderAssets(x){
   const catItems=a.c.map(p=>({k:C[p[0]], v:p[1]})).filter(z=>z.v>0 && z.k!=='채무' && z.k!=='고지거부').sort((z,y)=>y.v-z.v);
   const relItems=a.r.map(p=>({k:R[p[0]], v:p[1]})).filter(z=>z.v!==0).sort((z,y)=>Math.abs(y.v)-Math.abs(z.v));
   return '<div class="kpis" style="margin-bottom:14px">'
-   + '<div class="kpi" data-tip="본인·배우자·직계존비속 합산, 채무를 뺀 순재산 · '+rk.n+'명 중 '+rk.rk+'위"><b>'+AMAN(a.t)+'</b><i><svg class="ic-sm" aria-hidden="true"><use href="#i-money"/></svg>신고 재산</i><small>'+rk.n+'명 중 '+rk.rk+'위 · 상위 '+rk.pct+'%</small></div>'
-   + '<div class="kpi" data-tip="지난해 신고액 '+AMAN(a.p)+' → 올해 '+AMAN(a.t)+' ('+(diff>=0?'+':'')+AMAN(diff)+')"><b style="color:'+(diff>=0?'var(--pos)':'var(--neg)')+'">'+(diff>=0?'+':'')+AMAN(diff)+'</b><i><svg class="ic-sm" aria-hidden="true"><use href="#i-up"/></svg>1년 새 변동</i><small>종전 '+AMAN(a.p)+'</small></div>'
+   + '<div class="kpi" data-tip="본인·배우자·직계존비속 합산, 채무를 뺀 순재산"><b>'+AMAN(a.t)+'</b><i><svg class="ic-sm" aria-hidden="true"><use href="#i-money"/></svg>신고 재산</i><small>재산 자료가 있는 '+rk.n+'명 중 한 명</small></div>'
+   + '<div class="kpi" data-tip="지난해 신고액 '+AMAN(a.p)+' → 올해 '+AMAN(a.t)+' ('+(diff>=0?'+':'')+AMAN(diff)+')"><b>'+(diff>=0?'+':'')+AMAN(diff)+'</b><i><svg class="ic-sm" aria-hidden="true"><use href="#i-up"/></svg>1년 새 변동</i><small>종전 '+AMAN(a.p)+'</small></div>'
    + '<div class="kpi" data-tip="채무를 빼기 전 자산 총액 · 신고 항목 '+a.i.length+'건"><b>'+AMAN(a.a)+'</b><i><svg class="ic-sm" aria-hidden="true"><use href="#i-bank"/></svg>자산 합계</i><small>'+a.i.length+'개 항목</small></div>'
-   + '<div class="kpi" data-af="채무" style="cursor:pointer" data-tip="채무 총액 '+AMAN(a.b)+' · 눌러서 채무 항목만 보기"><b style="color:var(--neg)">'+AMAN(a.b)+'</b><i><svg class="ic-sm" aria-hidden="true"><use href="#i-card"/></svg>채무</i><small>자산에서 빼고 계산해요</small></div>'
+   + '<div class="kpi" data-af="채무" style="cursor:pointer" data-tip="채무 총액 '+AMAN(a.b)+' · 눌러서 채무 항목만 보기"><b>'+AMAN(a.b)+'</b><i><svg class="ic-sm" aria-hidden="true"><use href="#i-card"/></svg>채무</i><small>자산에서 빼고 계산해요</small></div>'
    + '</div>'
    + '<div class="chart"><h5><svg class="ic" aria-hidden="true"><use href="#i-brief"/></svg>무엇으로 갖고 있을까</h5><div class="cs">항목을 누르면 그 종류만 아래에서 봐요</div>'
    + hbar(catItems, pc(x.party), 'af', AMAN, k=>aIcon(k,'ic-a')) + '</div>'

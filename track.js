@@ -112,6 +112,8 @@
   document.addEventListener('click',function(e){
     var t=e.target.closest&&e.target.closest('a,button,select,summary,.chip');
     if(!t) return;
+    /* 퀴즈 답·결과처럼 정치적 선택이 드러나는 곳은 누름 자체를 보내지 않는다 */
+    if(t.closest('[data-notrack]') || /^#\/(%EB%A7%A4%EC%B9%AD|매칭)/.test(location.hash)) return;
     var label=t.getAttribute('aria-label')||t.title||(t.textContent||'').replace(/\s+/g,' ').trim().slice(0,60)||t.tagName;
     track('ui_clicked',{label:label, tag:t.tagName.toLowerCase(), href:scrub(t.getAttribute('href'))||undefined, path:scrub(location.hash)});
   },{capture:true,passive:true});

@@ -471,12 +471,26 @@ function rubricBlock(j, m){
   return h;
 }
 
+/* 대표 그림: 회기별 본회의 표결 참여 막대 + 같은 회기 중앙값 눈금 (2차 개편) */
+function sessViz(j, m){
+  if (typeof vzCells!=='function' || typeof UI==='undefined') return '';
+  var all = j.sessIdx, idx = UI.mode()==='web' ? all : all.slice(-8), sz = UI.vizSize('cells');
+  var labels = idx.map(function(i){ return j.meta.sess[i].s; });
+  var pairs = idx.map(function(i){ var t = m.sv ? m.sv[2*i+1] : null; return t ? [m.sv[2*i], t] : null; });
+  var meds = idx.map(function(i){ var v = j.pool.map(function(x){ var t = x.sv && x.sv[2*i+1]; return t ? x.sv[2*i]/t*100 : null; }).filter(function(v){ return v!=null; }); return v.length >= 3 ? med(v) : null; });
+  var lastI = -1; pairs.forEach(function(p, k){ if (p) lastI = k; });
+  var why = m.gap ? '표결 수집 공백이라 막대를 그리지 않았어요.' : (lastI < 0 ? '표결 기록이 없어요.' : '');
+  var lab = lastI >= 0 ? labels[lastI]+' · 참여 '+pairs[lastI][0]+'/'+pairs[lastI][1]+'건' : '';
+  return '<div class="pg-viz fr-noprint">'+vzCard({title:'회기별 본회의 표결 참여율', big:m.vt ? (Math.round(m.vp/m.vt*1000)/10)+'%' : '', body:vzCells(pairs, {bars:true, w:sz.w, h:sz.h, median:meds, labels:labels, label:m.nm+' 의원 회기별 표결 참여율 '+labels[0]+'~'+labels[labels.length-1]}),
+    note:(lab ? '최근 '+esc(lab)+' · ' : '')+'막대가 이 의원, 짧은 가로선이 같은 회기 의원들의 중앙값이에요. 표결 10건 이상인 회기만, 실제 회기 번호로 놓았어요. 기간 전체 참여율은 회기별 평균이 아니라 합한 참여/기록이에요.'+(why ? ' '+why : ''),
+    table:vzTable('회기별 표결 참여', ['회기','참여/기록','같은 회기 중앙값'], idx.map(function(i, k){ var p = pairs[k]; return [labels[k], p ? p[0]+'/'+p[1]+'건' : '기록 없음', meds[k]!=null ? (Math.round(meds[k]*10)/10)+'%' : '-']; }))})+'</div>';
+}
 /* ---------- 한 장 활동표 ---------- */
 function sheetHTML(j, m, embed){
   var c2 = ST.vs && ST.vs!==m.cd ? j.by[ST.vs] || null : null, g = ST.g, P = j.meta.per, M = mets(j);
   var h = '<div class="fr-wrap" id="frSheet">';
   h += '<div class="fr-ponly fr-ptop"><span>정치인 도감 · 의정 활동표</span><span>'+esc(location.origin+location.pathname+sheetHref(m.cd, g, c2 && c2.cd))+' · 자료 생성 '+esc(j.meta.gen)+'</span></div>';
-  h += '<div class="fr-tool fr-noprint">'+(embed ? '' : '<a class="fr-btn" href="#/성적표">← 다른 의원</a>');
+  h += '<div class="fr-tool fr-noprint">'+(embed ? '' : '<a class="fr-btn" href="#/성적표">다른 의원 고르기</a>');
   h += '<button class="fr-btn" data-act="print">한 장으로 인쇄</button><button class="fr-btn" data-act="copy">링크 복사</button></div>';
   var cmpRow = '<div class="fr-tool fr-noprint fr-cmprow">'+(c2 ? '<span class="fr-vs">비교: <b>'+esc(c2.nm)+'</b> <span class="muted">'+esc(c2.pt)+'</span><button class="fr-btn" data-act="unvs">비교 빼기</button></span>'
           : '<div class="fr-search fr-cmpbox"><input id="frCmpQ" type="search" placeholder="비교할 의원 1명 (이름·지역구)" aria-label="비교할 의원 찾기" autocomplete="off" aria-controls="frCmpRes"><ul class="fr-res" id="frCmpRes" hidden></ul></div>')+'</div>';
@@ -490,7 +504,7 @@ function sheetHTML(j, m, embed){
   else if (m.f > 0){ var fs = j.meta.sess[m.f]; h += '<div class="fr-note">표결 기록이 '+esc(fs.s)+'('+dshort(fs.bg)+' 시작)부터 있어요. 기간이 짧아 발의·발언 같은 건수는 다른 의원보다 적게 보일 수 있어요.</div>'; }
   if (c2) h += '<div class="fr-c2line">비교 의원 <b>'+esc(c2.nm)+'</b> '+esc(c2.pt)+' · '+esc(where(c2))+(c2.gap ? ' <span class="muted">('+esc(c2.gap.k==='succ' ? dshort(c2.gap.d)+' 승계' : '2026년 6월 재보궐')+' · 표결 수집 공백)</span>' : c2.f > 0 ? ' <span class="muted">(표결 기록 '+esc(j.meta.sess[c2.f].s)+'부터)</span>' : c2.f < 0 ? ' <span class="muted">(표결 기록 없음)</span>' : '')+'</div>';
   h += '</div></header>';
-  h += summaryRow(j, m, c2) + cmpRow;
+  h += sessViz(j, m) + summaryRow(j, m, c2) + cmpRow;
   h += rubricBlock(j, m);
   /* 분포 */
   var GS = groups(j, m);
@@ -501,7 +515,7 @@ function sheetHTML(j, m, embed){
   /* 추이 */
   h += '<section class="fr-sec"><h2>시간에 따라 어떻게 바뀌었을까</h2><div class="fr-trg">'+trendCard(j, 'sess', m, c2, g)+trendCard(j, 'bill', m, c2, g)+trendCard(j, 'sp', m, c2, g)+'</div></section>';
   /* 끝 */
-  h += '<section class="fr-sec"><div class="fr-foot fr-noprint"><a class="fr-btn" href="'+memLink(m)+'">'+esc(m.nm)+' 의원 상세 기록 →</a>'+(c2 ? '<a class="fr-btn" href="'+sheetHref(c2.cd)+'">'+esc(c2.nm)+' 의원 활동표 →</a>' : '')+'</div>';
+  h += '<section class="fr-sec"><div class="fr-foot fr-noprint"><a class="fr-btn" href="'+memLink(m)+'">'+esc(m.nm)+' 의원 상세 기록</a>'+(c2 ? '<a class="fr-btn" href="'+sheetHref(c2.cd)+'">'+esc(c2.nm)+' 의원 활동표 →</a>' : '')+'</div>';
   h += '<p class="fr-fine">이 화면은 점수나 순위를 매기지 않아요. 같은 기간·같은 계산법으로 센 숫자가 국회의원 '+j.m.length+'명 사이에서 어디쯤인지 보여 줄 뿐이에요. 표결 참여율은 출석률이 아니고, 발의·발언 건수는 법안의 무게나 발언의 질을 담지 않아요. 원자료: 열린국회정보 OpenAPI(의원 인적사항·발의 법률안·표결 의안·의원별 찬반·영상회의록 발언 목록, 공공누리 제1유형) · 정치인 도감 수집본 '+esc(j.meta.gen)+'.</p></section>';
   return h+'</div>';
 }
@@ -617,17 +631,17 @@ FX.page.report = function(arg){
     document.documentElement.classList.add('fr-on');
     if (arg){
       var m = j.by[arg] || j.m.filter(function(x){ return x.nm===arg; })[0];
-      if (!m){ APP.innerHTML = '<section class="pghd"><h1>의정 활동표</h1><p class="lead">'+esc(arg)+'에 맞는 의원을 찾지 못했어요.</p></section><p><a class="fr-btn" href="#/성적표">의원 고르기 →</a></p>'; return; }
+      if (!m){ APP.innerHTML = '<section class="pghd"><h1>의정 활동표</h1><p class="lead">'+esc(arg)+'에 맞는 의원을 찾지 못했어요.</p></section><p><a class="fr-btn" href="#/성적표">의원 고르기</a></p>'; return; }
       ST.vs = qs.vs && j.by[qs.vs] && qs.vs!==m.cd ? qs.vs : null;
       ST.g = validG(j, m, qs.g || 'all');
       document.title = m.nm+' 의원 의정 활동표 · 정치인 도감';
-      APP.innerHTML = '<div id="frRoot"></div>';
+      APP.innerHTML = '<section class="pg" data-pg="rep"><div class="pg-list" id="frRoot"></div><div class="pg-detail" data-empty="1"></div></section>';
       var root = document.getElementById('frRoot'); root.innerHTML = sheetHTML(j, m, false); bindSheet(root, j, m, false);
       return;
     }
     document.title = '의정 활동표 · 정치인 도감';
     var P = pickPage(j, a[1]);
-    APP.innerHTML = P.h;
+    APP.innerHTML = '<section class="pg" data-pg="rep"><div class="pg-list">'+P.h+'</div><div class="pg-detail" data-empty="1"></div></section>';
     var q = document.getElementById('frQ'), res = document.getElementById('frRes');
     if (q && res) searchBox(q, res, j, null, null);
     if (P.def){ ST.vs = null; ST.g = 'all'; var box = document.getElementById('frDef'); box.innerHTML = sheetHTML(j, P.def, true); bindSheet(box, j, P.def, true); }
@@ -654,7 +668,7 @@ FX.slot.report = function(el, d){
       if (v!=null) h += posText(j, met, m, function(){ return true; }, '국회의원 전체');
       h += '</div>';
     });
-    h += '<a class="fr-more" href="'+sheetHref(m.cd)+'">의정 활동표 자세히 →</a></div>';
+    h += '<a class="fr-more" href="'+sheetHref(m.cd)+'">의정 활동표 자세히</a></div>';
     el.innerHTML = h;
     if (typeof bindTips==='function') bindTips(el);
   }).catch(function(){ el.remove(); });
