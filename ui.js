@@ -42,6 +42,20 @@ var CSS = [
 '.ui-band u{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink3)}',
 '.ui-info{position:absolute;right:6px;top:6px;width:44px;height:44px;border:0;background:none;color:var(--ink3);cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:8px}',
 '.ui-info:hover{color:var(--ink)}',
+'.ui-info.inl{position:static;display:inline-flex;vertical-align:middle;width:36px;height:36px;margin:-8px -6px -8px 0;flex:none}',
+'@media (pointer:coarse){.ui-info.inl{width:44px;height:44px;margin:-12px -10px -12px -4px}}',
+'.ui-tag{display:inline-flex;align-items:center;font-size:13px;line-height:1.3;color:var(--ink2);border:1px solid var(--rule);border-radius:4px;padding:1px 6px;white-space:nowrap;font-weight:500;font-style:normal}',
+'.ui-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}',
+'.ui-note h3{font-size:13px;font-weight:700;color:var(--ink2);margin:14px 0 4px}.ui-note h3:first-child{margin-top:2px}',
+'.ui-note ul{margin:0;padding:0 0 0 18px}.ui-note li{font-size:15px;line-height:1.55;margin:2px 0}',
+'.ui-note-src{display:inline-flex;align-items:center;min-height:40px;margin-top:10px;font-size:14px;font-weight:600;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;font-family:inherit}',
+'.vz-tt{display:inline-flex;align-items:center;gap:2px;min-width:0}',
+'.vz-leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 6px;font-size:13px;color:var(--ink2)}.vz-leg span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}',
+'.vz-leg i{display:inline-block;flex:none;width:10px;height:10px}.vz-leg i.lg-dia{width:9px;height:9px;background:var(--vz-me);transform:rotate(45deg)}.vz-leg i.lg-bar{width:2px;height:13px;background:var(--ink)}.vz-leg i.lg-dot{border-radius:50%;background:var(--vz-hi)}.vz-leg i.lg-box{border-radius:2px;background:var(--vz-hi)}.vz-leg i.lg-all{border-radius:2px;background:var(--vz-all)}.vz-leg i.lg-me{border-radius:2px;background:var(--vz-me)}.vz-leg i.lg-line{width:12px;height:2px;background:var(--ink)}',
+'.vz-meta{font-size:13px;color:var(--ink2);margin:6px 0 0;line-height:1.45;font-variant-numeric:tabular-nums}',
+'.vz-foot{display:none}@media print{.vz-foot{display:block;font-size:11px;color:var(--ink2);margin:4px 0 0}}',
+'@media print{details#pgSrc>.ui-accb{display:block}}',
+'details#pgSrc{scroll-margin-top:84px}html[data-ui="web"] details#pgSrc{scroll-margin-top:150px}',
 '.ui-3{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--rule);border-radius:8px;margin:12px 0;background:var(--panel)}',
 '.ui-3>div{padding:12px 10px;min-height:56px;border-left:1px solid var(--rule2)}.ui-3>div:first-child{border-left:0}',
 '.ui-3 em{display:block;font-style:normal;font-size:13px;color:var(--ink2)}',
@@ -229,7 +243,7 @@ function row(o){
 }
 /* F-2 큰 숫자 카드. o: {label, num, none, ac, band:{pos,med}(0~100), cmp, info(키)} */
 function big(o){
-  var h = '<div class="ui-big">'+(o.info?'<button class="ui-info" type="button" data-info="'+e(o.info)+'" aria-label="기준과 출처 보기">'+INFO+'</button>':'');
+  var h = '<div class="ui-big">'+(o.info?'<button class="ui-info" type="button" data-info="'+e(o.info)+'" aria-label="'+e(String(o.label||'기준과 출처').replace(/<[^>]*>/g,''))+' 설명 보기">'+INFO+'</button>':'');
   h += '<div class="ui-bl">'+o.label+'</div>';
   h += o.num==null ? '<div class="ui-bn none">기록 없음</div>' : '<div class="ui-bn'+(o.ac?' ac':'')+'">'+o.num+'</div>';
   if (o.band && o.num!=null) h += '<div class="ui-band" aria-hidden="true">'+(o.band.med!=null?'<u style="left:'+Math.max(0,Math.min(100,o.band.med))+'%"></u>':'')+'<b style="left:'+Math.max(0,Math.min(100,o.band.pos))+'%"></b></div>';
@@ -286,8 +300,17 @@ addEventListener('popstate', function(){ if (IGNORE_POP){ IGNORE_POP = false; re
 addEventListener('hashchange', function(){ if (CUR){ var c = CUR; c.pushed = false; close(true); } }, true);
 /* 설명 시트: 카드 오른쪽 위 (i) 단추 */
 var INFOS = {};
-document.addEventListener('click', function(ev){ var b = ev.target.closest && ev.target.closest('[data-info]'); if (!b) return; var k = b.getAttribute('data-info'), x = INFOS[k]; if (!x) return; ev.preventDefault(); sheet({title:x.title||'기준과 출처', body:x.body}); });
-function info(key, title, body){ INFOS[key] = {title:title, body:body}; return key; }
+document.addEventListener('click', function(ev){ var b = ev.target.closest && ev.target.closest('[data-info]'); if (!b) return; var k = b.getAttribute('data-info'), x = INFOS[k]; if (!x){ console.warn('설명 미등록: '+k); return; } ev.preventDefault(); var src = x.src!==false && document.getElementById('pgSrc') ? '<button type="button" class="ui-note-src" data-act="open-src">자료와 기준 전체 보기</button>' : ''; sheet({title:x.title||'기준과 출처', body:x.body+src}); });
+document.addEventListener('click', function(ev){ var b = ev.target.closest && ev.target.closest('[data-act="open-src"]'); if (!b) return; var d = document.getElementById('pgSrc'); if (!d) return; ev.preventDefault(); var had = !!CUR; if (CUR) close(true); d.open = true; var go = function(){ d.scrollIntoView({block:'start'}); var s = d.querySelector('summary'); if (s) try{ s.focus({preventScroll:true}); }catch(x){} }; setTimeout(go, had ? 220 : 0); if (had) setTimeout(go, 560); });
+function info(key, title, body, o){ INFOS[key] = {title:title, body:body, src:o && o.src===false ? false : true}; return key; }
+/* 글 줄이기(2026-12-05): 설명 본문 틀. how·basis·caution은 문자열(HTML 허용) 배열, 빈 묶음은 그리지 않아요 */
+var NOTES = {};
+function note(key, title, o){ o = o||{}; NOTES[key] = o; var h = '<div class="ui-note">'; [['how','읽는 법'],['basis','기준'],['caution','주의']].forEach(function(s){ var a = o[s[0]]; if (a && a.length) h += '<h3>'+s[1]+'</h3><ul>'+a.map(function(x){ return '<li>'+x+'</li>'; }).join('')+'</ul>'; }); if (o.more) h += o.more; return info(key, title, h+'</div>', o); }
+function infoBtn(key, label){ return '<button class="ui-info inl" type="button" data-info="'+e(key)+'" aria-label="'+e(label||'설명')+' 설명 보기">'+INFO+'</button>'; }
+function tag(t){ return t ? '<span class="ui-tag">'+t+'</span>' : ''; }
+function src(body, sub){ return acc('자료와 기준', sub||'출처 · 계산 기준', body, false, ' id="pgSrc"'); }
+/* 인쇄용 각주: note의 caution을 그대로 */
+function foot(key){ var o = NOTES[key]; return o && o.caution && o.caution.length ? '<p class="vz-foot">'+o.caution.join(' ')+'</p>' : ''; }
 function toast(t){ if (typeof dgToast==='function') return dgToast(t); }
 
 /* 모바일(탭바 모드)의 머리말: 하위 화면이면 뒤로 + 제목, 허브면 로고 */
@@ -357,5 +380,5 @@ function openDetail(route){
 document.addEventListener("click", function(ev){ var a = ev.target.closest && ev.target.closest("a[data-act][href^=\"#\"]"); if (!a || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return; if (!detailRenderers.length || !detailPane()) return; ev.preventDefault(); openDetail(a.getAttribute("href")); });
 /* 배경 비활성: 시트·겹침 창이 열려 있는 동안 */
 function inertBg(on){ ["app","foot"].forEach(function(id){ var el = document.getElementById(id); if (el){ if (on) el.setAttribute("inert",""); else el.removeAttribute("inert"); } }); ["header.top","nav.tabs"].forEach(function(q){ var el = document.querySelector(q); if (el){ if (on) el.setAttribute("inert",""); else el.removeAttribute("inert"); } }); }
-window.UI = {j:j, e:e, ph:ph, psq:psq, row:row, big:big, three:three, chip:chip, seg:seg, empty:empty, acc:acc, sheet:sheet, close:close, info:info, toast:toast, header:header, placeMore:placeMore, moreHtml:moreHtml, allHtml:allHtml, CHEV:CHEV, DOWN:DOWN, INFO:INFO, isSheet:function(){ return !!CUR; }, mode:mode, stage:stage, vizSize:vizSize, openDetail:openDetail, detailRenderers:detailRenderers, detailPane:detailPane, inertBg:inertBg};
+window.UI = {j:j, e:e, ph:ph, psq:psq, row:row, big:big, three:three, chip:chip, seg:seg, empty:empty, acc:acc, sheet:sheet, close:close, info:info, note:note, infoBtn:infoBtn, tag:tag, src:src, foot:foot, toast:toast, header:header, placeMore:placeMore, moreHtml:moreHtml, allHtml:allHtml, CHEV:CHEV, DOWN:DOWN, INFO:INFO, isSheet:function(){ return !!CUR; }, mode:mode, stage:stage, vizSize:vizSize, openDetail:openDetail, detailRenderers:detailRenderers, detailPane:detailPane, inertBg:inertBg};
 })();

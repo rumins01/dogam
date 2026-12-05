@@ -153,9 +153,18 @@ function vzHistRows(vals, o){
 }
 
 /* 그림 카드: 제목(링크 가능) + 그림 + 한 줄 글 + 표로 보기 */
+/* o.info(설명 키 → 제목 옆 ⓘ), o.tag(10자 이하 꼬리표, 문자열 또는 배열), o.legend([[모양, 글]] 모양: dia|bar|dot|box|all|me|line), o.meta(값 줄 40자 이하)
+   o.note는 예전 호환용(새로 쓰지 않아요). 인쇄 각주는 UI.foot(o.info) */
+var LG = {dia:1, bar:1, dot:1, box:1, all:1, me:1, line:1};
+function vzLegend(a){ return a && a.length ? '<div class="vz-leg">'+a.map(function(x){ return '<span><i class="lg-'+(LG[x[0]]?x[0]:'box')+'" aria-hidden="true"></i>'+x[1]+'</span>'; }).join('')+'</div>' : ''; }
 function vzCard(o){
-  return '<figure class="vz-card"'+(o.attrs||'')+'><figcaption class="vz-cap">'+(o.href?'<a class="vz-title" href="'+e(o.href)+'"'+(o.act?' data-act="'+e(o.act)+'"':'')+'>'+o.title+'</a>':'<span class="vz-title">'+o.title+'</span>')+(o.big?'<b class="vz-bignum">'+o.big+'</b>':'')+'</figcaption>'+o.body+(o.note?'<p class="vz-note">'+o.note+'</p>':'')+(o.table||'')+'</figure>';
+  var tt = o.title.replace ? String(o.title).replace(/<[^>]*>/g,'') : '';
+  var ib = o.info && window.UI && UI.infoBtn ? UI.infoBtn(o.info, tt) : '';
+  var tags = o.tag ? [].concat(o.tag).filter(Boolean) : [];
+  return '<figure class="vz-card"'+(o.attrs||'')+'><figcaption class="vz-cap"><span class="vz-tt">'+(o.href?'<a class="vz-title" href="'+e(o.href)+'"'+(o.act?' data-act="'+e(o.act)+'"':'')+'>'+o.title+'</a>':'<span class="vz-title">'+o.title+'</span>')+ib+'</span>'+(o.big?'<b class="vz-bignum">'+o.big+'</b>':'')+'</figcaption>'
+    + (tags.length ? '<div class="ui-tags">'+tags.map(function(x){ return '<span class="ui-tag">'+x+'</span>'; }).join('')+'</div>' : '')
+    + vzLegend(o.legend) + o.body + (o.meta?'<p class="vz-meta">'+o.meta+'</p>':'') + (o.note?'<p class="vz-note">'+o.note+'</p>':'') + (o.table||'') + (o.info && window.UI && UI.foot ? UI.foot(o.info) : '') + '</figure>';
 }
 
-window.vzMedian = vzMedian; window.vzHist = vzHist; window.vzSpark = vzSpark; window.vzTicks = vzTicks; window.vzCells = vzCells; window.vzMarks = vzMarks; window.vzBand = vzBand; window.vzBarsH = vzBarsH; window.vzTiles = vzTiles; window.vzStackMini = vzStackMini; window.vzTable = vzTable; window.vzHistRows = vzHistRows; window.vzCard = vzCard;
+window.vzMedian = vzMedian; window.vzHist = vzHist; window.vzSpark = vzSpark; window.vzTicks = vzTicks; window.vzCells = vzCells; window.vzMarks = vzMarks; window.vzBand = vzBand; window.vzBarsH = vzBarsH; window.vzTiles = vzTiles; window.vzStackMini = vzStackMini; window.vzTable = vzTable; window.vzHistRows = vzHistRows; window.vzCard = vzCard; window.vzLegend = vzLegend;
 })();
