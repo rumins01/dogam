@@ -802,7 +802,7 @@ function walletSection(s, sk){
     + '· 기관운영 업무추진비의 "단체장 몫"은 단체장/부단체장/실국장 몫이 따로 공시된 값이에요.<br>'
     + '· 행사·축제 경비 비율의 분모는 세출예산액이에요. 국외여비 = 국외업무여비 + 국제화여비.<br>'
     + '· 현금성 복지는 301-03 사회보장적수혜금(지방재원) 통계목 기준 — 지자체가 조례 등으로 자체 지급하는 현금성 지원이에요.<br>'
-    + '· 편성은 2025년 말 전임 집행부(민선 8기)가 했고, 현 단체장은 집행을 맡아요.</div></details>';
+    + '· 편성은 2025년 말 민선 8기 때 했고, 민선 9기(2026-07-01 취임)는 집행을 맡아요.</div></details>';
   h += '</section>';
   return h;
 }
@@ -877,7 +877,7 @@ function renderGu(cd){
       h += '<div class="rule-card tn"><h3>시책추진 업무추진비</h3><div class="stat" style="margin-top:8px"><b>'+fmtWon(w.sichaek.total)+'</b><span>기준액 대비 '+pct(w.sichaek.rt,1)+'</span></div>'
         + (w.sichaek.prev?'<div style="display:flex;justify-content:space-between;font-size:12.5px;border-top:1px dashed var(--rule2);margin-top:10px;padding-top:6px"><span>2023 편성액</span><b>'+fmtWon(w.sichaek.prev.total)+'</b></div>':'')+'</div>';
     }
-    h += '</div><details class="metric"><summary>이 숫자들의 정의를 알려드려요</summary><div class="body">전부 2026년 본예산 편성액이에요. 단체장 몫은 따로 공시된 값이고, 행사·축제 비율의 분모는 세출예산액이에요. 편성 주체는 2025년 말의 전임 집행부예요.</div></details></section>';
+    h += '</div><details class="metric"><summary>이 숫자들의 정의를 알려드려요</summary><div class="body">전부 2026년 본예산 편성액이에요. 단체장 몫은 따로 공시된 값이고, 행사·축제 비율의 분모는 세출예산액이에요. 2025년 말, 민선 9기 취임 전에 민선 8기 집행부가 편성했어요.</div></details></section>';
   }
 
   /* 비교함 + 공유 */
