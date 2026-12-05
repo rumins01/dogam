@@ -213,6 +213,22 @@ var CSS = [
 ".mxtop{margin:12px 0 4px}",
 "section.pg>.pg-viz{margin-top:4px}",
 "section.pg>.pg-viz .vz-card{margin-top:12px}",
+".ui-3s{display:block;font-size:12.5px;color:var(--ink2);margin-top:2px;font-variant-numeric:tabular-nums}",
+".ui-3 em .ui-info.inl{vertical-align:-6px}",
+".ui-3 .ui-tags{margin-top:4px}",
+".ui-minis{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:13px;color:var(--ink2);margin:-4px 0 8px}",
+".ui-minis span{display:inline-flex;align-items:center;gap:6px}",
+"section.pg[data-pg=\"person\"] .ps-sub{margin:10px 0 0}",
+"section.pg[data-pg=\"person\"] .ps-act{display:flex;gap:8px}",
+"section.pg[data-pg=\"person\"] .ps-act .ui-btn.pri{flex:1}",
+"section.pg[data-pg=\"person\"] .ps-act .ui-btn.sq{width:52px;padding:0;flex:none}",
+"section.pg[data-pg=\"person\"] .ps-act .ui-btn.on{color:var(--accent);border-color:var(--accent)}",
+"#memSum .ps-act{position:sticky;bottom:0;z-index:2;background:var(--bg);padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px));margin-top:16px;border-top:1px solid var(--rule2)}",
+"#memSum section.pg[data-pg=\"person\"] .pg-src{margin-top:8px}",
+"section.pg[data-pg=\"person\"] .pg-list .ui-list{margin-top:8px}",
+"section.pg[data-pg=\"person\"] .pg-src{margin-top:14px}",
+".ps-tabs{position:sticky;top:var(--navH,0px);z-index:5;margin:12px 0 4px;overflow-x:auto;grid-auto-columns:max-content}",
+".ps-tabs a{padding:0 12px;white-space:nowrap}",
 '.ui-more{margin-top:34px}',
 '.ui-more .ui-h2{margin-top:0}',
 '@media print{.ui-cta,.ui-sheet,.ui-dim,.ui-more{display:none!important}}'
@@ -380,5 +396,41 @@ function openDetail(route){
 document.addEventListener("click", function(ev){ var a = ev.target.closest && ev.target.closest("a[data-act][href^=\"#\"]"); if (!a || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return; if (!detailRenderers.length || !detailPane()) return; ev.preventDefault(); openDetail(a.getAttribute("href")); });
 /* 배경 비활성: 시트·겹침 창이 열려 있는 동안 */
 function inertBg(on){ ["app","foot"].forEach(function(id){ var el = document.getElementById(id); if (el){ if (on) el.setAttribute("inert",""); else el.removeAttribute("inert"); } }); ["header.top","nav.tabs"].forEach(function(q){ var el = document.querySelector(q); if (el){ if (on) el.setAttribute("inert",""); else el.removeAttribute("inert"); } }); }
-window.UI = {j:j, e:e, ph:ph, psq:psq, row:row, big:big, three:three, chip:chip, seg:seg, empty:empty, acc:acc, sheet:sheet, close:close, info:info, note:note, infoBtn:infoBtn, tag:tag, src:src, foot:foot, toast:toast, header:header, placeMore:placeMore, moreHtml:moreHtml, allHtml:allHtml, CHEV:CHEV, DOWN:DOWN, INFO:INFO, isSheet:function(){ return !!CUR; }, mode:mode, stage:stage, vizSize:vizSize, openDetail:openDetail, detailRenderers:detailRenderers, detailPane:detailPane, inertBg:inertBg};
+
+/* ---- 사람 상세 공통 틀 (계약 2, 2026-12-05) ----
+   UI.person({kind:'mem'|'head'|'gov', head:{photo,name,party,line,sub,tags:[],status:{tag,meta}|null}, viz:'html',
+     stats:[{label,num,sub,tag,info}], minis:[{label,html}], rows:[{t,s,href|act,attrs}], acts:[{kind:'star'|'cmp'|'link'|'main',label,act,href,on,id}], src:'html'})
+   → section.pg[data-pg="person"][data-kind] > .pg-hd/.pg-viz/.pg-stat/.pg-list/.pg-act/.pg-src
+   동작은 붙이지 않아요. 누름은 data-act(행·행동)와 id로 부르는 쪽이 연결해요. */
+var STAR_SVG = function(on){ return '<svg viewBox="0 0 20 20" width="22" height="22" fill="'+(on?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m10 2.8 2.3 4.7 5.2.8-3.8 3.6.9 5.1L10 14.6l-4.6 2.4.9-5.1L2.5 8.3l5.2-.8z"/></svg>'; };
+var LINK_SVG = '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 12a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1 1"/><path d="M12 8a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1-1"/></svg>';
+function person(o){
+  o = o||{}; var h = o.head||{};
+  var tags = [].concat(h.tags||[]).filter(Boolean);
+  var s = '<section class="pg" data-pg="person" data-kind="'+e(o.kind||'mem')+'">';
+  s += '<header class="pg-hd"><div class="ui-phd">'+ph(h.photo, h.name, h.party, true)+'<div class="ui-tx"><h2 class="ui-q" style="margin:0">'+e(h.name||'')+'</h2>'+(h.line?'<span class="ui-s" style="white-space:normal">'+h.line+'</span>':'')+'</div></div>';
+  if (h.sub) s += '<p class="ui-fine ps-sub">'+h.sub+'</p>';
+  if (tags.length || h.status) s += '<div class="ui-tags">'+tags.map(tag).join('')+(h.status&&h.status.tag?tag(h.status.tag):'')+'</div>';
+  if (h.status && h.status.meta) s += '<p class="vz-meta">'+h.status.meta+'</p>';
+  s += '</header>';
+  if (o.viz) s += '<div class="pg-viz">'+o.viz+'</div>';
+  var st = o.stats||[], mn = o.minis||[];
+  if (st.length || mn.length){
+    s += '<div class="pg-stat">';
+    if (st.length) s += '<div class="ui-3">'+st.map(function(c){ return '<div><em>'+c.label+(c.info?infoBtn(c.info, String(c.label).replace(/<[^>]*>/g,'')):'')+'</em>'+(c.num==null?'<b class="none">기록 없음</b>':'<b>'+c.num+'</b>')+(c.sub?'<span class="ui-3s">'+c.sub+'</span>':'')+(c.tag?'<span class="ui-tags">'+tag(c.tag)+'</span>':'')+'</div>'; }).join('')+'</div>';
+    if (mn.length) s += '<p class="ui-minis">'+mn.map(function(m){ return '<span>'+m.label+' '+m.html+'</span>'; }).join('')+'</p>';
+    s += '</div>';
+  }
+  var rs = o.rows||[];
+  if (rs.length) s += '<div class="pg-list"><div class="ui-list">'+rs.map(function(r){ return r.href ? row({href:r.href, t:r.t, s:r.s, cls:'sm', attrs:(r.act?' data-act="'+e(r.act)+'"':'')+(r.attrs||'')}) : row({btn:1, t:r.t, s:r.s, cls:'sm', attrs:(r.act?' data-act="'+e(r.act)+'"':'')+(r.attrs||'')}); }).join('')+'</div></div>';
+  var ac = o.acts||[];
+  if (ac.length) s += '<div class="pg-act ps-act">'+ac.map(function(a){ var id = a.id ? ' id="'+e(a.id)+'"' : '', da = a.act ? ' data-act="'+e(a.act)+'"' : '';
+    if (a.kind==='star') return '<button class="ui-btn sq'+(a.on?' on':'')+'" type="button"'+id+da+' aria-pressed="'+(!!a.on)+'" aria-label="'+e(a.label||('관심 '+(a.on?'해제':'담기')))+'">'+STAR_SVG(a.on)+'</button>';
+    if (a.kind==='link') return a.href ? '<a class="ui-btn sq" href="'+e(a.href)+'"'+id+da+' aria-label="'+e(a.label||'링크')+'">'+LINK_SVG+'</a>' : '<button class="ui-btn sq" type="button"'+id+da+' aria-label="'+e(a.label||'링크 복사')+'">'+LINK_SVG+'</button>';
+    if (a.kind==='cmp') return '<button class="ui-btn sm" type="button"'+id+da+' aria-pressed="'+(!!a.on)+'" style="flex:none">'+e(a.label||(a.on?'비교 담김':'비교 담기'))+'</button>';
+    return a.href ? '<a class="ui-btn pri" href="'+e(a.href)+'"'+id+da+'>'+e(a.label)+'</a>' : '<button class="ui-btn pri" type="button"'+id+da+'>'+e(a.label)+'</button>'; }).join('')+'</div>';
+  if (o.src) s += '<div class="pg-src">'+o.src+'</div>';
+  return s+'</section>';
+}
+window.UI = {j:j, e:e, ph:ph, psq:psq, row:row, big:big, three:three, chip:chip, seg:seg, empty:empty, acc:acc, sheet:sheet, close:close, info:info, note:note, infoBtn:infoBtn, tag:tag, src:src, foot:foot, toast:toast, header:header, placeMore:placeMore, moreHtml:moreHtml, allHtml:allHtml, CHEV:CHEV, DOWN:DOWN, INFO:INFO, isSheet:function(){ return !!CUR; }, person:person, STAR_SVG:STAR_SVG, LINK_SVG:LINK_SVG, mode:mode, stage:stage, vizSize:vizSize, openDetail:openDetail, detailRenderers:detailRenderers, detailPane:detailPane, inertBg:inertBg};
 })();
