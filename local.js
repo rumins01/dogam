@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 67;
+var LOCAL_V = 69;
 var LOCAL_P = null;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
@@ -513,16 +513,17 @@ function renderMap(mode, zoomSido){
   Promise.all([loadLocal(), loadDistMap(), loadMembers()]).then(function(a){
     if (!stillOn(/^#\/(지역구|tax)/)) return;
     var L = a[0], DM = a[1];
-    var h = '<section style="margin-top:18px"><h1>지도</h1>';
-    h += '<p class="muted" style="margin:6px 0 12px">국회의원 지역구 254곳과 시·군·구 226곳을 한 지도에 겹쳤어요. 누르면 옆에 그 지역의 국회의원, 구청장, 세금 등급, 동네 한 장이 나와요. 끌어서 옮기고, 두 손가락이나 휠로 확대해요.</p>';
-    h += '<div class="umbar"><div class="seg2" id="umode" role="tablist" aria-label="지도 보기">'
-       + '<button role="tab" data-m="dist" aria-selected="'+(mode==='dist')+'">국회의원 지역구</button>'
-       + '<button role="tab" data-m="tax" aria-selected="'+(mode==='tax')+'">시·군·구 세금 등급</button></div>'
-       + '<label class="umchk"><input type="checkbox" id="uover" checked> <span id="uoverT">'+(mode==='dist'?'시·군·구 경계 겹쳐 보기':'지역구 경계 겹쳐 보기')+'</span></label></div>';
+    /* 들어오자마자 전국 지도가 한 화면에 보이게: 제목·설명은 한 줄로 줄이고 설명은 지도 아래로 (2026-12-05) */
+    var h = '<section class="umsec">';
+    h += '<div class="umbar"><h1 class="umh1">지도</h1><div class="seg2" id="umode" role="tablist" aria-label="지도 보기">'
+       + '<button role="tab" data-m="dist" aria-selected="'+(mode==='dist')+'"><span class="umL">국회의원 지역구</span><span class="umS">의원 지역구</span></button>'
+       + '<button role="tab" data-m="tax" aria-selected="'+(mode==='tax')+'"><span class="umL">시·군·구 세금 등급</span><span class="umS">세금 등급</span></button></div>'
+       + '<label class="umchk"><input type="checkbox" id="uover" checked> <span id="uoverT">'+(mode==='dist'?'시·군·구 경계':'지역구 경계')+'</span></label></div>';
     h += '<div class="map-jump" id="mjump"><button data-zm="in" aria-label="확대">+</button><button data-zm="out" aria-label="축소">−</button><button data-z="">전국</button>';
     ['서울','경기','인천','부산','대구','광주','대전','울산','세종','강원','충북','충남','전북','전남','경북','경남','제주'].forEach(function(s2){ h += '<button data-z="'+s2+'">'+s2+'</button>'; });
     h += '</div>';
     h += '<div class="umwrap"><div><div id="map-wrap"><svg id="map" role="img" aria-label="국회의원 지역구와 시·군·구 지도"></svg><div class="umleg tn" id="ulegend" role="note" aria-label="범례"></div></div><p class="fine" id="unote" style="margin-top:8px"></p></div><aside id="upanel" class="rule-card" aria-live="polite"></aside></div>';
+    h += '<p class="muted umhow">국회의원 지역구 254곳과 시·군·구 226곳을 한 지도에 겹쳤어요. 지역을 누르면 그곳의 국회의원, 구청장, 세금 등급, 동네 한 장이 나와요. 끌어서 옮기고, 두 손가락이나 휠로 확대해요.</p>';
     h += '<details class="metric" style="margin-top:12px"><summary>두 지도를 어떻게 겹쳤나요</summary><div class="body">시·군·구 지도는 통계청 2018 경계, 지역구 지도는 제22대 국회의원 선거구(2024년 4월 선거) 경계예요. 두 지도의 좌표를 시·군·구 상자로 맞춰 겹쳤고 평균 오차는 지도 폭의 '+(DM.meta.fitMedian/7).toFixed(3)+'% 수준이에요. 세금 등급은 같은 유형(구·시·군)끼리 매긴 등급이에요. '+esc(D.meta.notes.grade||'')+'</div></details>';
     h += '</section>';
     APP.innerHTML = h;
@@ -536,7 +537,8 @@ function unifiedMap(mode, zoomSido, L, DM){
   var VB0 = M.vb.slice(), curVB = VB0.slice(), over = true, sel = null;
   var G2D = {};   /* 시군구 코드 → 지역구들 */
   Object.keys(L.index).forEach(function(cd){ L.index[cd].forEach(function(d){ (G2D[d.sg] = G2D[d.sg] || []).push({cd:cd, part: L.index[cd].length>1, n:d.n}); }); });
-  function fitMap(){ var top = svg.getBoundingClientRect().top; svg.style.height = Math.max(380, window.innerHeight - top - 24)+'px'; }
+  /* 문서 기준 위치로 계산해서 스크롤과 상관없이 '첫 화면에 지도 끝까지' 들어오게. 아래 탭바(모바일) 높이도 뺀다 */
+  function fitMap(){ var top = svg.getBoundingClientRect().top + window.scrollY, tb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tabbarH')) || 0, note = 30; svg.style.height = Math.max(320, window.innerHeight - top - tb - note)+'px'; }
   function draw(){
     var p = [];
     p.push('<g id="mFill">');
@@ -651,7 +653,7 @@ function unifiedMap(mode, zoomSido, L, DM){
     var b = e.target.closest('button'); if (!b || b.dataset.m===mode) return;
     mode = b.dataset.m; sel = null;
     [].forEach.call(this.children, function(x){ x.setAttribute('aria-selected', x===b); });
-    document.getElementById('uoverT').textContent = mode==='dist'?'시·군·구 경계 겹쳐 보기':'지역구 경계 겹쳐 보기';
+    document.getElementById('uoverT').textContent = mode==='dist'?'시·군·구 경계':'지역구 경계';
     try{ history.replaceState(null,'', mode==='dist'?'#/지역구':'#/tax'); }catch(err){}
     document.querySelectorAll('nav.tabs > .wrap:not(.subnav) > a[data-tab]').forEach(function(a){ var on = a.dataset.tab==='map'; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
     draw(); emptyPanel();
