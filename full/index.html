@@ -2200,13 +2200,112 @@ footer{background:transparent!important;padding:0!important;margin:28px auto 0!i
       return pump().then(function(){ return new Blob(chunks).text(); });
     }).then(function(t){ return JSON.parse(t); });
   }
+
+  /* 의원 모드(&m={의원코드}): 공통 묶음(core.json)과 그 의원 조각(p/{코드}.json)만 받아 D를 만든다.
+     조각을 못 받거나 버전이 다르면 아래 전체 데이터로 되돌아간다. (neighborhood-data scripts/build_engine_slices.mjs) */
+  var SM=(/[?&]m=([A-Za-z0-9]{4,16})(?:&|$)/.exec(location.search)||[])[1]||null;
+  var EMPTY={"quotes":[],"nvn":{"p":[],"dm":[],"a":[],"t":{},"mo":[],"meta":{}},"qnews":[],"vsums":{},"assets":{},"bills":[],"vfull":{},"sums":{},"members":[],"news5":{},"blog":{},"cal":{},"geo":{"type":"","features":[],"outlines":{},"labels":{"sido":[],"dist":[]}},"btag":{},"contested":[],"vtag":{},"quiz":[],"midx":[],"sessions":[],"tagGroups":{"경제":[],"노동·복지":[],"교육·미디어":[],"산업·인프라":[],"외교·안보":[],"정치·사법":[]},"tags":[],"meta":{},"acats":[],"ameta":{"src":"","unit":"","by":"","n":0},"arels":[],"qnmeta":{"src":"","q":"","win":"","n":0},"bmeta":{"src":"","n":0,"at":""}};
+  function mergeSlice(EMPTY, C, P, V, cd){
+  if(!C||!P||C.v!==V||P.cd!==cd||!C.d||!C.d.members) throw new Error('slice version');
+  var D=JSON.parse(JSON.stringify(EMPTY)), k, s, i;
+  for(k in C.d) D[k]=C.d[k];
+  if(C.lp) D.bills=(C.d.bills||[]).map(function(b){ if(b.link!=null) return b; var o=Object.assign({}, b); o.link=C.lp+b.id; return o; });
+  var hit=false; D.members=C.d.members.map(function(r){ if(r.cd===cd){ hit=true; return P.m; } return r; });
+  if(!hit) throw new Error('slice member');
+  for(k in P.set) D[k]=P.set[k];
+  for(k in P.add){ var o=Object.assign({}, D[k]||{}); for(s in P.add[k]) o[s]=P.add[k][s]; D[k]=o; }
+  for(k in P.sparse){ var path=k.split('.'), t=D; for(i=0;i<path.length-1;i++){ t[path[i]]=Object.assign({}, t[path[i]]); t=t[path[i]]; }
+    var last=path[path.length-1], arr=(t[last]||[]).slice(), sp=P.sparse[k]; for(s in sp) arr[+s]=sp[s]; t[last]=arr; }
+  if(P.vcol!=null){ var pos=(D.midx||[]).indexOf(cd), N=(D.midx||[]).length, blank=new Array(N+1).join('-'), vf={};
+    (D.bills||[]).forEach(function(b, j){ var ch=P.vcol.charAt(j); if(ch==='_'||!ch) return; vf[b.id]=pos<0 ? blank : blank.slice(0,pos)+ch+blank.slice(pos+1); });
+    D.vfull=vf; }
+  return D;
+}
+  function fullData(){ return Promise.all([fetchOne(0), fetchOne(1)]).then(function(parts){ return Object.assign({}, parts[0], parts[1]); }); }
+  function urlWith(cd){ var u=new URL(location.href); if(cd) u.searchParams.set('m', cd); else u.searchParams.delete('m'); return u; }
+  function dropM(){ SM=null; try{ var u=urlWith(null); history.replaceState(history.state, '', u.pathname+u.search+u.hash); }catch(e){} }
+  function sliceData(){
+    txt.textContent='의원 기록을 불러오고 있어요…'; bar.style.width='30%';
+    return Promise.all([fetch('core.json?v='+V), fetch('p/'+SM+'.json?v='+V)]).then(function(rs){
+      if(!rs[0].ok||!rs[1].ok) throw new Error('조각 '+rs[0].status+'/'+rs[1].status);
+      return Promise.all([rs[0].json(), rs[1].json()]);
+    }).then(function(a){ return mergeSlice(EMPTY, a[0], a[1], V, SM); });
+  }
+  var VIEWS={'의원':1,'지역구':1,'법안':1,'발언':1,'매칭':1,'내의원':1}, SMEM=[];
+  /* 주소의 의원(코드 또는 이름) → 코드. 동명이인(박지원 2명)은 엔진이 주소에 이름을 쓰므로 지금 조각의 의원을 먼저 고른다 */
+  function whoCd(k){ var i, first=null; for(i=0;i<SMEM.length;i++) if(SMEM[i].cd===k) return k; for(i=0;i<SMEM.length;i++) if(SMEM[i].name===k){ if(SMEM[i].cd===SM) return SM; if(!first) first=SMEM[i].cd; } return first; }
+  /* 지금 주소를 조각으로 그릴 수 있나: null(그대로) · 'full'(전체 데이터) · 다른 의원 코드 */
+  function sliceNeed(){
+    if(!SM) return null;
+    var h0=location.hash.replace(/^#\/?/,''), qi=h0.indexOf('?'), raw=qi>=0? h0.slice(0,qi) : h0;
+    try{ raw=decodeURIComponent(raw); }catch(e){}
+    var p=raw? raw.split('/').map(function(x){ try{ return decodeURIComponent(x); }catch(e){ return x; } }) : [];
+    var mi=p.indexOf('의원', 1), mn=(p[0]==='의원' && p.length>1 && !VIEWS[p[1]]) ? p[1] : (mi>0 ? p[mi+1] : null);
+    var sheet=document.documentElement.classList.contains('sheetmode');
+    if(mn){ var c=whoCd(mn); if(c && c!==SM) return c; if(sheet || p[0]==='의원') return null; return 'full'; }
+    if(!p.length || (p[0]==='의원' && p.length===1)) return null;   /* 목록·닫힘은 그대로 */
+    return sheet ? null : 'full';
+  }
+  function sliceGo(t, hash){
+    if(t!=='full' && document.documentElement.classList.contains('sheetmode')){ try{ sessionStorage.setItem('dogam.slice.rewatch', '1'); }catch(e){} }
+    SM=null; var u=urlWith(t==='full' ? null : t); if(hash) u.hash=hash; location.replace(u.toString());
+  }
+  /* 겹친 창(sheetmode)에서 엔진이 스스로 다시 불리면 부모 화면의 상세 창 감시를 새 문서에 다시 붙인다(닫기가 겹친 창을 닫도록) */
+  function sliceRewatch(){ try{ if(sessionStorage.getItem('dogam.slice.rewatch')!=='1') return; sessionStorage.removeItem('dogam.slice.rewatch');
+    var P=window.parent; if(P && P!==window && P.ENG && P.ENG.sheet && typeof P.sheetWatch==='function') setTimeout(function(){ try{ P.sheetWatch(); }catch(e){} }, 0); }catch(e){} }
+  /* 조각으로는 답할 수 없는 기능(299명 표결 펼침, 비교 등)을 부르면: 같은 문서에서 전체 데이터를 받아 D를 채운 뒤 그대로 부른다(겹친 창이 유지된다) */
+  var UPG=null;
+  function upgradeFull(){
+    if(UPG) return UPG;
+    got=[0,0];
+    return UPG=fullData().then(function(F){
+      var D0=window.__DOGAM__, k;
+      for(k in F) D0[k]=F[k];
+      (D0.members||[]).forEach(function(m2){ if((m2.dist||'').indexOf('전남광주통합특별시')===0) m2.sido='전남광주'; });   /* app.js 데이터 보정과 같게 */
+      var fx=function(u){ return typeof u==='string' ? u.replace(/^http:\/\/likms\./,'https://likms.') : u; };
+      (D0.members||[]).forEach(function(m2){ (m2.bills||[]).forEach(function(b){ if(b.link) b.link=fx(b.link); }); (m2.votes||[]).forEach(function(v){ if(v.link) v.link=fx(v.link); }); });
+      (D0.bills||[]).forEach(function(b){ if(b.link) b.link=fx(b.link); });
+      SM=null; window.__DOGAM_SLICE__=null; dropM(); return D0;
+    }, function(e){ UPG=null; throw e; });
+  }
+  function sliceWrap(){
+    var W=window;
+    ['toggleVotes','cmpShow'].forEach(function(f){ var o=W[f]; if(typeof o!=='function') return;
+      W[f]=function(){ var a=arguments, self=this; if(!SM) return o.apply(self, a);
+        var box=f==='toggleVotes' && document.getElementById('vp-'+a[0]); if(box) box.innerHTML='<p class="vfp">299명 표결을 불러오고 있어요…</p>';
+        upgradeFull().then(function(){ if(box) box.innerHTML=''; o.apply(self, a); }, function(){ if(box) box.innerHTML='<p class="vfp">표결 자료를 불러오지 못했어요. 다시 열어 주세요.</p>'; }); }; });
+    /* 겹친 창이 아닐 때 다른 화면으로 가는 기능은 전체 데이터로 다시 불러 그 화면을 연다 */
+    ['gotoBill','gotoQuotes','gotoBillsByTag'].forEach(function(f){ var o=W[f]; if(typeof o!=='function') return;
+      W[f]=function(){ if(!SM || document.documentElement.classList.contains('sheetmode')) return o.apply(this, arguments);
+        try{ sessionStorage.setItem('dogam.slice.resume', JSON.stringify({f:f, a:[].slice.call(arguments)})); }catch(e){} sliceGo('full'); }; });
+    /* 다른 의원 상세: 그 의원 조각으로 다시 불러요 */
+    var oo=W.open; if(typeof oo==='function') W.open=function(m){ if(SM && m && typeof m==='object' && m.cd && m.cd!==SM){ sliceGo(m.cd, '#/의원/'+encodeURIComponent(m.cd)); return; } return oo.apply(this, arguments); };
+  }
+  function sliceResume(){ try{ var r=JSON.parse(sessionStorage.getItem('dogam.slice.resume')||'null'); sessionStorage.removeItem('dogam.slice.resume');
+    if(r && r.f && /^(gotoBill|gotoQuotes|gotoBillsByTag)$/.test(r.f) && typeof window[r.f]==='function') setTimeout(function(){ window[r.f].apply(null, r.a||[]); }, 150); }catch(e){} }
+  function sliceCheck(e){ var t=sliceNeed(); if(!t) return false; if(e && e.stopImmediatePropagation) e.stopImmediatePropagation(); sliceGo(t); return true; }
+  function sliceGuard(D0){
+    SMEM=D0.members||[];
+    addEventListener('hashchange', sliceCheck, true);
+    addEventListener('popstate', sliceCheck, true);
+    ['pushState','replaceState'].forEach(function(k){ var o=history[k]; history[k]=function(){ var r=o.apply(history, arguments); sliceCheck(null); return r; }; });
+    window.__SLICE_AFTER__=function(){ var o=window.applyRoute; if(typeof o==='function') window.applyRoute=function(){ if(sliceCheck(null)) return; return o.apply(this, arguments); }; sliceWrap(); };
+  }
+  function getData(){
+    if(!SM) return fullData();
+    return sliceData().then(function(D0){
+      window.__DOGAM_SLICE__=SM; sliceGuard(D0);
+      if(sliceCheck(null)) return new Promise(function(){});   /* 처음 주소부터 다른 의원·다른 화면이면 바로 바꿔 부른다 */
+      return D0;
+    }, function(e){ try{ console.warn('의원 조각을 받지 못해 전체 데이터로 바꿔요', e && e.message); }catch(x){} dropM(); return fullData(); });
+  }
   function start(){
     rb.hidden=true;
-    Promise.all([fetchOne(0), fetchOne(1)]).then(function(parts){
-      window.__DOGAM__=Object.assign({}, parts[0], parts[1]);
+    getData().then(function(D0){
+      window.__DOGAM__=D0;
       bar.style.width='100%'; txt.textContent='화면을 그리고 있어요…';
       var s=document.createElement('script'); s.src='app.js?v='+V+'&p=cd1';   // 데이터와 같은 버전 — 빼면 구 코드가 새 데이터를 렌더한다
-      s.onload=function(){ var b=document.getElementById('boot'); if(b) b.remove(); };
+      s.onload=function(){ var b=document.getElementById('boot'); if(b) b.remove(); if(window.__SLICE_AFTER__ && SM) window.__SLICE_AFTER__(); sliceRewatch(); if(!SM) sliceResume(); };
       s.onerror=function(){ txt.textContent='화면 코드를 불러오지 못했어요.'; rb.hidden=false; };
       document.body.appendChild(s);
     }).catch(function(e){
@@ -2228,8 +2327,11 @@ footer{background:transparent!important;padding:0!important;margin:28px auto 0!i
 </div>
 <script>(function(){if(!/[?&]embed=1/.test(location.search))return;var M=null,IX=null,B=null;
 function nm(id){return id==="#세종"?"세종시":id==="#제주"?"제주도":(B&&B[id]?B[id].sido+" "+B[id].name:id);}
-function load(){if(M)return Promise.resolve();return Promise.all([fetch("../local/members.json").then(function(r){return r.json();}),fetch("../local/index.json").then(function(r){return r.json();}),fetch("../local/reps.json").then(function(r){return r.json();})]).then(function(a){M=a[0].list;IX=a[1].index;B={};var bs=(window.top&&window.top.D&&window.top.D.basic)||{};for(var k in bs)B[k]=bs[k];});}
-function paint(){var sh=document.getElementById("sheet");if(!sh||!sh.classList.contains("on"))return;var hd=sh.querySelector(".sh-hd");if(!hd||hd.querySelector(".v2my"))return;
+var LP=null;
+function top1(f){try{var T=window.top;if(T&&T!==window&&typeof T[f]==="function")return T[f]();}catch(e){}return null;}
+function load(){if(M)return Promise.resolve();if(LP)return LP;
+return LP=Promise.all([top1("loadMembers")||fetch("../local/members.json").then(function(r){return r.json();}),top1("loadLocal")||fetch("../local/index.json").then(function(r){return r.json();})]).then(function(a){M=a[0].list;IX=a[1].index;B={};var bs=(window.top&&window.top.D&&window.top.D.basic)||{};for(var k in bs)B[k]=bs[k];}).catch(function(e){LP=null;throw e;});}
+function paint(){var sh=document.getElementById("sheet");if(!sh||!sh.classList.contains("on"))return;if(!window.__SHEETON){window.__SHEETON=1;try{performance.mark("sheet:on");}catch(e){}}var hd=sh.querySelector(".sh-hd");if(!hd||hd.querySelector(".v2my"))return;
 var h=location.hash;try{h=decodeURIComponent(h);}catch(e){}var mm=h.match(new RegExp("^#/의원/([^/?]+)"));if(!mm)return;
 load().then(function(){var m=M.filter(function(z){return z.cd===mm[1];})[0]||M.filter(function(z){return z.name===mm[1];})[0];if(!m||!m.sg||hd.querySelector(".v2my"))return;var cds=[];for(var cd in IX){if(IX[cd].some(function(d){return d.sg===m.sg;}))cds.push(cd);}if(!cds.length)return;
 var box=document.createElement("div");box.className="v2my";box.style.cssText="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0 2px;font-size:12.5px";

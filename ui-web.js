@@ -7,7 +7,9 @@
   const root = document.documentElement;
   const hash = (value = location.hash) => { try { return decodeURIComponent(value); } catch { return value; } };
   const memberRoute = /^#\/의원\/([^/?]+)$/;
-  const leaderRoute = /^#\/단체장\/(?:시도\/([^/?]+)|([^/?]+)(?:\/(\d+))?)$/;
+  const leaderRoute = /^#\/단체장\/(?:시도\/([^/?]+)|([^/?]+)(?:\/(\d+))?)(\/전체(?:\/([^/?]+))?)?$/;
+  const leaderSummaryRoute = route => route.replace(/\/전체(?:\/[^/?]+)?$/,'');
+  const isLeaderRecord = route => !!route.match(leaderRoute)?.[4];
   const rowQ = '[data-act="open-member"],[data-act="open-head"],[data-act="open-gov"],.mcard[data-cd]';
   const css = document.createElement('style');
   css.id = 'uiWebCss';
@@ -86,6 +88,30 @@ html[data-ui="web"] .web-detail-body>.crumb{display:none}
 html[data-ui="web"] .web-detail-body>#memSum{position:static;overflow:visible;background:none}
 html[data-ui="web"] .web-detail-body>#memSum .ms-in{margin:0;padding:0;min-height:0;max-width:none;border:0;background:transparent}
 html[data-ui="web"] .web-detail-body>#memSum .ms-top{display:none}
+html[data-ui="web"] .web-detail-body{container-type:inline-size}
+html[data-ui="web"] #app .web-detail-body .pg[data-pg="person"]{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-areas:'hd hd hd hd hd hd hd act act act act act' 'viz viz viz viz viz viz viz stat stat stat stat stat' 'list list list list list list list list list list list list' 'src src src src src src src src src src src src';gap:14px 12px}
+html[data-ui="web"] #app .web-detail-body .pg[data-pg="person"]>.pg-act{position:static;inset:auto;justify-self:end;align-self:start;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;padding:0;margin:0;background:none;border:0}
+html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-act .ui-btn{min-height:36px;white-space:nowrap;padding-inline:10px}
+html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-act .ui-btn.sq{width:38px;padding:0;flex:none}
+html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-hd .ps-sub{margin-bottom:0}
+html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-stat{grid-area:stat;min-width:0}
+html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-stat>.ui-3{grid-template-columns:minmax(0,1fr);margin:0}
+html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-stat>.ui-3>div{border-inline:0;min-width:0;text-align:start;padding:9px 13px}
+html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-stat>.ui-3>div+div{border-top:1px solid var(--rule2)}
+html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-stat>.ui-minis{display:grid;gap:5px;margin:8px 0 0}
+html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-stat>.ui-minis>span{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-viz{margin-top:0}
+html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-viz>.vz-card{margin:0;padding:16px}
+html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-list>.ui-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border:0}
+html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-list>.ui-list>.ui-row{min-width:0;min-height:54px;border:1px solid var(--rule2);border-radius:8px;padding-inline:11px}
+html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-src{grid-area:src;min-width:0}
+@container(max-width:540px){
+html[data-ui="web"] #app .web-detail-body .pg[data-pg="person"]{grid-template-columns:minmax(0,1fr);grid-template-areas:'hd' 'act' 'viz' 'stat' 'list' 'src'}
+html[data-ui="web"] #app .web-detail-body .pg[data-pg="person"]>.pg-act{justify-self:start}
+}
+@container(max-width:400px){
+html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-list>.ui-list{grid-template-columns:minmax(0,1fr)}
+}
 html[data-ui="web"] #app :is(.pg[data-pg="mem"],.web-detail-body .pg:is([data-pg="hd"],[data-pg="gov"])){grid-template-columns:minmax(0,1fr);grid-template-areas:'hd' 'act' 'viz' 'list' 'side' 'detail'}
 html[data-ui="web"] #app .pg:is([data-pg="hd"],[data-pg="gov"]){grid-template-areas:'hd hd hd hd viz viz viz viz viz viz viz viz' 'act act act act viz viz viz viz viz viz viz viz' 'act act act act list list list list list list list list' 'side side side side side side side side side side side side';grid-template-rows:auto auto 1fr auto}
 html[data-ui="web"] #app .pg[data-pg="dn"]{grid-template-areas:'hd hd hd hd hd viz viz viz viz viz viz viz' 'list list list list list viz viz viz viz viz viz viz' 'list list list list list side side side side side side side';grid-template-rows:auto auto 1fr;row-gap:8px}
@@ -246,6 +272,7 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
   let lastHash = hash();
   const localSummary = () => typeof memSumRemove === 'function' && memSumRemove();
   function rowFor(pg, route) {
+    route = leaderSummaryRoute(route);
     const member = route.match(memberRoute);
     const code = member && typeof memFind === 'function' ? memFind(member[1])?.cd : null;
     return $$(rowQ, pg).find(a => a.closest('.pg') === pg && (hash(a.getAttribute('href') || '') === route || (code && a.dataset.cd === code)));
@@ -272,6 +299,19 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
   }
   function backDetail() {
     if (!active) return;
+    if (isLeaderRecord(active.route)) {
+      const summary = leaderSummaryRoute(active.route);
+      if (history.state?.webLeaderSummary === summary) history.back();
+      else {
+        const state = {...history.state};
+        if (active.pushed) state.uiDetail = summary;
+        else delete state.uiDetail;
+        delete state.webLeaderSummary;
+        history.replaceState(state, '', encodeURI(summary));
+        switchLeaderDetail(summary);
+      }
+      return;
+    }
     if (returnList && active.pushed) history.back();
     else {
       const base = active.pg.dataset.pg === 'head' ? '#/단체장' : '#/의원';
@@ -281,25 +321,52 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
       setTabs(base);
     }
   }
-  function renderMember(route, stage) {
+  async function embedSummary(route, stage, focus = {}) {
     const name = route.match(memberRoute)[1];
-    memSummary(name, {ret:active.base, viaLink:false, focusEl:active.row});
-    const wrap = $('#memSum');
-    if (!wrap) return;
-    embedSummary(wrap, stage);
+    if (typeof renderMemberSummary !== 'function') {
+      memSummary(name, {ret:active.base, viaLink:false, focusEl:active.row});
+      const wrap = $('#memSum');
+      if (wrap) embedLegacySummary(wrap,stage);
+      return;
+    }
+    if (!$(':scope>.pg[data-pg="person"]',stage)) {
+      await renderMemberSummary(name,stage,{
+        onClose:backDetail,
+        onFull(cd,tab,button) {
+          if (active?.stage !== stage) return;
+          const opener = button || (stage.contains(sheetAnchor) ? sheetAnchor : stage.contains(document.activeElement) ? document.activeElement : $('#msFull',stage));
+          ENG.retSum = {name,ret:active.base,via:false,focusId:opener?.id,tab,opener};
+          openSheet(cd,tab,{replace:false,ret:active.base});
+        },
+      });
+    }
+    if (active?.stage !== stage || (!focus.focusId && !focus.focusTab && !focus.focusEl)) return;
+    const id = focus.focusId && document.getElementById(focus.focusId);
+    const tab = $$('[data-mtab]',stage).find(a => a.dataset.mtab === focus.focusTab);
+    (stage.contains(focus.focusEl) ? focus.focusEl : stage.contains(id) ? id : tab || $('#msFull',stage))?.focus({preventScroll:true});
   }
   async function renderLeader(route, stage) {
     const m = route.match(leaderRoute);
+    const kind = m[1] ? 'gov' : 'head', key = m[1] || m[2], idx = m[3] == null ? null : +m[3];
     try {
+      if (m[4] && typeof renderLeaderFull === 'function') {
+        await renderLeaderFull(kind,key,idx,null,stage);
+        if (m[5] && active?.stage === stage) scrollLeaderSection(stage,m[5]);
+        return;
+      }
+      if (!m[4] && typeof renderLeaderSummary === 'function') {
+        await renderLeaderSummary(kind,key,idx,stage,{onFull:route => openLeaderRecord(route,stage)});
+        return;
+      }
+      // 버전이 다른 조립본에서도 이전 단체장 기록을 잃지 않는다.
       const L = await loadLocal();
       if (!stage.isConnected || !web()) return;
-      const key = m[1] || m[2];
       const cd = !m[1] ? key : ['세종','제주'].includes(key) ? `#${key}` : Object.keys(D.basic).find(id => govKeyOf(D.basic[id].sido) === key && L.index[id]);
       if (!cd || !L.index[cd]) throw new Error('지역 자료 없음');
       // drawMy는 동기 렌더. 기존 목록 DOM에 손대지 않고 같은 렌더를 상세 칸에 실행한다.
       const previous = APP;
       APP = stage;
-      try { drawMy(L, cd, null, {only:m[1] ? 'gov' : 'head', idx:m[3] == null ? null : +m[3]}); }
+      try { drawMy(L, cd, null, {only:kind,idx}); }
       finally { APP = previous; }
     } catch {
       if (stage.isConnected) stage.innerHTML = UI.empty('단체장 자료를 불러오지 못했어요', '연결을 확인하고 다시 열어 주세요');
@@ -311,20 +378,74 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
     const base = old?.base || returnList?.base || (pg.dataset.pg === 'head' ? '#/단체장' : '#/의원');
     const row = fromRow || rowFor(pg, route);
     fromRow = null;
-    el.innerHTML = '<div class="web-detail-bar"><button class="ui-btn" type="button">목록으로</button><span>선택한 사람의 기록</span></div><div class="web-detail-body"></div>';
+    const full = isLeaderRecord(route);
+    el.innerHTML = '<div class="web-detail-bar"><button class="ui-btn" type="button">'+(full?'요약으로':'목록으로')+'</button><span>'+(full?'전체 기록':'선택한 사람의 기록')+'</span></div><div class="web-detail-body"></div>';
     el.dataset.empty = '0';
     el.scrollTop = 0;
     const stage = $('.web-detail-body', el);
     const back = $('.web-detail-bar button', el);
     back.onclick = backDetail;
     const pushed = !!returnList && (history.state?.uiDetail === route || !!old?.pushed);
-    active = {route, pg, el, base, row, stage, pushed, listTitle:old?.pg === pg ? old.listTitle : document.title};
+    active = {route, pg, el, base, row, stage, pushed, listTitle:old?.pg === pg ? old.listTitle : document.title,
+      leaderOpener:old && leaderSummaryRoute(old.route) === leaderSummaryRoute(route) ? old.leaderOpener : null};
     if (pushed && history.state?.webDetailBase !== base) history.replaceState({...history.state,webDetailBase:base},'',location.href);
     lastHash = route;
     updateSelected();
-    if (memberRoute.test(route)) renderMember(route, stage);
-    else renderLeader(route, stage);
+    if (memberRoute.test(route)) embedSummary(route,stage).catch(() => {
+      if (stage.isConnected) stage.innerHTML = UI.empty('의원 자료를 불러오지 못했어요','연결을 확인하고 다시 열어 주세요');
+    });
+    else renderLeader(route, stage).then(() => {
+      if (!full && active?.stage === stage && active.leaderOpener) {
+        const {id,href} = active.leaderOpener;
+        const opener = (id && document.getElementById(id)) || (href && $$('a[href]',stage).find(a => hash(a.getAttribute('href')) === href));
+        if (stage.contains(opener)) opener.focus({preventScroll:true});
+        active.leaderOpener = null;
+      }
+    });
     if (!returning) back.focus({preventScroll:true});
+  }
+  function switchLeaderDetail(route) {
+    if (!active || active.pg.dataset.pg !== 'head' || !leaderRoute.test(route) || active.route === route || leaderSummaryRoute(active.route) !== leaderSummaryRoute(route)) return false;
+    showDetail(route, active.el, active.pg);
+    setTabs(route);
+    return true;
+  }
+  function scrollLeaderSection(stage, section) {
+    const selectors = {
+      약속:'section.pg > .pg-list', 발언:'details[data-sec="발언"]',
+      살림:'details[data-sec="살림"],#psViz', 의회:'.fxslot[data-fx="council"],details[data-sec="살림"]',
+      정치인:'details[data-sec="정치인"]', 기준:'details[data-sec="기준"]',
+    };
+    const tabs = $$('.ps-tabs [data-sec]',stage);
+    if (!tabs.length || !selectors[section]) return false;
+    // 첫 선택지(예산·의회 구역)를 먼저 찾고, 없으면 기록 묶음으로 간다.
+    const target = selectors[section].split(',').map(selector=>$(selector,stage)).find(Boolean);
+    if (!target) return false;
+    if (target.matches('details')) target.open = true;
+    tabs.forEach(tab=>tab.setAttribute('aria-selected',String(tab.dataset.sec === section)));
+    const pane = stage.closest('.pg-detail'), bar = $('.web-detail-bar',pane);
+    const offset = target.getBoundingClientRect().top;
+    if (pane.scrollHeight > pane.clientHeight && getComputedStyle(pane).overflowY === 'auto') pane.scrollTop += offset - bar.getBoundingClientRect().bottom - 12;
+    else window.scrollBy(0,offset - (parseFloat(getComputedStyle(root).getPropertyValue('--navH'))||108) - 12);
+    return true;
+  }
+  function openLeaderRecord(value, stage) {
+    const route = hash(value), summary = leaderSummaryRoute(route);
+    if (!active || active.stage !== stage || !isLeaderRecord(route) || summary !== leaderSummaryRoute(active.route)) return false;
+    if (route === active.route) return true;
+    const replace = isLeaderRecord(active.route);
+    if (!replace) {
+      const node = stage.contains(sheetAnchor) ? sheetAnchor : stage.contains(document.activeElement) ? document.activeElement : null;
+      active.leaderOpener = node && {id:node.id,href:node.hasAttribute('href') ? hash(node.getAttribute('href')) : null};
+    }
+    const state = {...history.state};
+    if (active.pushed) state.uiDetail = route;
+    if (!replace) state.webLeaderSummary = summary;
+    history[replace?'replaceState':'pushState'](state,'',encodeURI(route));
+    if (replace && scrollLeaderSection(stage,route.match(leaderRoute)[5])) {
+      active.route = route; lastHash = route; return true;
+    }
+    return switchLeaderDetail(route);
   }
   const renderer = {
     test: route => web() && ((app.firstElementChild?.dataset.pg === 'asm' && memberRoute.test(route)) || (app.firstElementChild?.dataset.pg === 'head' && leaderRoute.test(route))),
@@ -339,7 +460,10 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
     if (!active) returnList = {base:hash(), pg:pane.pg};
     fromRow = row;
     if (active) {
-      const state = active.pushed ? {...history.state, uiDetail:hash(route)} : history.state;
+      const state = {...history.state};
+      delete state.webLeaderSummary;
+      if (active.pushed) state.uiDetail = hash(route);
+      else delete state.uiDetail;
       history.replaceState(state, '', route);
       showDetail(hash(route), pane.el, pane.pg);
     } else UI.openDetail(route);
@@ -359,6 +483,7 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
         hideEngine(); app.dataset.native = '1';
         HL.seg = h.match(leaderRoute)[1] ? 'gov' : 'gu';
         renderHeadsList();
+        requested.placeholder = app.firstElementChild;
       }
       setTabs(h);
       schedule();
@@ -369,10 +494,27 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
     if (!leaderRoute.test(h) || active?.route === h || ENG.sheet) return;
     const pg = app.firstElementChild;
     const pane = pg?.dataset.pg === 'head' && $('.pg-detail',pg);
-    if (!pane) { openLeaderOnMaster(h); return; }
+    if (!pane) {
+      if (pendingLeader?.route === h && pendingLeader.placeholder && pendingLeader.placeholder !== pg) pendingLeader = null;
+      openLeaderOnMaster(h); return;
+    }
     pendingLeader = null;
     returnList = history.state?.uiDetail === h ? {base:history.state.webDetailBase || leaderListHash,pg} : null;
     showDetail(h,pane,pg);
+  }
+  function finishDirectMember(h) {
+    if (!memberRoute.test(h) || ENG.sheet || (active?.route === h && active.pg.isConnected)) return;
+    let pg = !app.hidden && $(':scope>section.pg[data-pg="asm"]',app);
+    if (!pg) {
+      hideEngine(); app.dataset.native = '1';
+      renderAssembly();
+      pg = $(':scope>section.pg[data-pg="asm"]',app);
+    }
+    if (!pg) return;
+    if ($('#memSum')?.parentNode === document.body) localSummary();
+    returnList = history.state?.uiDetail === h ? {base:history.state.webDetailBase || '#/의원',pg} : null;
+    showDetail(h,$('.pg-detail',pg),pg);
+    setTabs(h);
   }
   let patched = false;
   function patchRouter() {
@@ -383,14 +525,26 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
     stillOn = function(pattern) {
       return (web() && pendingLeader?.route === hash() && pattern.source === leaderListGuard.source) || originalStillOn(pattern);
     };
+    // 첫 라우터가 시작한 단독 요약의 비동기 완료가 웹 목록을 다시 덮지 않게 한다.
+    if (typeof renderLeaderSummary === 'function') {
+      const summaryIn = renderLeaderSummary;
+      renderLeaderSummary = function(kind,key,idx,el,opt) {
+        if (web() && el === app && leaderRoute.test(hash())) {
+          finishDirectLeader();
+          return Promise.resolve(null);
+        }
+        return summaryIn(kind,key,idx,el,opt);
+      };
+    }
     const summary = memSummary;
     // 전체 기록 엔진에서 돌아올 때 같은 요약을 같은 패널로 복원한다.
     memSummary = function(name, options) {
+      if (web() && active?.route === `#/의원/${name}` && typeof renderMemberSummary === 'function') return embedSummary(active.route,active.stage,options);
       const result = summary.call(this, name, options);
       if (web() && active?.route === `#/의원/${name}` && !$('#memSum', active.stage)) {
         const wrap = $('#memSum');
         if (wrap) {
-          embedSummary(wrap, active.stage);
+          embedLegacySummary(wrap, active.stage);
           if (active.pushed) history.replaceState({...history.state, uiDetail:active.route},'',location.href);
         }
       }
@@ -401,21 +555,11 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
       const h = hash();
       if (!web() || ENG.sheet) return routeOriginal.call(this, event);
       if (leaderRoute.test(h)) { setTabs(h); return finishDirectLeader(); }
-      if (!memberRoute.test(h)) return routeOriginal.call(this, event);
-      if (active?.route === h) return;
-      if (!app.hidden && app.firstElementChild?.dataset.pg === 'asm') {
-        const el = $('.pg-detail', app.firstElementChild);
-        showDetail(h, el, app.firstElementChild);
-        setTabs(h); return;
-      }
-      hideEngine(); app.dataset.native = '1';
-      renderAssembly(); setTabs(h);
-      const pg = $('section.pg[data-pg="asm"]', app);
-      if (pg) showDetail(h, $('.pg-detail', pg), pg);
-      else return routeOriginal.call(this, event);
+      if (memberRoute.test(h)) return finishDirectMember(h);
+      return routeOriginal.call(this, event);
     };
   }
-  function embedSummary(wrap, stage) {
+  function embedLegacySummary(wrap, stage) {
     if (wrap.parentNode === stage) return;
     stage.append(wrap);
     wrap.removeAttribute('aria-modal'); wrap.setAttribute('role','region');
@@ -432,6 +576,7 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
   addEventListener('popstate', () => {
     if (!web() || UI.isSheet() || (typeof ENG !== 'undefined' && ENG.sheet)) return;
     const h = hash();
+    if (switchLeaderDetail(h)) return;
     if (returnList?.pg?.isConnected && h === returnList.base && active) {
       lastHash = h; clearDetail(true); setTabs(h);
     } else if (active?.route !== h && history.state?.uiDetail && returnList?.pg?.isConnected && renderer.test(h)) {
@@ -446,9 +591,10 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
     if (!web()) return;
     const h = hash();
     const previous = hash(new URL(e.oldURL).hash);
-    if (h === lastHash && returnList?.pg?.isConnected && (h === returnList.base || active?.route === h) && previous !== h) {
+    if (h === lastHash && (active?.route === h || (returnList?.pg?.isConnected && h === returnList.base)) && previous !== h) {
       e.stopImmediatePropagation(); UI.header(); return;
     }
+    if (switchLeaderDetail(h)) { e.stopImmediatePropagation(); return; }
     if (active && active.route !== h) { clearDetail(); returnList = null; }
     if (pendingLeader?.route !== h) pendingLeader = null;
     lastHash = h;
@@ -461,7 +607,14 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
       sheetAnchor = opener;
       setTimeout(() => { if (sheetAnchor === opener) sheetAnchor = null; },0);
     }
-    const namesake = e.target.closest('.web-detail-body #memSum a[href^="#/의원/"]');
+    const record = e.target.closest('.web-detail-body a[href]');
+    if (record && active && isLeaderRecord(active.route) && hash(record.getAttribute('href')) === leaderSummaryRoute(active.route)) {
+      e.preventDefault(); e.stopImmediatePropagation(); backDetail(); return;
+    }
+    if (record && openLeaderRecord(record.getAttribute('href'),active?.stage)) {
+      e.preventDefault(); e.stopImmediatePropagation(); return;
+    }
+    const namesake = e.target.closest('.web-detail-body :is(#memSum,[data-kind="mem"]) a[href^="#/의원/"]');
     if (namesake && active && memberRoute.test(hash(namesake.getAttribute('href')))) {
       e.preventDefault(); e.stopImmediatePropagation();
       const route = hash(namesake.getAttribute('href'));
@@ -810,14 +963,11 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
       frame=0;
       if (!web()) return;
       patchRouter();
-      if (patched) finishDirectLeader();
-      const direct = $('#memSum');
-      if (!active && direct?.parentNode === document.body && memberRoute.test(hash()) && app.firstElementChild?.dataset.pg === 'asm') {
-        const h = hash(), pg = app.firstElementChild;
-        if (history.state?.uiDetail === h) returnList = {base:history.state.webDetailBase || '#/의원',pg};
-        localSummary(); showDetail(h, $('.pg-detail',pg), pg);
-      }
       if (active && !active.pg.isConnected) { clearDetail(); returnList=null; }
+      if (patched) {
+        finishDirectLeader();
+        finishDirectMember(hash());
+      }
       decorateMarks(); applyFilter(); updateSelected();
       const master = app.firstElementChild;
       if (master?.matches('[data-pg="asm"],[data-pg="head"]')) {

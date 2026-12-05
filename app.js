@@ -1942,7 +1942,7 @@ function route0(e){
     var nr0 = function(x){ x = decodeURIComponent(x||''); return (x==='#'||x==='#/') ? '' : x; };
     var same0 = nr0(location.hash)===nr0(MEMSUM.ret);
     memSumRemove();
-    if (same0 && !APP.hidden && APP.dataset.native==='1'){ setTabs(hsh); return; }
+    if (same0 && !APP.hidden && APP.dataset.native==='1' && !(APP.firstElementChild && APP.firstElementChild.classList.contains('skel'))){ setTabs(hsh); return; }
   }
   /* 겹친 상세 창이 열린 채 뒤로 가기: 창만 닫고 보던 화면은 그대로 */
   if (ENG.sheet && !/^#\/의원\//.test(hsh)){
@@ -1956,7 +1956,8 @@ function route0(e){
   if (mm0 && typeof openSheet==='function'){
     if (ENG.sheet) return;
     var ret = (e && e.oldURL) ? '#' : '#/의원'; try{ if (e && e.oldURL){ var oh = new URL(e.oldURL).hash; if (oh && !/^#\/의원\//.test(decodeURIComponent(oh))) ret = oh; } }catch(x){}
-    if (APP.hidden || !APP.dataset.native){ hideEngine(); renderAssembly(); APP.dataset.native = '1'; setTabs('#/의원'); }
+    /* 주소로 바로 들어온 의원 요약: 요약을 먼저 그리고, 뒤의 의원 목록 299명은 한가할 때 */
+    if (APP.hidden || !APP.dataset.native){ hideEngine(); APP.innerHTML = '<div class="skel" style="height:300px"></div>'; APP.dataset.native = '1'; setTabs('#/의원'); var bgList = function(){ if (APP.querySelector('#mcards') || !/^#\/의원/.test(decodeURIComponent(location.hash||''))) return; renderAssembly(); }; if (window.requestIdleCallback) requestIdleCallback(bgList, {timeout:2500}); else setTimeout(bgList, 600); }
     if (!mm0[2] && typeof memSummary==='function'){ memSummary(mm0[1], {ret:ret, viaLink: !!(e && e.oldURL)}); return; }
     openSheet(mm0[1], mm0[2], {replace:true, ret:ret, viaLink: !!(e && e.oldURL)});
     return;
@@ -1984,8 +1985,9 @@ function route0(e){
   if ((m = hsh.match(/^#\/예산(?:\/([^\/?]+))?/))) return fxRoute('budget', m[1]);
   if ((m = hsh.match(/^#\/의회(?:\/([^\/?]+))?/))) return fxRoute('council', m[1]);
   if (/^#\/단체장\/?$/.test(hsh)) return renderHeadsList();
-  if ((m = hsh.match(/^#\/단체장\/시도\/([^\/?]+)/))) return renderPerson('gov', m[1]);
-  if ((m = hsh.match(/^#\/단체장\/([^\/?]+)(?:\/(\d+))?/))) return renderPerson('head', m[1], m[2]);
+  /* 단체장: 기존 주소는 요약, …/전체[/{구역}]는 전체 기록 (추가만) */
+  if ((m = hsh.match(/^#\/단체장\/시도\/([^\/?]+)(?:\/(전체)(?:\/([^\/?]+))?)?/))) return renderPerson('gov', m[1], null, !!m[2], m[3]);
+  if ((m = hsh.match(/^#\/단체장\/([^\/?]+)(?:\/(\d+))?(?:\/(전체)(?:\/([^\/?]+))?)?/))) return renderPerson('head', m[1], m[2], !!m[3], m[4]);
   if (/^#\/경제/.test(hsh)) return renderEcon();
   if (/^#\/매칭/.test(hsh)) return renderMatch();
   if ((m = hsh.match(/^#\/my(?:\/([^\/]+))?(?:\/(.+))?$/))) return renderMy(m[1], m[2]);

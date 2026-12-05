@@ -115,6 +115,8 @@
     /* 퀴즈 답·결과처럼 정치적 선택이 드러나는 곳은 누름 자체를 보내지 않는다 */
     if(t.closest('[data-notrack]') || /^#\/(%EB%A7%A4%EC%B9%AD|매칭)/.test(location.hash)) return;
     var label=t.getAttribute('aria-label')||t.title||(t.textContent||'').replace(/\s+/g,' ').trim().slice(0,60)||t.tagName;
+    /* 내 동네 화면에서 누른 글자에는 동네·사람 이름이 들어 있어 보내지 않는다 */
+    if(/^#\/my(\/|\?|$)/.test(location.hash)) label=t.tagName.toLowerCase();
     track('ui_clicked',{label:label, tag:t.tagName.toLowerCase(), href:scrub(t.getAttribute('href'))||undefined, path:scrub(location.hash)});
   },{capture:true,passive:true});
 })();
