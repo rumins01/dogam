@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 65;
+var LOCAL_V = 67;
 var LOCAL_P = null;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
@@ -414,8 +414,10 @@ function engineHost(){
 }
 function engineFit(){
   if (!ENG.frame || document.getElementById('engHost').hidden) return;
-  var top = ENG.frame.getBoundingClientRect().top;
-  ENG.frame.style.height = Math.max(320, window.innerHeight - Math.max(0, top)) + 'px';
+  /* 스크롤 위치와 상관없이: 문서에서 iframe이 시작하는 자리 기준 */
+  var top = ENG.frame.getBoundingClientRect().top + window.scrollY;
+  var tbH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tabbarH')) || 0;
+  ENG.frame.style.height = Math.max(320, window.innerHeight - Math.max(0, top) - tbH) + 'px';
 }
 function engineTheme(){
   if (!ENG.ready) return;
@@ -428,6 +430,10 @@ function engineHook(){
   ENG.stamp = localStorage.getItem(STAR_K)+'|'+localStorage.getItem(CMP_K);
   if (ENG.sheet){ try{ cw.document.documentElement.classList.add('sheetmode'); }catch(e){} }
   var ld = document.getElementById('engLoad'); if (ld) ld.remove();
+  /* 엔진 안 검색칸에서 글자를 넣는 동안에도 아래 탭바를 숨긴다 */
+  try{ if (!cw.__kbdHook){ cw.__kbdHook = 1; var isT = function(el){ return el && (el.tagName==='TEXTAREA' || (el.tagName==='INPUT' && !/^(checkbox|radio|button|submit|range|color|file|image|reset)$/i.test(el.type||''))); };
+    cw.document.addEventListener('focusin', function(e){ if (isT(e.target) && window.tabbarKbd) window.tabbarKbd(true); });
+    cw.document.addEventListener('focusout', function(){ setTimeout(function(){ if (!isT(cw.document.activeElement) && window.tabbarKbd) window.tabbarKbd(false); }, 60); }); } }catch(e){}
   engineTheme();
   /* 엔진 안에서 의원을 누르면 이 페이지의 의원 화면으로.
      옛 앱은 데이터를 다 받은 뒤 open()을 여러 번 다시 정의하므로, 바뀔 때마다 다시 끼운다. */
@@ -647,7 +653,7 @@ function unifiedMap(mode, zoomSido, L, DM){
     [].forEach.call(this.children, function(x){ x.setAttribute('aria-selected', x===b); });
     document.getElementById('uoverT').textContent = mode==='dist'?'시·군·구 경계 겹쳐 보기':'지역구 경계 겹쳐 보기';
     try{ history.replaceState(null,'', mode==='dist'?'#/지역구':'#/tax'); }catch(err){}
-    document.querySelectorAll('nav.tabs a').forEach(function(a){ a.classList.toggle('on', a.dataset.tab==='map'); });
+    document.querySelectorAll('nav.tabs > .wrap:not(.subnav) > a[data-tab]').forEach(function(a){ var on = a.dataset.tab==='map'; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
     draw(); emptyPanel();
   });
   document.getElementById('uover').addEventListener('change', function(){ over = this.checked; draw(); });
@@ -2023,7 +2029,7 @@ function tapPop(root, sel){
     var pop = document.getElementById('dotPop'); if (!pop){ pop = document.createElement('div'); pop.id = 'dotPop'; pop.setAttribute('role','dialog'); document.body.appendChild(pop); document.addEventListener('click', function(ev){ if (!pop.contains(ev.target) && !ev.target.closest('.dot,.wsq')) pop.hidden = true; }); }
     var r = t.getBoundingClientRect();
     pop.innerHTML = '<b>'+esc(t.getAttribute('data-tip')||'')+'</b><a class="lk" href="'+t.getAttribute('href')+'">기록 보기 →</a>';
-    pop.hidden = false; pop.style.top = Math.max(8, r.top + scrollY - 64)+'px'; pop.style.left = Math.max(8, Math.min(innerWidth - 248, r.left + r.width/2 - 120))+'px';
+    pop.hidden = false; var tbH2 = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tabbarH')) || 0; pop.style.top = Math.max(8, Math.min(r.top + scrollY - 64, scrollY + innerHeight - tbH2 - 8 - pop.offsetHeight))+'px'; pop.style.left = Math.max(8, Math.min(innerWidth - 248, r.left + r.width/2 - 120))+'px';
   }, true);
 }
 

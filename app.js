@@ -1296,13 +1296,18 @@ function addCmp(cd){
   msgCmp('담았어요 ('+a.length+'/3)'+(a.length>=2?' — 상단 비교함에서 보세요':''));
 }
 function msgCmp(t){ var el = document.getElementById('cmpMsg'); if (el) el.textContent = t; }
+var TABBAR_MQ = '(max-width:720px), (max-height:500px) and (pointer:coarse)';
 function updateCmpChip(){
-  var nav = document.querySelector('nav.tabs .wrap'); if (!nav) return;
+  /* 모바일에서는 아래 탭바가 5칸 고정이라 비교함은 위 머리말(테마 버튼 앞)에 둔다 */
+  var mob = matchMedia(TABBAR_MQ).matches, nav = mob ? document.querySelector('header.top .wrap') : document.querySelector('nav.tabs > .wrap:not(.subnav)'); if (!nav) return;
   var chip = document.getElementById('cmpChip');
   var n = getCmp().length;
   if (!n){ if (chip) chip.remove(); return; }
-  if (!chip){ chip = document.createElement('a'); chip.id='cmpChip'; chip.href='#/compare'; chip.style.marginLeft='auto'; chip.style.color='var(--accent)'; nav.appendChild(chip); }
+  if (!chip){ chip = document.createElement('a'); chip.id='cmpChip'; chip.href='#/compare'; chip.style.color='var(--accent)'; }
+  chip.style.marginLeft = mob ? '' : 'auto';
+  if (chip.parentNode !== nav){ var tb = mob && nav.querySelector('.themebtn, #themeBtn'); if (tb) nav.insertBefore(chip, tb); else nav.appendChild(chip); }
   chip.textContent = '비교함 '+n;
+  if (typeof navMeasure==='function') navMeasure();
 }
 function summaryText(cd){
   var b = D.basic[cd]; if (!b) return '';
@@ -1837,22 +1842,38 @@ function tabOf(hsh){
 function setTabs(hsh){
   try{ hsh = decodeURIComponent(hsh||''); }catch(e){}
   var tab = tabOf(hsh); LAST_TAB = tab;
-  document.querySelectorAll('nav.tabs .wrap > a').forEach(function(a){ a.classList.toggle('on', a.dataset.tab===tab); });
+  document.querySelectorAll('nav.tabs > .wrap:not(.subnav) > a[data-tab]').forEach(function(a){ var on = a.dataset.tab===tab; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
   var sn = document.getElementById('subnav'); if (!sn) return;
   var items = SUBNAV[tab];
   if (!items){ sn.hidden = true; sn.innerHTML = ''; navMeasure(); return; }
   sn.hidden = false;
   sn.innerHTML = items.map(function(x){ var on = x[2].test(hsh); return '<a href="'+x[0]+'"'+(on?' class="on" aria-current="page"':'')+'>'+x[1]+'</a>'; }).join('');
+  var onc = sn.querySelector('a.on'); if (onc && sn.scrollWidth > sn.clientWidth){ var l = onc.offsetLeft - 12; if (l < sn.scrollLeft || onc.offsetLeft + onc.offsetWidth > sn.scrollLeft + sn.clientWidth) sn.scrollLeft = Math.max(0, l); }
   navMeasure();
 }
 /* 고정 메뉴 높이: 하위 메뉴가 생기고 없어질 때마다 다시 재서, 스크롤 위치·엔진 높이에 쓴다 */
 function navMeasure(){
   var nv = document.querySelector('nav.tabs'); if (!nv) return;
+  /* 머리말 실제 높이에 붙여서, 스크롤해도 하위 메뉴 윗부분이 가려지지 않게 */
+  var hd = document.querySelector('header.top'); if (hd){ var hh = Math.round(hd.getBoundingClientRect().height); if (hh && Math.round(parseFloat(getComputedStyle(nv).top)||0) !== hh) nv.style.top = hh+'px'; }
   var tp = parseFloat(getComputedStyle(nv).top)||0;
   document.documentElement.style.setProperty('--navH', Math.round(tp + nv.offsetHeight)+'px');
+  /* 모바일 아래 탭바 높이 (데스크톱은 0) */
+  var tb = nv.querySelector('.wrap:not(.subnav)'), fixed = tb && getComputedStyle(tb).position==='fixed' && !document.body.classList.contains('kbd');
+  document.documentElement.style.setProperty('--tabbarH', (fixed ? Math.round(tb.offsetHeight) : 0)+'px');
   if (typeof engineFit==='function') requestAnimationFrame(function(){ try{ engineFit(); }catch(e){} });
 }
-addEventListener('resize', navMeasure);
+/* 가로로 눕힌 휴대폰(높이가 낮을 때)은 아래로 스크롤하는 동안 탭바를 숨기고, 위로 올리면 다시 보인다 */
+(function(){ var lastY = 0, mq = matchMedia('(max-height:500px) and (pointer:coarse)');
+  addEventListener('scroll', function(){ var y = window.scrollY; if (!mq.matches){ document.body.classList.remove('tbhide'); lastY = y; return; } if (Math.abs(y - lastY) < 8) return; document.body.classList.toggle('tbhide', y > lastY && y > 80); lastY = y; }, {passive:true}); })();
+addEventListener('resize', function(){ navMeasure(); if (typeof updateCmpChip==='function') try{ updateCmpChip(); }catch(e){} });
+/* 모바일에서 글자 입력 중에는 아래 탭바를 숨긴다 (키보드 위로 떠서 검색 결과를 가리지 않게) */
+(function(){
+  var isText = function(el){ return el && (el.tagName==='TEXTAREA' || (el.tagName==='INPUT' && !/^(checkbox|radio|button|submit|range|color|file|image|reset)$/i.test(el.type||''))); };
+  window.tabbarKbd = function(on){ if (!matchMedia(TABBAR_MQ).matches) on = false; if (document.body.classList.contains('kbd') === !!on) return; document.body.classList.toggle('kbd', !!on); navMeasure(); };
+  document.addEventListener('focusin', function(e){ if (isText(e.target) && matchMedia(TABBAR_MQ).matches){ document.body.classList.add('kbd'); navMeasure(); } });
+  document.addEventListener('focusout', function(){ setTimeout(function(){ if (!isText(document.activeElement)){ document.body.classList.remove('kbd'); navMeasure(); } }, 60); });
+})();
 function renderFoot(){
   var f = document.getElementById('foot');
   var h = '<b>데이터 출처와 기준시점</b><br>';
@@ -1865,6 +1886,18 @@ function renderFoot(){
 }
 
 /* ---------- 라우터 ---------- */
+/* 뒤로·앞으로 가기면 그 화면에서 보던 자리로 (탭을 오가도 위치가 처음으로 돌아가지 않게) */
+/* 링크를 눌러 온 이동은 맨 위부터, 그 밖(뒤로·앞으로 가기)은 보던 자리로. popstate는 링크 클릭에도 불려서 쓰지 않는다 */
+var SCROLL_AT = {}, POP_NAV = false, LINK_NAV = 0;
+document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a[href^="#"]'); if (a) LINK_NAV = Date.now(); }, true);
+if (window.navigation && navigation.addEventListener) navigation.addEventListener('navigate', function(e){ POP_NAV = e.navigationType==='traverse'; });
+else addEventListener('hashchange', function(){ POP_NAV = !!(history.state && history.state.dgk); }, true);   /* 이미 다녀간 기록 항목에만 표시가 있다 = 뒤로·앞으로 */
+var DG_SEQ = 0;
+addEventListener('hashchange', function(e){ try{ var o = new URL(e.oldURL).hash; SCROLL_AT[decodeURIComponent(o||'#')] = window.scrollY; }catch(x){} }, true);
+function restoreScrollIfBack(hsh){
+  var back = POP_NAV; POP_NAV = false; if (!back) return; var y = SCROLL_AT[hsh||'#']; if (!y) return;
+  var tries = 0; (function go(){ if (document.documentElement.scrollHeight - innerHeight >= y - 4 || tries > 12){ window.scrollTo(0, y); return; } tries++; setTimeout(go, 120); })();
+}
 function route(e){
   if (ENG.skipRoute){ ENG.skipRoute = false; return; }
   var hsh = decodeURIComponent(location.hash||'');
@@ -1887,6 +1920,8 @@ function route(e){
   var tipEl = document.getElementById('gtip');
   if (tipEl) tipEl.style.display = 'none';   // 지도 툴팁이 다음 화면까지 남는 문제 방지
   window.scrollTo(0,0);
+  try{ if (!(history.state && history.state.dgk)) history.replaceState({dgk: ++DG_SEQ + '_' + Date.now()}, ''); }catch(x){}
+  setTimeout(function(){ restoreScrollIfBack(hsh); }, 60);
   var m;
   setTabs(hsh);
   /* 발언·법안·매칭·지역구 지도는 같은 페이지 안의 엔진으로, 그 밖의 화면에서는 엔진을 숨긴다 */
