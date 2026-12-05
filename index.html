@@ -1048,11 +1048,12 @@ nav.tabs .subnav a.on{background:var(--ink); border-color:var(--ink); color:var(
 
 /* 모바일: 주요 5탭은 화면 아래 고정 탭바(앱처럼), 하위 메뉴는 위에 그대로 (2026-12-05) */
 .tabico{display:none}
-@media (max-width:720px), (max-height:500px) and (pointer:coarse){
+@media (max-width:720px), (max-height:500px) and (pointer:coarse), (pointer:coarse) and (max-width:1180px){
   html{scroll-padding-bottom:calc(var(--tabbarH,0px) + 8px)}
   nav.tabs > .wrap:not(.subnav){position:fixed; left:0; right:0; bottom:0; z-index:50; display:grid; grid-template-columns:repeat(5,1fr); gap:0; padding:0 0 env(safe-area-inset-bottom,0px); background:var(--bg); border-top:1px solid var(--rule2); overflow:visible}
   nav.tabs > .wrap:not(.subnav) a{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:56px; padding:6px 0 5px; font-size:11.5px; font-weight:600; letter-spacing:-.02em; line-height:1.1; color:var(--ink2); border-bottom:0; border-top:2px solid transparent; margin-top:-1px; -webkit-tap-highlight-color:transparent}
   nav.tabs > .wrap:not(.subnav) a .tabico{display:block; width:22px; height:22px}
+  nav.tabs > .wrap:not(.subnav){padding-left:max(0px, calc((100vw - 640px)/2)); padding-right:max(0px, calc((100vw - 640px)/2))}
   nav.tabs > .wrap:not(.subnav) a.on{color:var(--accent); border-top-color:var(--accent)}
   nav.tabs > .wrap:not(.subnav) a.on .tabico{stroke-width:2.1}
   nav.tabs > .wrap:not(.subnav) a:active{background:var(--bg2)}
@@ -1221,7 +1222,7 @@ nav.tabs .subnav a.on{background:var(--ink); border-color:var(--ink); color:var(
       var l=document.createElement('script'); l.src='local.js?v=66'; l.async=false; document.body.appendChild(l);
       /* 확장 기능: 의정 성적표 · 예산 한눈에 · 의회 살림 (각자 자기 파일, FX 자리에 등록) */
       ['fx_report.js?v=5','fx_budget.js?v=4','fx_council.js?v=4'].forEach(function(f){ var x=document.createElement('script'); x.src=f; x.async=false; document.body.appendChild(x); });
-      var s=document.createElement('script'); s.src='app.js?v=108'; s.async=false;
+      var s=document.createElement('script'); s.src='app.js?v=109'; s.async=false;
       s.onload=function(){ var b=document.getElementById('boot'); if(b){ b.classList.add('gone'); setTimeout(function(){ b.remove(); },260); } };
       s.onerror=function(){ fail('화면 코드를 불러오지 못했어요.'); };
       document.body.appendChild(s);

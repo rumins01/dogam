@@ -1296,7 +1296,7 @@ function addCmp(cd){
   msgCmp('담았어요 ('+a.length+'/3)'+(a.length>=2?' — 상단 비교함에서 보세요':''));
 }
 function msgCmp(t){ var el = document.getElementById('cmpMsg'); if (el) el.textContent = t; }
-var TABBAR_MQ = '(max-width:720px), (max-height:500px) and (pointer:coarse)';
+var TABBAR_MQ = '(max-width:720px), (max-height:500px) and (pointer:coarse), (pointer:coarse) and (max-width:1180px)';
 function updateCmpChip(){
   /* 모바일에서는 아래 탭바가 5칸 고정이라 비교함은 위 머리말(테마 버튼 앞)에 둔다 */
   var mob = matchMedia(TABBAR_MQ).matches, nav = mob ? document.querySelector('header.top .wrap') : document.querySelector('nav.tabs > .wrap:not(.subnav)'); if (!nav) return;
@@ -1866,6 +1866,7 @@ function navMeasure(){
 /* 가로로 눕힌 휴대폰(높이가 낮을 때)은 아래로 스크롤하는 동안 탭바를 숨기고, 위로 올리면 다시 보인다 */
 (function(){ var lastY = 0, mq = matchMedia('(max-height:500px) and (pointer:coarse)');
   addEventListener('scroll', function(){ var y = window.scrollY; if (!mq.matches){ document.body.classList.remove('tbhide'); lastY = y; return; } if (Math.abs(y - lastY) < 8) return; document.body.classList.toggle('tbhide', y > lastY && y > 80); lastY = y; }, {passive:true}); })();
+try{ matchMedia(TABBAR_MQ).addEventListener('change', function(){ navMeasure(); try{ updateCmpChip(); }catch(e){} if (typeof engineFit==='function') try{ engineFit(); }catch(e){} }); }catch(e){}
 addEventListener('resize', function(){ navMeasure(); if (typeof updateCmpChip==='function') try{ updateCmpChip(); }catch(e){} });
 /* 모바일에서 글자 입력 중에는 아래 탭바를 숨긴다 (키보드 위로 떠서 검색 결과를 가리지 않게) */
 (function(){
