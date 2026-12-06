@@ -161,8 +161,8 @@ function vzCard(o){
   var tt = o.title.replace ? String(o.title).replace(/<[^>]*>/g,'') : '';
   var ib = o.info && window.UI && UI.infoBtn ? UI.infoBtn(o.info, tt) : '';
   var tags = o.tag ? [].concat(o.tag).filter(Boolean) : [];
-  return '<figure class="vz-card"'+(o.attrs||'')+'><figcaption class="vz-cap"><span class="vz-tt">'+(o.href?'<a class="vz-title" href="'+e(o.href)+'"'+(o.act?' data-act="'+e(o.act)+'"':'')+'>'+o.title+'</a>':'<span class="vz-title">'+o.title+'</span>')+ib+'</span>'+(o.big?'<b class="vz-bignum">'+o.big+'</b>':'')+'</figcaption>'
-    + (tags.length ? '<div class="ui-tags">'+tags.map(function(x){ return '<span class="ui-tag">'+x+'</span>'; }).join('')+'</div>' : '')
+  return '<figure class="vz-card" data-surface="editorial"'+(o.attrs||'')+'><figcaption class="vz-cap"><span class="vz-tt">'+(o.href?'<a class="vz-title" href="'+e(o.href)+'"'+(o.act?' data-act="'+e(o.act)+'"':'')+'>'+o.title+'</a>':'<span class="vz-title">'+o.title+'</span>')+ib+'</span>'+(o.big?'<b class="vz-bignum">'+o.big+'</b>':'')+'</figcaption>'
+    + (tags.length ? '<div class="ui-tags" data-purpose="context">'+tags.map(function(x){ return '<span class="ui-tag">'+x+'</span>'; }).join('')+'</div>' : '')
     + vzLegend(o.legend) + o.body + (o.meta?'<p class="vz-meta">'+o.meta+'</p>':'') + (o.note?'<p class="vz-note">'+o.note+'</p>':'') + (o.table||'') + (o.info && window.UI && UI.foot ? UI.foot(o.info) : '') + '</figure>';
 }
 

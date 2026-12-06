@@ -1,0 +1,62 @@
+[
+  {
+    "id": "admdong-20240401",
+    "kind": "boundary",
+    "personOrAreaId": "KR",
+    "sourceUrl": "https://github.com/vuski/admdongkor/blob/078ef4ac13b8bfeb215d2eabace49f4fdea71d5e/ver20240401/HangJeongDong_ver20240401.geojson",
+    "author": "통계청 통계지리정보서비스(SGIS), 가공 vuski/admdongkor",
+    "licenseId": "CC-BY-4.0 + KOGL-1",
+    "licenseUrl": "https://github.com/vuski/admdongkor/blob/078ef4ac13b8bfeb215d2eabace49f4fdea71d5e/LICENSE-DATA",
+    "asOf": "2024-04-01",
+    "derivedFrom": "https://sgis.kostat.go.kr",
+    "changes": "시도·시군구 경계 합침, 경위도 투영 및 단순화, 검증된 행정동 대표점만 표기",
+    "sha256": "4cc4366c3065784fad5f494f1259bc75f3ce4419e2aab97ffb65490c3ad9f2fd",
+    "scope": "새 위치도 전국·시도·시군구·동네",
+    "approved": true
+  },
+  {
+    "id": "district-22",
+    "kind": "boundary",
+    "personOrAreaId": "KR",
+    "sourceUrl": "https://github.com/OhmyNews/2024_22_elec_map/blob/a51784b86e1fa58cc7691e533da1e72589b35b31/2024_22_Elec.json",
+    "author": "오마이뉴스",
+    "licenseId": "MIT",
+    "licenseUrl": "https://github.com/OhmyNews/2024_22_elec_map/blob/a51784b86e1fa58cc7691e533da1e72589b35b31/LICENSE",
+    "asOf": "2024",
+    "derivedFrom": "제22대 국회의원선거 선거구",
+    "changes": "경위도 투영 및 단순화, 해당 지역구 윤곽만 표기",
+    "sha256": "ee37be315091a80bac6b3bebf1109bd8a1030f6176bebec26df2d6cce1de7a5f",
+    "scope": "의원·동네 위치도",
+    "approved": true
+  },
+  {
+    "id": "member-portraits",
+    "kind": "portrait",
+    "personOrAreaId": null,
+    "sourceUrl": null,
+    "author": null,
+    "licenseId": null,
+    "licenseUrl": null,
+    "asOf": null,
+    "derivedFrom": "기존 의원 엔진 사진",
+    "changes": "재인코딩 또는 신규 위치 없음",
+    "sha256": null,
+    "scope": "기존 인물 식별 맥락만",
+    "approved": false
+  },
+  {
+    "id": "head-portraits",
+    "kind": "portrait",
+    "personOrAreaId": null,
+    "sourceUrl": "https://info.nec.go.kr/",
+    "author": "중앙선거관리위원회 선거통계시스템 당선인 명부",
+    "licenseId": null,
+    "licenseUrl": null,
+    "asOf": null,
+    "derivedFrom": "기존 당선인 명부 사진",
+    "changes": "재인코딩 또는 신규 위치 없음",
+    "sha256": null,
+    "scope": "기존 인물 식별 맥락만",
+    "approved": false
+  }
+]

@@ -74,7 +74,7 @@ function loadCouncil(){
 '.fc-btn:disabled{opacity:.45; cursor:not-allowed}',
 '.fc-xl{display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 0} .fc-xl .chip{min-height:36px}',
 '.fc-ol{margin:6px 0 0; padding-left:20px; font-size:13.5px; line-height:1.7} .fc-ol li{margin:3px 0} .fc-ol small{display:block; color:var(--ink3); font-size:11.5px; line-height:1.5}',
-'.fc-ref{border:1px solid var(--rule); border-left:3px solid var(--accent); padding:12px 14px; background:var(--panel); border-radius:0 8px 8px 0; font-size:13.5px; line-height:1.65}',
+'.fc-ref{border-top:1px solid var(--rule); padding:12px 0; font-size:13.5px; line-height:1.65}',
 '.fc-src{font-size:11.5px; color:var(--ink3); line-height:1.55; margin-top:8px} .fc-src a{color:var(--ink2)}',
 '.fc-cmp{display:grid; gap:6px; margin-top:10px} .fc-cmp div{display:grid; grid-template-columns:minmax(0,8.5em) 1fr auto; gap:8px; align-items:center; font-size:12.5px} .fc-cmp em{font-style:normal; color:var(--ink2); line-height:1.35} .fc-cmp s{display:block; height:12px; border-radius:2px; background:var(--vz-hi,var(--accent)); text-decoration:none} .fc-cmp s.o{background:var(--vz-all,var(--ink3))}',
 /* 칸 */
@@ -86,7 +86,7 @@ function loadCouncil(){
 '.fc-slot .fc-sp{margin-top:14px}',
 '.fc-slot .pfoot{margin-top:10px}',
 '.fc-three .ui-3{margin:12px 0 4px} .fc-three .ui-3 b{font-size:clamp(16px,4.6vw,22px); white-space:nowrap} .fc-hd .vz-meta{margin:2px 0 0}',
-'.fc-warn{border-left:3px solid var(--warn); margin:10px 0 0; font-size:13.5px; line-height:1.6}',
+'.fc-warn{margin:10px 0 0; font-size:13.5px; line-height:1.6}',
 '.fc-sec>.ui-tags{margin:2px 0 10px} .fc-box .ui-tags{margin:2px 0 6px} .fc-slot .ui-tags{margin:4px 0 4px}',
 '.fc-ref h3{font-size:15px; margin:0 0 6px} .fc-look{margin-top:10px} .fc-look details.ui-acc{border-top:1px solid var(--rule2)} .fc-look details.ui-acc>summary{min-height:48px}',
 '.fc-srcw{margin-top:22px} .fc-srcb h3{font-size:13px; font-weight:700; color:var(--ink2); margin:16px 0 2px} .fc-srcb h3:first-child{margin-top:2px}',
@@ -454,10 +454,10 @@ function councilPage(J, k, mine){
   N('fcBs', '예산과 결산', {how:['연한 막대가 예산 편성액, 진한 막대가 결산(실제 쓴 돈)이에요.'], basis:['결산 비율 = 그해 결산 ÷ 그해 예산 편성액.'], caution:['예산은 그해 예산서의 편성액이라, 추가경정예산으로 늘면 결산이 100%를 넘을 수 있어요.']});
   var h = '<div class="crumb"><a href="#">홈</a> › <a href="#/의회">의회 살림</a> › '+esc(nm)+'</div>';
   if (mine) h += mine;
-  h += '<section class="fc-hd"><h1>'+esc(nm)+' 살림</h1>';
+  h += '<section class="fc-hd"><div class="fact-head"><h1>'+esc(nm)+' 살림</h1>'+UI.factRegion(k)+'</div>';
   h += UI_THREE([['의회 관련 경비', man(tAll)], ['업무추진비·공통경비 1명당', man(pB)], ['같은 '+TYPE_LAB[e.t]+' '+P.length+'곳 중앙값', man(mdB)]]);
   h += meta('의원 '+(m||'-')+'명 · '+yB+'년 예산 · 업무추진비·공통경비 합계 '+esc(man(total(J, e, 'biz', yB)))+' · '+yS+'년 결산 '+esc(man(tS)));
-  h += '<div class="fc-xl"><a class="rc" data-r="compact" href="#/예산/'+encodeURIComponent(k)+'">같은 지역 예산 한눈에 →</a><button type="button" class="chip sm" id="fcJump">사용내역 확인하기 ↓</button></div>';
+  h += '<div class="fc-xl"><a class="rc" data-r="compact" href="#/예산/'+encodeURIComponent(k)+'">'+esc(e.n||k)+' 예산</a><button type="button" class="chip sm" id="fcJump">사용내역</button></div>';
   if (k==='광주' || k==='전남') h += '<div class="rule-card fc-warn">전남광주통합특별시(2026-07-01 출범) 전 '+esc(SIDO_COUNCIL[k])+' 몫 · <a href="#/의회/'+(k==='광주'?'전남':'광주')+'">'+esc(SIDO_COUNCIL[k==='광주'?'전남':'광주'])+' 보기 →</a></div>';
   if (e.s==='인천' && e.t==='구' && /^(중구|동구|서구)$/.test(e.n)) h += '<div class="rule-card fc-warn">인천 행정구역 개편(2026-07-01) 전 '+esc(e.n)+' 기준</div>';
   h += '</section>';

@@ -44,10 +44,10 @@ const PC_DARK = {'더불어민주당':'#5B79E8','국민의힘':'#FF6470','조국
 const isDarkNow = () => { const t=document.documentElement.dataset.theme;
   return t ? t==='dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 // 막대·도형용(원색 유지) / 글자용(다크 대비 보정)
-const pcFill = p => PC[p] || '#8b8d93';
+const pcFill = () => 'var(--ink3)';
 const REELE_N={'초선':1,'재선':2,'3선':3,'4선':4,'5선':5,'6선':6,'7선':7,'8선':8,'9선':9};
 function reeleNum(r){ return REELE_N[String(r||'').trim()] || 0; }
-const pc = p => (isDarkNow() ? (PC_DARK[p]||'#A8ADB8') : (PC[p]||'#8b8d93'));
+const pc = () => 'var(--ink2)';
 const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const nf = n => (n??0).toLocaleString('ko-KR');
 

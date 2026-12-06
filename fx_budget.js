@@ -1,7 +1,7 @@
 /* =====================================================================
-   fx_budget.js : 「예산 한눈에」 (2026-12-04)
+   fx_budget.js : 「예산」 (2026-12-04)
    대전참여자치시민연대 '모니(Moni)'의 네 기능을 243개 지자체 전부로 넓혔다.
-   (1) 회계연도별 분야·부문 예산 한눈에  (2) 사업 이름으로 연도별 예산 추이 찾기
+   (1) 회계연도별 분야·부문 예산  (2) 사업 이름으로 연도별 예산 추이 찾기
    (3) 결산하고 남은 돈(세계잉여금, 이월금 포함)   (4) 정보공개청구 문안 만들기(보내지 않음)
    라우트  #/예산[/지역키]   지역키 = 시군구코드 7자리 · 시도키(서울…제주) · 전남광주(광주+전남 합산)
    칸      FX.slot.budget(el, {cd | sido})
@@ -74,7 +74,7 @@ function orgName(k){
 '.fb-pick{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:14px 0 4px}',
 '.fb-pick label{font-size:13px; color:var(--ink2)}',
 '.fb-pick select{font:inherit; font-size:14.5px; min-height:40px; padding:6px 10px; border:1px solid var(--rule); border-radius:4px; background:var(--panel); color:var(--ink); max-width:100%}',
-'.fb-note{font-size:13px; color:var(--ink2); border-left:3px solid var(--accent); padding:4px 0 4px 10px; margin:10px 0 0}',
+'.fb-note{font-size:13px; color:var(--ink2); padding:4px 0; margin:10px 0 0}',
 '.fb-tm{position:relative; width:100%; border-radius:4px; overflow:hidden; background:var(--rule); margin-top:4px}',
 '.fb-tb{position:absolute; box-sizing:border-box; border:1px solid var(--panel); padding:0; margin:0; background:var(--c); color:#fff; text-align:left; cursor:pointer; overflow:hidden; font:inherit}',
 '.fb-tb i{position:absolute; box-sizing:border-box; border-left:1px solid rgba(255,255,255,.32); border-top:1px solid rgba(255,255,255,.32); pointer-events:none}',
@@ -439,16 +439,16 @@ function srcBody(I){
 }
 function renderPage(I, k, R){
   var me = I.R[k], Y = R.y[I.base], pop = R.pop[I.base], isComb = k==='전남광주', tt = TYPE_TXT[me.t] || me.t;
-  if (!Y){ APP.innerHTML = '<div class="crumb"><a href="#">홈</a> › <a href="#/예산">예산 한눈에</a> › '+esc(me.n)+'</div>'+pickerHtml(I, k)+'<p class="muted">'+I.base+'년 예산 자료가 없어요.</p>'; bindPicker(I); return; }
-  document.title = '예산 한눈에 · '+me.n+' · 정치인 도감';
+  if (!Y){ APP.innerHTML = '<div class="crumb"><a href="#">홈</a> › <a href="#/예산">예산</a> › '+esc(me.n)+'</div>'+pickerHtml(I, k)+'<p class="muted">'+I.base+'년 예산 자료가 없어요.</p>'; bindPicker(I); return; }
+  document.title = '예산 · '+me.n+' · 정치인 도감';
   var sel = FB.cur && FB.cur.k===k ? FB.cur.sel : I.F.map(function(f, i){ return i; }).sort(function(a, b){ return (Y.F[b]||0)-(Y.F[a]||0); })[0];
   var stripF = FB.cur && FB.cur.k===k ? FB.cur.stripF : -1;
   FB.cur = {k:k, I:I, R:R, sel:sel, stripF:stripF};
   regNotes(I, k, R);
-  var h = '<div class="crumb"><a href="#">홈</a> › <a href="#/예산">예산 한눈에</a> › '+esc(me.n)+'</div>';
+  var h = '<div class="crumb"><a href="#">홈</a> › <a href="#/예산">예산</a> › '+esc(me.n)+'</div>';
   var place = isComb ? '광주·전남 합산' : me.t==='광역' ? SIDO_LONG[k] : me.s;
-  h += '<section class="pg" data-pg="bud"><header class="pg-hd">'+pickerHtml(I, k, true, FB.defMode)+'<h1 class="ui-h1">'+I.base+'년 '+esc(place)+' 예산 <span class="tn">'+esc(W(Y.T))+'</span></h1>'
-    + '<div class="fb-hdm"><span class="tn">본예산 · 기금 '+esc(W(Y.fund))+' 별도</span>'+TGS([prior(I) ? '취임 전 편성' : null])+IB('fbBud26', I.base+'년 예산')+'</div>';
+  h += '<section class="pg" data-pg="bud"><header class="pg-hd">'+pickerHtml(I, k, true, FB.defMode)+'<div class="fact-head"><div><h1 class="ui-h1">'+I.base+'년 '+esc(place)+' 예산 <span class="tn">'+esc(W(Y.T))+'</span></h1>'
+    + '<div class="fb-hdm"><span class="tn">본예산 · 기금 '+esc(W(Y.fund))+' 별도</span>'+TGS([prior(I) ? '취임 전 편성' : null])+IB('fbBud26', I.base+'년 예산')+'</div></div>'+(isComb?'':UI.factRegion(k))+'</div>';
   if (isComb) h += '<div class="fb-hdm">'+TGS(['광주+전남 합산'])+IB('fbMerge', '광주·전남 자료')+'<a class="lk" href="#/예산/광주">광주만</a> · <a class="lk" href="#/예산/전남">전남만</a></div>';
   else if (k==='광주' || k==='전남') h += '<div class="fb-hdm">'+TGS(['통합 전 자료'])+IB('fbMerge', '광주·전남 자료')+'<a class="lk" href="#/예산/전남광주">두 곳 합산 보기</a></div>';
   h += '</header>';
@@ -548,7 +548,7 @@ window.addEventListener('resize', function(){ clearTimeout(rsT); rsT = setTimeou
 
 FX.page.budget = function(arg){
   var k = fbKey(arg);
-  if (arg && !k){ APP.innerHTML = '<div class="crumb"><a href="#">홈</a> › <a href="#/예산">예산 한눈에</a></div><p class="muted" style="margin-top:20px">\''+esc(arg)+'\' 지역을 찾지 못했어요. <a class="lk" href="#/예산">지역 다시 고르기</a></p>'; return; }
+  if (arg && !k){ APP.innerHTML = '<div class="crumb"><a href="#">홈</a> › <a href="#/예산">예산</a></div><p class="muted" style="margin-top:20px">\''+esc(arg)+'\' 지역을 찾지 못했어요. <a class="lk" href="#/예산">지역 다시 고르기</a></p>'; return; }
   var fromDefault = !k; if (!k) k = fbDefaultKey() || '서울';
   FB.defMode = fromDefault ? (fbDefaultKey() ? 'my' : 'seoul') : null;
   APP.innerHTML = '<div class="skel">예산 자료를 불러오는 중이에요…</div>';
@@ -568,10 +568,10 @@ FX.slot.budget = function(el, data){
     var top = order.slice(0, 5), rest = T; top.forEach(function(i){ rest -= r.F[i]; });
     var parts = top.map(function(i){ return {k:I.F[i][1], v:r.F[i]*1e6, c:I.F[i][3]}; }); if (rest > 0) parts.push({k:'그 밖', v:rest*1e6, c:'var(--rule)'});
     var best = null; I.F.forEach(function(f, i){ if (f[0]==='160' || f[0]==='900') return; var d = (r.F[i]||0)-(r.F22[i]||0); if (!best || d > best.d) best = {i:i, d:d, p:r.F22[i] ? ((r.F[i]/r.F22[i])-1)*100 : null}; });
-    N('fbSlot', '예산 한눈에', {basis:['본예산 일반·특별회계 세출 총계(기금 제외)를 분야별로 나눴어요. 비율의 분모는 이 총계예요.', '가장 많이 늘어난 분야는 '+I.cmp+'년 본예산과 견준 값이에요. 예비비와 인건비·운영비는 뺐어요.', '전남광주는 통합 전 광주광역시와 전라남도 본예산을 더한 값이에요.', '출처: 행정안전부 지방재정365 재정데이터셋 「구조별 기능별 세출예산」('+I.base+'년 본예산, '+I.cmp+'년과 비교)'], caution:prior(I) ? [priorTxt(I)] : []});
-    var h = '<div class="fb-slot"><h4>예산 한눈에 '+IB('fbSlot', '예산 한눈에')+'<small>'+I.base+'년 본예산 '+esc(W(T))+' · 기금 제외</small></h4>'+TGS([prior(I) ? '취임 전 편성' : null, k==='전남광주' ? '광주+전남 합산' : null])+fbStack(parts, {label:'분야별 예산 구성'});
+    N('fbSlot', '예산', {basis:['본예산 일반·특별회계 세출 총계(기금 제외)를 분야별로 나눴어요. 비율의 분모는 이 총계예요.', '가장 많이 늘어난 분야는 '+I.cmp+'년 본예산과 견준 값이에요. 예비비와 인건비·운영비는 뺐어요.', '전남광주는 통합 전 광주광역시와 전라남도 본예산을 더한 값이에요.', '출처: 행정안전부 지방재정365 재정데이터셋 「구조별 기능별 세출예산」('+I.base+'년 본예산, '+I.cmp+'년과 비교)'], caution:prior(I) ? [priorTxt(I)] : []});
+    var h = '<div class="fb-slot"><h4>예산 '+IB('fbSlot', '예산')+'<small>'+I.base+'년 본예산 '+esc(W(T))+' · 기금 제외</small></h4>'+TGS([prior(I) ? '취임 전 편성' : null, k==='전남광주' ? '광주+전남 합산' : null])+fbStack(parts, {label:'분야별 예산 구성'});
     if (best && best.d > 0) h += META('가장 많이 는 분야('+I.cmp+'→'+I.base+') · '+esc(I.F[best.i][1])+' +'+esc(W(best.d))+(best.p!=null && isFinite(best.p) ? '('+sgn(best.p, 0)+'%)' : ''));
-    h += '<div class="pfoot rowset"><a class="rc" data-r="compact" href="#/예산/'+encodeURIComponent(k)+'">예산 한눈에 자세히 →</a></div>'+FOOT('fbSlot')+'</div>';
+    h += '<div class="pfoot rowset"><a class="rc" data-r="compact" href="#/예산/'+encodeURIComponent(k)+'">'+esc(r.n)+' 예산</a></div>'+FOOT('fbSlot')+'</div>';
     el.innerHTML = h;
   }).catch(function(){ el.remove(); });
 };
