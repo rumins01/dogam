@@ -23,8 +23,6 @@ html[data-ui] .ui-ph.big{width:64px;height:80px;flex:0 0 64px;border-radius:6px}
 html[data-ui=web] .ui-ph.big{width:80px;height:100px;flex-basis:80px}
 html[data-ui] .rc .ui-ph,html[data-ui] .ui-row .ui-ph{width:40px;height:48px;flex:0 0 40px;border:0;border-radius:6px}
 html[data-ui=web] .rc .ui-ph,html[data-ui=web] .ui-row .ui-ph{width:44px;height:52px;flex-basis:44px}
-html[data-ui] #homeMine .ui-ph{width:44px;height:52px;flex-basis:44px}
-html[data-ui=web] #homeMine .ui-ph{width:48px;height:56px;flex-basis:48px}
 html[data-ui] .ui-ph:has(img) img{width:100%;height:100%;filter:none}
 html[data-ui] .ui-tags[data-purpose=context] .ui-tag,html[data-ui] .fr-tags .ui-tag,html[data-ui] .fb-hdm .ui-tag,html[data-ui] .fc-hd .ui-tag{padding:0;border:0;border-radius:0;background:transparent;color:var(--ink2);font-size:13px}
 .ui-tags[data-purpose=context]{gap:4px 8px}.ui-meta{margin:4px 0 0}
@@ -63,9 +61,6 @@ html[data-ui] .rc[data-web-current] .ui-t::after{content:none}
 html[data-ui] .ui-info.inl{min-width:44px;min-height:44px;margin-block:-12px}
 html[data-ui] .mxvmy:is(.y,.n,.s){color:var(--ink2);background:transparent;border:0}
 html[data-ui] .vz-card [data-info]{vertical-align:middle}
-html[data-ui] .home-analysis>.rc[data-r=compact]{border:0;border-bottom:1px solid var(--rule2);border-radius:0;background:transparent;box-shadow:none;padding-inline:2px}
-html[data-ui] .home-analysis>.rc[data-r=compact]:hover{background:var(--bg2)}
-html[data-ui] .home-analysis>.rc[data-r=compact] .ui-t{font-size:15px}
 html[data-ui] .hqv .hqhead{border:0;border-block-start:1px solid var(--rule);border-radius:0;background:transparent;padding-inline:0;box-shadow:none}
 html[data-ui] .hqv .hqlede{margin-block:0}.hqv :is(.hqgrp,.hqseg) button{min-height:44px}
 html[data-ui] .qc .qc-pt{color:var(--ink2)}
@@ -77,3 +72,80 @@ section.pg[data-pg="person"] .fact-head>.fact-locator[data-size=person]{flex:non
 section.pg[data-pg="person"] .fact-head>.fact-locator[data-size=person] figcaption{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 html[data-ui=web] section.pg[data-pg="person"] .fact-head>.fact-locator[data-size=person]{width:96px;--fact-height:80px}
 @media(max-width:359px){section.pg[data-pg="person"] .fact-head>.fact-locator[data-size=person]{width:52px;--fact-height:52px}}
+
+/* Home owns its type scale and columns; shared people, charts and lists do not inherit these rules. */
+html[data-ui] #app:has(>.dg-home){max-width:none;width:100%;padding-inline:0;box-sizing:border-box}
+html[data-ui] #app>.dg-home{--h-section-size:22px;--h-outer:32px;box-sizing:border-box;width:calc(100% - 32px);max-width:none;margin:0 auto;display:flex;flex-direction:column;align-items:stretch;gap:0;padding:16px 0 calc(32px + var(--tabbarH,0px) + env(safe-area-inset-bottom,0px));color:var(--ink);font-family:inherit;font-size:15px;font-weight:400;line-height:24px}
+.dg-home *{box-sizing:border-box}
+.dg-home :is(.h-pair,.h-block,.h-search,.h-people,.h-figure,.h-area,.ui-tx){min-width:0}
+html[data-ui] #app .dg-home :where(.h-title,.h-section,.searchbox,.ui-list,.vz-card,#uiMore,#uiMore h2){margin:0;max-width:none}
+html[data-ui] #app .dg-home .h-search{padding:0;margin:0 0 24px}
+.dg-home #q{width:100%;min-height:48px;font-family:inherit;font-size:17px;font-weight:400;line-height:24px;padding-block:11px}
+.dg-home .h-pair{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:var(--h-outer)}
+.dg-home :is(.h-people,.h-figure,.h-block){margin:0}.dg-home .h-block{margin-block-start:var(--h-outer)}
+html[data-ui] #app .dg-home .h-title{font-size:34px;line-height:40px;font-weight:700;letter-spacing:-.02em;overflow-wrap:anywhere;word-break:keep-all}
+.dg-home .h-title a{color:inherit;text-decoration:none}
+.dg-home .h-title a:hover{text-decoration:underline;text-underline-offset:.15em}
+html[data-ui] #app .dg-home :is(.h-section,#uiMore h2){font-size:var(--h-section-size);line-height:32px;font-weight:700;letter-spacing:-.02em;padding:0}
+.dg-home .h-area{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-block-start:8px}
+.dg-home .h-area p{margin:0;min-width:0;font-size:13px;line-height:20px;overflow-wrap:anywhere}
+html[data-ui] .dg-home #mineClr{width:auto;min-height:44px;flex:none;font-size:15px;font-weight:600;margin:0;padding-inline:0}
+.dg-home .h-after{margin-top:8px}.dg-home .h-after a,.dg-home #locMe{min-height:44px;display:inline-flex;align-items:center;color:var(--accent);font-size:15px;font-weight:600;margin:0;padding-inline:0}
+html[data-ui] #app .dg-home :is(.h-primary,.h-index,.h-people-list,.h-choices){display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:16px 0 0;padding:0;border:0}
+html[data-ui] #app .dg-home :is(.h-primary,.h-people-list,.h-choices)>.rc{gap:8px;padding:8px 16px;min-height:72px;align-items:center;min-width:0}
+html[data-ui] #app .dg-home .h-primary>.rc{padding:16px;min-height:80px}
+html[data-ui] #app .dg-home :is(.ui-t,.rc-lead){font-size:17px;line-height:24px;font-weight:600}
+html[data-ui] #app .dg-home :is(.ui-s,.rc-lead small,.vz-meta,.vz-note,.h-pct,.h-key,.ui-tag,.vz-foot){font-size:13px;line-height:20px;font-weight:400}
+html[data-ui] #app .dg-home :is(.ui-ph,.rc-lead,.home-lead,.rc-icon){width:48px;flex:0 0 48px}
+html[data-ui] #app .dg-home .ui-ph{height:56px}
+.dg-home .home-lead{display:block}html[data-ui] #app .dg-home .rc-lead{text-align:right;width:max(48px,3ch);flex-basis:max(48px,3ch);white-space:nowrap}.dg-home .rc-lead small{display:block;margin:0}
+.dg-home :is(.rc-lead,.ui-v,.vz-bignum,.h-money,.h-pct){font-variant-numeric:tabular-nums}
+.dg-home .ui-v{text-align:end}.dg-home .ui-rv{white-space:normal;overflow-wrap:anywhere;text-align:end}
+html[data-ui] #app .dg-home .h-index{row-gap:0}
+html[data-ui] #app .dg-home .h-index>.rc{min-height:56px;padding:8px 0;border:0;border-bottom:1px solid var(--rule2);border-radius:0;background:transparent;box-shadow:none}
+html[data-ui] #app .dg-home .h-index>.rc:hover{background:var(--bg2)}
+html[data-ui] #app .dg-home .h-index .ui-t{font-size:15px;line-height:24px;font-weight:600}
+html[data-ui] #app .dg-home :is(.ui-t,.ui-s){white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.dg-home .h-figure{container-type:inline-size}
+html[data-ui] #app .dg-home #homeViz .vz-card{display:block;margin:0;padding:0;border:0;box-shadow:none;background:transparent}
+html[data-ui] #app .dg-home .vz-cap{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:start;margin:0}
+.dg-home .vz-cap .vz-tt{display:flex;align-items:start;gap:8px;min-width:0}
+html[data-ui] #app .dg-home .vz-cap .vz-title{min-width:0;font:inherit;white-space:normal;overflow-wrap:anywhere}
+html[data-ui] #app .dg-home .vz-cap .ui-info{position:static;flex:none;margin:0;width:44px;height:44px}
+html[data-ui] #app .dg-home .vz-bignum{display:block;justify-self:stretch;max-width:100%;text-align:end;font-size:var(--h-section-size);font-weight:700;line-height:32px;white-space:normal;overflow-wrap:anywhere}
+.dg-home .h-figure :is(.vz-stkw,.vz-note,.ui-tags,.vz-tbl,.vz-stkleg){margin:8px 0 0}
+.dg-home .vz-stkleg{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.dg-home .vz-stkleg>.h-legend-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,10ch) minmax(4ch,auto);align-items:baseline;column-gap:8px;white-space:normal;overflow:visible}
+.dg-home .vz-stkleg .h-key{display:block;min-width:0;white-space:normal;overflow:visible;overflow-wrap:anywhere}.dg-home .h-key i{display:inline-block;margin-inline-end:4px}
+.dg-home :is(.h-money,.h-pct){text-align:right;min-width:0;overflow-wrap:anywhere}
+.dg-home .h-money{font-size:15px;line-height:24px;font-weight:600}
+.dg-home .vz-tbl summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.dg-home .hmloc{margin-top:16px}.dg-home .hmloc .ui-fine{display:block;margin:8px 0 0;font-size:13px;line-height:20px}
+html[data-ui] #app .dg-home #uiMore h2{margin-bottom:16px}
+.dg-home .h-figure :is(svg,.vz-fig){max-width:100%}
+.dg-home #homeViz[aria-busy=true]{min-height:160px}.dg-home .h-loading{min-height:288px}
+html[data-ui=web] #app>.dg-home{--h-section-size:24px;--h-outer:40px;width:min(1200px,calc(100% - 64px));padding-block:24px 48px}
+@media(min-width:1024px){
+  html[data-ui=web] #app .dg-home :is(.h-pair,.h-primary){display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px}
+  html[data-ui=web] .dg-home .h-people{grid-column:span 8}html[data-ui=web] .dg-home .h-figure{grid-column:span 4}
+  html[data-ui=web] .dg-home .h-search{width:calc((100% - 48px)*2/3 + 24px)}
+  html[data-ui=web] .dg-home .h-primary>.rc{grid-column:span 4}
+}
+@media(min-width:832px) and (max-width:1023px){html[data-ui=web] #app .dg-home .h-primary{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
+@media(min-width:832px){html[data-ui=web] #app .dg-home .h-index{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}}
+@container (max-width:200px){.dg-home .vz-stkleg>.h-legend-row{grid-template-columns:minmax(0,1fr) minmax(4ch,auto)}.dg-home .h-key{grid-column:1/-1}.dg-home .h-money{grid-column:1}}
+
+.dg-home :where(a,button,input,summary){scroll-margin-block-start:calc(var(--navH,0px) + 8px);scroll-margin-block-end:calc(var(--tabbarH,0px) + 8px)}
+html[data-ui] #app .dg-home #locMe .ui-t{font-size:15px;font-weight:600}
+.dg-home #sg:not([hidden]){position:absolute;z-index:10;inset-inline:0;top:calc(100% + 8px);max-height:min(360px,55vh);overflow:auto;background:var(--panel);border:1px solid var(--rule);border-radius:12px}
+.dg-home #sg a{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 16px;min-height:44px;color:var(--ink);font-size:15px;line-height:24px;text-decoration:none}
+.dg-home #sg a+a{border-block-start:1px solid var(--rule2)}.dg-home #sg a:hover{background:var(--bg2)}.dg-home #sg a .muted{font-size:13px;line-height:20px}
+
+html[data-ui] #app .dg-home :is(#mineClr,#locMe){border-color:transparent;background:transparent;box-shadow:none}
+.dg-home .h-choices .fact-locator{order:1}.dg-home .h-choices .ui-chev{order:2}
+/* COS 2026-12-06: 왼쪽 수량은 숫자와 단위를 한 줄로(3명, 299명), 숫자가 카드 제목보다 튀지 않게 22px */
+html[data-ui] #app .dg-home .rc-lead{font-size:22px;line-height:28px;font-weight:700;width:64px;flex:0 0 64px;text-align:right;white-space:nowrap}
+html[data-ui] #app .dg-home .rc-lead small{display:inline;margin:0 0 0 2px;font-size:13px;font-weight:500}
+@media(max-width:359px){html[data-ui] #app .dg-home .rc-lead{font-size:20px;width:56px;flex-basis:56px}}
+.dg-home .vz-cap .vz-tt{flex-wrap:nowrap}.dg-home .vz-cap .vz-tt .ui-info{flex:none}
+@media(max-width:359px){html[data-ui] #app .dg-home .h-money{font-size:14px}html[data-ui] #app .dg-home .vz-cap .vz-title{font-size:20px;line-height:28px}}

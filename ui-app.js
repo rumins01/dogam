@@ -35,7 +35,7 @@ A+'#app section.pg[data-pg="person"]{padding-bottom:76px}',
 '@media (min-width:600px) and (max-width:839px){'+A+'#app{max-width:600px;margin-left:auto;margin-right:auto}}',
 /* 폴드 펼침(840 이상 터치): 2단. 하단 탭은 그대로 */
 '@media (min-width:840px){',
-'  '+A+'section.pg{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);column-gap:28px;align-items:start}',
+'  '+A+'section.pg:where(:not(.dg-home)){display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);column-gap:28px;align-items:start}',
 '  '+A+'section.pg>*{min-width:0}',
 '  '+A+'section.pg>.pg-hd{grid-column:1/-1}',
 '  '+A+'section.pg>.pg-list{grid-column:1;grid-row:2 / span 3}',

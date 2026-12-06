@@ -373,23 +373,34 @@ function fillSidoBiz(N){
 function renderHome(){
   document.title = '정치인 도감 · 우리를 대표하는 사람들';
   var h = '<div id="admStat" class="admstat" hidden></div>';
-  h += '<section class="pg" data-pg="home">';
-  h += '<header class="pg-hd"><div class="searchbox" style="margin-top:14px"><span class="ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5 18 18"/></svg></span><input id="q" placeholder="동 이름 또는 정치인 이름" autocomplete="off" aria-label="동 이름 또는 정치인 이름으로 찾기 (예: 옥수동, 박성준)" style="font-size:17px"><div class="sugg" id="sg" hidden></div></div></header>';
-  h += '<div class="pg-list" id="homeMine"></div>';
-  h += '<div class="pg-viz" id="homeViz" style="min-height:150px"></div>';
-  h += '<aside class="pg-side"><h2 class="ui-h2">주요 기록</h2><div class="ui-list rowset" data-density="card">';
+  h += '<section class="pg dg-home" data-pg="home">';
+  h += '<header class="pg-hd h-search"><div class="searchbox"><span class="ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5 18 18"/></svg></span><input id="q" placeholder="동 이름 또는 정치인 이름" autocomplete="off" aria-label="동 이름 또는 정치인 이름으로 찾기 (예: 옥수동, 박성준)"><div class="sugg" id="sg" hidden></div></div></header>';
+  h += '<div class="h-pair"><section class="h-people" id="homeMine" aria-busy="true"></section><section class="h-figure" id="homeViz" aria-busy="true"></section></div>';
+  h += '<section class="h-block h-main"><h2 class="h-section">주요 기록</h2><div class="ui-list rowset h-primary" data-density="card">';
   h += UI.row({href:'#/매칭', variant:'card', lead:{value:3,unit:'문항'}, t:'내 표결과 비교', s:'첫 단계'});
   h += UI.row({href:'#/의원', variant:'card', icon:'record', lead:{id:'hmNM',unit:'명'}, t:'국회의원', s:'표결·발의·발언·재산'});
   h += UI.row({href:'#/단체장', variant:'card', icon:'record', lead:{id:'hmNH',unit:'명'}, t:'단체장', s:'<span id="hmPl">약속과 맡은 살림</span>'});
-  h += '</div>';
-  h += '<h2 class="ui-h2">전국 통계</h2><div class="ui-list rowset home-analysis">';
+  h += '</div></section>';
+  h += '<section class="h-block h-stats"><h2 class="h-section">전국 통계</h2><div class="ui-list rowset h-index home-analysis">';
   HOME_SUB.forEach(function(x){ h += UI.row({href:'#/홈/'+x[0], t:'<span id="hmt-'+x[0]+'">'+x[1]+'</span>', s:x[2]?'<span id="hms-'+x[0]+'">'+x[2]+'</span>':'', cls:'sm'}); });
-  h += '</div><div id="uiMoreSlot"></div></aside>';
-  h += '<div class="pg-detail" data-empty="1"></div><div class="pg-act"></div>';
+  h += '</div></section><div class="h-block" id="uiMoreSlot"></div>';
   h += '</section>';
   APP.innerHTML = h;
   renderAdminStat();
   bindSearch();
+  UI.placeMore();
+  APP.querySelector('.dg-home').addEventListener('focusin', function(e){
+    var control=e.target;
+    if (!control.matches(':focus-visible')) return;
+    requestAnimationFrame(function(){
+      if (!control.isConnected || document.activeElement!==control) return;
+      var view=getComputedStyle(document.documentElement), r=control.getBoundingClientRect();
+      var top=(parseFloat(view.getPropertyValue('--navH'))||0)+8;
+      var bottom=innerHeight-(parseFloat(view.getPropertyValue('--tabbarH'))||0)-8;
+      if(r.top<top) window.scrollBy({top:r.top-top,behavior:'instant'});
+      else if(r.bottom>bottom) window.scrollBy({top:r.bottom-bottom,behavior:'instant'});
+    });
+  });
   homeMine('homeMine', 'homeViz');
   if (typeof loadMembers==='function') loadMembers().then(function(M){ var n = M.list.length; UI.rowLead('hmNM',n); var t = document.getElementById('hmt-dots'); if (t) t.textContent = '국회의원 '+n+'명의 기록 분포'; }).catch(function(){});
   if (typeof loadLocal==='function') loadLocal().then(function(L){ var n = (D.govs||[]).reduce(function(a,g){ return a+(g.pledges||[]).length; },0), hu = headUniq(L); hu.forEach(function(z){ n += (z.x.pledges||[]).length; }); var t = document.getElementById('hms-pledge'); if (t) t.textContent = '분야별 '+n.toLocaleString()+'건'; var t2 = document.getElementById('hmPl'); if (t2) t2.textContent = '약속 '+n.toLocaleString()+'건과 맡은 살림'; UI.rowLead('hmNH',(D.govs||[]).length + hu.length); var cn = L.meta && L.meta.contestedN; var t3 = document.getElementById('hms-votes'); if (t3 && cn) t3.textContent = '찬반이 갈린 표결 '+cn+'건'; }).catch(function(){});
