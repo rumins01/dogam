@@ -503,7 +503,7 @@ var LINK_SVG = '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stro
 let personMountId = 0;
 const personTabs = {
   mem:[['votes','표결 기록'],['bills','대표발의 법안'],['speech','발언'],['assets','재산'],['news','뉴스'],['report','의정 활동표']],
-  leader:[['pledges','약속'],['quotes','실린 말'],['budget','살림'],['council','의회'],['people','다른 정치인'],['sources','자료와 기준']],
+  leader:[['pledges','약속'],['quotes','언론 발언'],['budget','살림'],['council','의회'],['people','다른 정치인'],['sources','자료와 기준']],
 };
 function personUrl(raw = location.hash) {
   const split = raw.indexOf('?');
