@@ -352,7 +352,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .tagbar button em{font-style:normal;opacity:.6;font-variant-numeric:tabular-nums;font-size:0.65625rem;margin-left:4px}
 .qtgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:9px}
 .qtc{background:var(--panel);border:0;box-shadow:var(--sh);border-radius:var(--r);padding:18px 19px;
-  border-left:3px solid var(--pc4);display:flex;flex-direction:column;gap:9px}
+  display:flex;flex-direction:column;gap:9px}
 .qtc .qs2{font-size:0.84375rem;line-height:1.68;color:var(--ink)}
 .qtc .qs2::before{content:'“';color:var(--ink3);font-size:1.0625rem;line-height:0;margin-right:1px}
 .qtc .qs2::after{content:'”';color:var(--ink3);font-size:1.0625rem;line-height:0;margin-left:1px}
@@ -1935,6 +1935,11 @@ html.dg-inline #sheet .sec{min-width:0;overflow-wrap:anywhere}
 html.dg-inline #sheet .qtc{--pc4:var(--ink2)!important}
 html.dg-inline [data-inline-group=votes]{--pos:var(--accent);--neu:var(--ink2);--neg:var(--ink3)}
 html.dg-inline #cmpModal.on{top:var(--inline-visible-top,0px);bottom:auto;height:var(--inline-visible-height,480px);overflow:auto;box-sizing:border-box}
+</style><style>
+.qtc:not(.qclick){border-radius:0;border-top:1px solid var(--line);background:transparent;box-shadow:none;padding-inline:0}
+.qtc .qtg span{background:transparent;border-radius:0;padding-inline:0;color:var(--ink2)}
+.qtc .qs2::before,.qtc .qs2::after{color:inherit;font:inherit}
+.qcflow .cx.now{border-left-color:transparent;outline:1px solid var(--line)}
 </style></head>
 <body>
 <a class="skiplink" href="#grid">본문으로 건너뛰기</a>

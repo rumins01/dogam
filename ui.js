@@ -248,9 +248,9 @@ var rowCss=document.createElement('style'); rowCss.id='uiRowCss'; rowCss.textCon
 .rowset{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;border:0;min-width:0}.rowset[data-density=card]{gap:12px}.rowset[data-density=inset]{gap:0;padding:3px;border:1px solid var(--rc-e);border-radius:12px;background:var(--rc-s)}
 .rc[data-r]{--rh:64px;--py:8px;--px:12px;--rr:12px;display:flex;align-items:center;gap:10px;min-width:0;width:100%;min-height:var(--rh);box-sizing:border-box;margin:0;padding:var(--py) var(--px);color:var(--rc-t);background:var(--rc-s);border:1px solid var(--rc-e);border-radius:var(--rr);box-shadow:none;text-decoration:none;text-align:start;font:inherit;cursor:pointer;transition:background-color .12s,border-color .12s,transform .12s}
 .rc[data-r=card]{--rh:80px;--rr:16px;--py:14px;--px:16px;box-shadow:var(--rc-sh)}.rc[data-r=inset]{--rh:52px;--rr:0px;border:0;background:transparent}.rowset[data-density=inset]>:not([hidden])~:not([hidden]){border-block-start:1px solid var(--rc-e)}.rc[data-r=link]{--rh:44px;--rr:8px;--py:6px;--px:10px;width:auto;display:inline-flex;color:var(--rc-i);font-size:15px}
-.rc .ui-tx{min-width:0;flex:1}.rc .ui-t,.rc .ui-s{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:keep-all}.rc .ui-t{font-size:17px;line-height:24px;font-weight:650}.rc .ui-s{font-size:15px;line-height:21px;color:var(--rc-m)}.rc:not([data-r=card]) .ui-s{font-size:13px;line-height:19px}.rc-lead{flex:none;min-width:40px;font:700 24px/28px system-ui;color:var(--rc-i);font-variant-numeric:tabular-nums}.rc-lead small{font-size:13px;margin-inline-start:2px}.rc-icon{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:8px;color:var(--rc-i);background:var(--rc-tag)}.rc-icon svg{width:22px;height:22px}.rc .ui-ph{width:40px;height:40px}.rc[data-r=card] .ui-ph{width:48px;height:48px}.rc .ui-v{max-width:32%;overflow-wrap:anywhere}.rc .ui-chev{width:18px;height:18px;color:var(--rc-m)}.rc-badge{align-self:flex-start;background:var(--rc-tag);color:var(--rc-m);padding:1px 6px;border-radius:4px;font:600 13px/19px system-ui}
+.rc .ui-tx{min-width:0;flex:1}.rc .ui-t,.rc .ui-s{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:keep-all}.rc .ui-t{font-size:17px;line-height:24px;font-weight:650}.rc .ui-s{font-size:15px;line-height:21px;color:var(--rc-m)}.rc:not([data-r=card]) .ui-s{font-size:13px;line-height:19px}.rc-lead{flex:none;min-width:40px;font:700 24px/28px system-ui;color:var(--rc-i);font-variant-numeric:tabular-nums}.rc-lead small{font-size:13px;margin-inline-start:2px}.rc-icon{width:24px;height:24px;flex:none;display:grid;place-items:center;border-radius:0;color:var(--ink2);background:transparent}.rc-icon svg{width:22px;height:22px}.rc .ui-ph{width:40px;height:40px}.rc[data-r=card] .ui-ph{width:48px;height:48px}.rc .ui-v{max-width:32%;overflow-wrap:anywhere}.rc .ui-chev{width:18px;height:18px;color:var(--rc-m)}.rc-badge{align-self:flex-start;background:var(--rc-tag);color:var(--rc-m);padding:1px 6px;border-radius:4px;font:600 13px/19px system-ui}
 @media(hover:hover) and (pointer:fine){:where(html[data-ui=web]) .rc[data-r]:where(:not(:disabled,[aria-disabled=true])):hover{background:var(--rc-h);border-color:var(--rc-i)}}
-.rc[data-r]:is([data-web-current],[aria-current=true],[aria-current=page],[aria-checked=true],[aria-pressed=true],:has(input:checked)){border-color:var(--rc-i);background:var(--rc-on);box-shadow:inset 3px 0 var(--rc-i)}.rc[data-r]:not(:disabled,[aria-disabled=true]):active{background:var(--rc-p);transform:translateY(1px)}.rc[data-r]:focus-visible,.rc[data-r]:has(input:focus-visible){outline:3px solid var(--rc-i);outline-offset:2px}.rc[data-r]:is(:disabled,[aria-disabled=true]){background:var(--rc-tag);color:var(--rc-m);box-shadow:none;cursor:default}.rc[hidden],.rowset[hidden]{display:none!important}
+.rc[data-r]:is([data-web-current],[aria-current=true],[aria-current=page],[aria-checked=true],[aria-pressed=true],:has(input:checked)){border-color:var(--rc-i);background:var(--rc-on);box-shadow:none}.rc[data-r]:not(:disabled,[aria-disabled=true]):active{background:var(--rc-p);transform:translateY(1px)}.rc[data-r]:focus-visible,.rc[data-r]:has(input:focus-visible){outline:3px solid var(--rc-i);outline-offset:2px}.rc[data-r]:is(:disabled,[aria-disabled=true]){background:var(--rc-tag);color:var(--rc-m);box-shadow:none;cursor:default}.rc[hidden],.rowset[hidden]{display:none!important}
 .rc-acc{background:var(--rc-s);border:1px solid var(--rc-e);border-radius:12px}.rc-acc>summary.rc{border:0;list-style:none}.rc-acc>summary::-webkit-details-marker{display:none}.rc-acc>summary .ui-chev{transform:rotate(90deg)}.rc-acc[open]>summary .ui-chev{transform:rotate(-90deg)}.rc-acc[open]>summary{border-end-start-radius:0;border-end-end-radius:0}.rc-acc>.ui-accb{padding:8px 12px 12px}
 @media(max-width:359px){.rc[data-r]{gap:8px;--px:10px}.rc-lead{font-size:22px}.rc .ui-v{max-width:26%}}
 @media(prefers-reduced-motion:reduce){.rc[data-r],.rc .ui-chev{transition:none}.rc[data-r]:not(:disabled,[aria-disabled=true]):active{transform:none}}
@@ -271,17 +271,70 @@ var XI = '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="cu
 /* 받침에 따라 조사 고르기: UI.j('부천시','이에요','예요') = '부천시예요' */
 function j(w, a, b){ w = String(w==null?'':w); var c = w.charCodeAt(w.length-1); if (c>=0xAC00 && c<=0xD7A3) return w + (((c-0xAC00)%28) ? a : b); if (/[0-9]$/.test(w)) return w + ('013678'.indexOf(w.slice(-1))>=0 ? a : b); return w + a; }
 
-/* 사진: 경로가 있으면 사진, 없으면 성의 첫 글자 */
+/* 인물 식별: 이름과 같은 컨테이너에서 사진은 중복 낭독하지 않는다. */
 function ph(src, name, party, big){
-  var pc = party && typeof pcol==='function' ? pcol(party) : '';
-  return '<span class="ui-ph'+(big?' big':'')+'"'+(pc?' style="--pc:'+pc+'"':'')+'>'+'<span aria-hidden="true">'+e(String(name||'?').charAt(0))+'</span>'+(src?'<img src="'+e(src)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'</span>';
+  return src ? '<span class="ui-ph'+(big?' big':'')+'"><img class="fact-portrait" src="'+e(src)+'" alt="" loading="'+(big?'eager':'lazy')+'" decoding="async" width="'+(big?64:40)+'" height="'+(big?80:48)+'" onerror="this.parentElement.remove()"></span>' : '';
 }
-function psq(party){ return party ? '<i class="ui-psq" style="--pc:'+(typeof pcol==='function'?pcol(party):'')+'" aria-hidden="true"></i>' : ''; }
+function psq(){ return ''; }
+function metaLine(items){ return items.filter(x=>x!=null&&x!=='').map(e).join(' · '); }
+const factSido = new Set(['서울','부산','대구','인천','광주','대전','울산','세종','경기','강원','충북','충남','전북','전남','경북','경남','제주']);
+function factRegion(id,size='header'){
+  const key=String(id||'').replace(/^#/,''), b=window.__URI__?.basic?.[key];
+  if(factSido.has(key))return factMedia({kind:'sido',id:key,label:'전국에서 '+key+'의 위치',size});
+  return b ? factMedia({kind:'gu',id:key,label:b.sido+'에서 '+b.name+'의 위치',size}) : '';
+}
+function factMedia({kind,id='',label='',size='header',dong=''}){
+  if(kind==='portrait')return ph(id,label,null,size==='header');
+  if(!['kr','gu','sido','district','my'].includes(kind)||!/^[\d가-힣-]*$/.test(id))return '';
+  const key=kind+(id?'-'+id:'');
+  const box='<span class="fact-shape" aria-hidden="true"></span>';
+  if(size==='row')return '<span class="fact-locator" data-fact="'+e(key)+'" data-size="row" data-label="'+e(label)+'">'+box+'</span>';
+  return '<figure class="fact-locator" data-fact="'+e(key)+'" data-size="'+e(size)+'" data-dong="'+e(dong)+'" data-label="'+e(label)+'">'+box+'<figcaption></figcaption></figure>';
+}
+const factBytes = new Map();
+let factAvailable;
+function fetchFact(file){return fetch('local/media/'+file).then(r=>{if(!r.ok)throw Error('map media');return r.json();});}
+function mediaPath(encoded){
+  const bytes=atob(encoded), n=v=>String(Math.round(v/1.9*10)/10);
+  let path='', head=true;
+  for(let i=0;i<bytes.length;i++){
+    const code=bytes.charCodeAt(i);
+    if(code===255){path+='Z';head=true;}
+    else if(code===254){path+='M'+n(bytes.charCodeAt(++i))+' '+n(bytes.charCodeAt(++i))+'h.2';head=true;}
+    else {path+=(head?'M':' ')+n(code)+' '+n(bytes.charCodeAt(++i));head=false;}
+  }
+  return path;
+}
+let factUid=0;
+async function drawFact(el){
+  try{
+    const key=el.dataset.fact, list=await (factAvailable ||= fetchFact('available.json').then(a=>new Set(a)));
+    if(!list.has(key)){el.remove();return;}
+    if(!factBytes.has(key))factBytes.set(key,fetchFact('area/'+encodeURIComponent(key)+'.json'));
+    const data=await factBytes.get(key);if(!el.isConnected)return;
+    const ns='http://www.w3.org/2000/svg', make=tag=>document.createElementNS(ns,tag), svg=make('svg'), title=make('title');
+    const dot=el.dataset.dong && data.markers?.find(m=>m[0]===el.dataset.dong);
+    title.id='fact-map-'+(++factUid);
+    title.textContent=el.dataset.label+(dot?' · '+dot[0]+' 대표 위치 (현재 위치 아님)':'');
+    svg.setAttribute('viewBox','0 0 128 128');svg.setAttribute('preserveAspectRatio','xMidYMid meet');svg.setAttribute('role','img');svg.setAttribute('aria-labelledby',title.id);svg.append(title);
+    data.p.forEach((p,i)=>{if(!p)return;const path=make('path');path.setAttribute('class',['context','subject','district'][i]);path.setAttribute('d',mediaPath(p));path.setAttribute('fill-rule','evenodd');svg.append(path);});
+    if(dot){const c=make('circle');c.setAttribute('class','fact-dot');c.setAttribute('cx',dot[1]);c.setAttribute('cy',dot[2]);c.setAttribute('r','3.3');svg.append(c);}
+    el.querySelector('.fact-shape').replaceWith(svg);
+    const caption=el.querySelector('figcaption');if(caption)caption.textContent=data.caption+(dot?' · '+dot[0]+' 대표점':'');
+    else if(el.dataset.size==='row')svg.setAttribute('aria-hidden','true');
+  }catch(e){el.remove();}
+}
+const factObserver=new IntersectionObserver(entries=>entries.forEach(({target,isIntersecting})=>{if(isIntersecting){factObserver.unobserve(target);drawFact(target);}}),{rootMargin:'100px'});
+new MutationObserver(records=>records.forEach(record=>{
+  for(const n of record.addedNodes){if(n.nodeType!==1)continue;if(n.matches('.fact-locator'))factObserver.observe(n);n.querySelectorAll('.fact-locator').forEach(x=>factObserver.observe(x));}
+  for(const n of record.removedNodes){if(n.nodeType!==1)continue;if(n.matches('.fact-locator')&&!n.isConnected)factObserver.unobserve(n);n.querySelectorAll('.fact-locator').forEach(x=>{if(!x.isConnected)factObserver.unobserve(x);});}
+})).observe(document.body,{childList:true,subtree:true});
+
 /* F-1 리스트 행. o: {href|btn, ph(html), t, s, s2, v, attrs, cls, num, static} */
 function rowBase(o){
   var tag = o.href ? 'a' : (o.static ? 'div' : 'button');
   var at = o.href ? ' href="'+e(o.href)+'"' : (o.static ? '' : ' type="button"');
-  return '<'+tag+' class="ui-row'+(o.cls?' '+o.cls:'')+(o.static?' static':'')+'"'+at+(o.attrs||'')+'>'+(o.num!=null?'<span class="ui-num">'+o.num+'</span>':'')+(o.ph||'')+'<span class="ui-tx"><span class="ui-t">'+o.t+'</span>'+(o.s?'<span class="ui-s">'+o.s+'</span>':'')+(o.s2?'<span class="ui-s">'+o.s2+'</span>':'')+'</span>'+(o.v!=null&&o.v!==''?'<span class="ui-v">'+o.v+'</span>':'')+(o.static||o.noChev?'':CHEV)+'</'+tag+'>';
+  return '<'+tag+' class="ui-row'+(o.cls?' '+o.cls:'')+(o.static?' static':'')+'"'+at+(o.attrs||'')+'>'+(o.num!=null?'<span class="ui-num">'+o.num+'</span>':'')+(o.ph||'')+'<span class="ui-tx"><span class="ui-t">'+o.t+'</span>'+(o.s?'<span class="ui-s">'+o.s+'</span>':'')+(o.s2?'<span class="ui-s">'+o.s2+'</span>':'')+'</span>'+(o.v!=null&&o.v!==''?'<span class="ui-v">'+o.v+'</span>':'')+(o.static||o.noChev?'':'<span class="fact-current" aria-hidden="true">✓</span>'+CHEV)+'</'+tag+'>';
 }
 const RPATH=Object.freeze({district:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16 M15 5v16',map:'M12 21s7-6 7-12a7 7 0 1 0-14 0c0 6 7 12 7 12z M12 7a2 2 0 1 0 .01 0',record:'M6 3h12v18H6z M9 8h6 M9 12h6 M9 16h4'});
 function row(o){
@@ -464,7 +517,7 @@ function personRecords(o) {
   const pid = k => id+'-p-'+(mem && !['summary','report'].includes(k) ? 'engine' : k);
   const tabs = specs.map(([key,label],i) => {
     const hint = i && (mem || key!=='sources') ? String((o.rows||[])[i-1]?.s||'').replace(/<[^>]*>/g,'').trim() : '';
-    return `<button class="ps-chip" role="tab" type="button" id="${id}-t-${key}" data-panel="${key}" aria-controls="${pid(key)}" aria-selected="${!i}" tabindex="${i?-1:0}"${hint?' title="'+e(hint)+'" aria-label="'+e(label+' · '+hint)+'"':''}><b>${label}</b>${hint&&hint.length<=16?'<em>'+e(hint)+'</em>':''}</button>`;
+    return `<button class="ps-chip" role="tab" type="button" id="${id}-t-${key}" data-panel="${key}" aria-controls="${pid(key)}" aria-selected="${!i}" tabindex="${i?-1:0}"${hint?' title="'+e(hint)+'" aria-label="'+e(label+' · '+hint)+'"':''}><b>${label}</b></button>`;
   }).join('');
   const shells = specs.slice(1).filter(([k]) => !mem || k==='votes' || k==='report').map(([key])=>`<section class="ps-panel" role="tabpanel" id="${pid(key)}" aria-labelledby="${id}-t-${key}" tabindex="0" hidden></section>`).join('');
   return [`<div class="ps-records"><div class="ps-strip"><div class="ps-chips" role="tablist" aria-label="${e(o.head.name)} 기록">${tabs}</div></div><section class="ps-panel ps-summary" role="tabpanel" id="${pid('summary')}" aria-labelledby="${id}-t-summary" tabindex="0">`,`</section>${shells}<span class="ps-live" role="status"></span></div>`];
@@ -539,9 +592,9 @@ function person(o){
   o = o||{}; var h = o.head||{};
   var tags = [].concat(h.tags||[]).filter(Boolean);
   var s = '<section class="pg" data-pg="person" data-kind="'+e(o.kind||'mem')+'">';
-  s += '<header class="pg-hd"><div class="ui-phd">'+ph(h.photo, h.name, h.party, true)+'<div class="ui-tx"><h2 class="ui-q" style="margin:0">'+e(h.name||'')+'</h2>'+(h.line?'<span class="ui-s" style="white-space:normal">'+h.line+'</span>':'')+'</div></div>';
+  s += '<header class="pg-hd"><div class="fact-head"><div class="ui-phd">'+ph(h.photo, h.name, h.party, true)+'<div class="ui-tx"><h2 class="ui-q" style="margin:0">'+e(h.name||'')+'</h2>'+(h.line?'<span class="ui-s" style="white-space:normal">'+h.line+'</span>':'')+'</div></div>'+(h.media||'')+'</div>';
   if (h.sub) s += '<p class="ui-fine ps-sub">'+h.sub+'</p>';
-  if (tags.length || h.status) s += '<div class="ui-tags">'+tags.map(tag).join('')+(h.status&&h.status.tag?tag(h.status.tag):'')+'</div>';
+  if (tags.length || h.status) s += '<div class="ui-tags" data-purpose="context">'+tags.map(tag).join('')+(h.status&&h.status.tag?tag(h.status.tag):'')+'</div>';
   if (h.status && h.status.meta) s += '<p class="vz-meta">'+h.status.meta+'</p>';
   if(o.tabs && o.external) s += '<a class="ps-external ui-tbtn" href="'+e(o.external)+'" target="_blank" rel="noopener noreferrer" aria-label="나무위키 (새 창)">나무위키 ↗</a>';
   s += '</header>';
@@ -568,5 +621,5 @@ function person(o){
   if (!records && o.src) s += '<div class="pg-src">'+o.src+'</div>';
   return s+'</section>';
 }
-window.UI = {j:j, e:e, ph:ph, psq:psq, row:row, rowIcon:rowIcon, rowLead:rowLead, big:big, three:three, chip:chip, seg:seg, empty:empty, acc:acc, sheet:sheet, close:close, info:info, note:note, infoBtn:infoBtn, tag:tag, src:src, foot:foot, toast:toast, header:header, placeMore:placeMore, moreHtml:moreHtml, allHtml:allHtml, CHEV:CHEV, DOWN:DOWN, INFO:INFO, isSheet:function(){ return !!CUR; }, person:person, mountPersonTabs:mountPersonTabs, personUrl:personUrl, STAR_SVG:STAR_SVG, LINK_SVG:LINK_SVG, mode:mode, stage:stage, vizSize:vizSize, openDetail:openDetail, detailRenderers:detailRenderers, detailPane:detailPane, inertBg:inertBg};
+window.UI = {j:j, e:e, factMedia:factMedia, factRegion:factRegion, metaLine:metaLine, ph:ph, psq:psq, row:row, rowIcon:rowIcon, rowLead:rowLead, big:big, three:three, chip:chip, seg:seg, empty:empty, acc:acc, sheet:sheet, close:close, info:info, note:note, infoBtn:infoBtn, tag:tag, src:src, foot:foot, toast:toast, header:header, placeMore:placeMore, moreHtml:moreHtml, allHtml:allHtml, CHEV:CHEV, DOWN:DOWN, INFO:INFO, isSheet:function(){ return !!CUR; }, person:person, mountPersonTabs:mountPersonTabs, personUrl:personUrl, STAR_SVG:STAR_SVG, LINK_SVG:LINK_SVG, mode:mode, stage:stage, vizSize:vizSize, openDetail:openDetail, detailRenderers:detailRenderers, detailPane:detailPane, inertBg:inertBg};
 })();

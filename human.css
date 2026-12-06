@@ -1,0 +1,79 @@
+/* Editorial surfaces: reserve cards for actions, use rules for reading. */
+.fact-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.fact-head>div,.fact-head>h1,.fact-head>h2{min-width:0;overflow-wrap:anywhere}
+.fact-portrait{display:block;object-fit:cover;object-position:50% 20%;border-radius:6px;background:var(--bg2)}
+.fact-locator{flex:none;margin:0;max-width:100%;color:var(--ink2);min-width:0}
+.fact-locator svg,.fact-locator .fact-shape{display:block;width:100%;height:var(--fact-height,64px)}
+.fact-locator .context{fill:var(--bg2);stroke:var(--ink3);stroke-width:1;vector-effect:non-scaling-stroke}
+.fact-locator .subject{fill:var(--accent-soft,var(--bg2));stroke:var(--accent);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.fact-locator .district{fill:none;stroke:var(--ink);stroke-width:1.4;stroke-dasharray:3 2;vector-effect:non-scaling-stroke}
+.fact-locator .fact-dot{fill:var(--accent);stroke:var(--panel);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.fact-locator figcaption,.ui-meta{color:var(--ink2);font-size:13px;line-height:1.45}
+.fact-locator figcaption{margin-top:3px;text-align:center;overflow-wrap:anywhere}.fact-locator figcaption:empty{min-height:19px}
+.fact-locator[data-size=header]{width:88px}.fact-locator[data-size=person]{width:72px;--fact-height:56px}
+.fact-locator[data-size=row]{width:64px;--fact-height:56px}
+.fact-locator[data-size=neighborhood]{width:100%;--fact-height:128px;margin-block:8px 16px}
+.fact-locator[data-size=neighborhood] svg{background:var(--bg2);border-radius:6px}
+.fact-locator[data-size=compare]{width:min(100%,100px);--fact-height:66px;margin-inline:auto}
+html[data-ui=web] .fact-locator[data-size=header]{width:128px;--fact-height:88px}
+html[data-ui=web] .fact-locator[data-size=person]{width:112px;--fact-height:80px}
+html[data-ui=web] .fact-locator[data-size=row]{width:80px;--fact-height:64px}
+html[data-ui=web] .fact-locator[data-size=neighborhood]{width:220px;--fact-height:144px}
+html[data-ui] .ui-ph.big{width:64px;height:80px;flex:0 0 64px;border-radius:6px}
+html[data-ui=web] .ui-ph.big{width:80px;height:100px;flex-basis:80px}
+html[data-ui] .rc .ui-ph,html[data-ui] .ui-row .ui-ph{width:40px;height:48px;flex:0 0 40px;border:0;border-radius:6px}
+html[data-ui=web] .rc .ui-ph,html[data-ui=web] .ui-row .ui-ph{width:44px;height:52px;flex-basis:44px}
+html[data-ui] #homeMine .ui-ph{width:44px;height:52px;flex-basis:44px}
+html[data-ui=web] #homeMine .ui-ph{width:48px;height:56px;flex-basis:48px}
+html[data-ui] .ui-ph:has(img) img{width:100%;height:100%;filter:none}
+html[data-ui] .ui-tags[data-purpose=context] .ui-tag,html[data-ui] .fr-tags .ui-tag,html[data-ui] .fb-hdm .ui-tag,html[data-ui] .fc-hd .ui-tag{padding:0;border:0;border-radius:0;background:transparent;color:var(--ink2);font-size:13px}
+.ui-tags[data-purpose=context]{gap:4px 8px}.ui-meta{margin:4px 0 0}
+html[data-ui] .rc[data-web-current] .ui-chev{color:var(--accent);stroke-width:3}
+html[data-ui] .rc[data-web-current] .ui-t::after{content:'현재';font-weight:500;color:var(--accent);font-size:12px;margin-inline-start:6px}
+html[data-ui] .ps-chip[role=tab]{min-height:44px;border:0;border-bottom:2px solid transparent;box-shadow:none;border-radius:0;background:transparent}
+html[data-ui] .ps-chip[role=tab][aria-selected=true]{border-bottom-color:var(--accent);color:var(--ink);background:transparent}
+html[data-ui] [data-surface=editorial]{border:0;border-top:1px solid var(--rule);border-radius:0;background:transparent;box-shadow:none;padding:16px 0 0;min-width:0}
+html[data-ui] .qc .qc-who.rc,html[data-ui] .qc .qc-lnk.rc,html[data-ui] .qc .qc-more.rc,html[data-ui] .qc .qc-tx.rc{border:0;background:transparent;box-shadow:none;min-height:44px;padding-inline:2px}
+html[data-ui] .qc .qc-who.rc{gap:8px;flex-wrap:wrap}
+html[data-ui] .qc .qc-who:hover .qc-nm,html[data-ui] .qc .qc-tx.rc:hover,html[data-ui] .qc .qc-lnk{text-decoration:underline;text-underline-offset:.18em}
+html[data-ui] .qc .qc-src,html[data-ui] .qc .qc-tg span,html[data-ui] .plcard .plcs span{background:none;color:var(--ink2);padding:0;border:0;border-radius:0;font-size:13px}
+html[data-ui] .qc .qc-mk{font:inherit;color:inherit;opacity:1;vertical-align:baseline;margin:0}
+html[data-ui] .qc .qc-ph{width:40px;height:48px;flex:0 0 40px;border-radius:6px;border:none;background:none}
+html[data-ui=web] .qc .qc-ph{width:48px;height:56px;flex-basis:48px}
+html[data-ui] .qc .qc-ph img{object-fit:cover;width:100%;height:100%;filter:none}
+html[data-ui] .qc .qc-who:focus-visible,html[data-ui] .fact-head a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+html[data-ui] .pvrow{min-height:44px}.pvrow .pvn::before{content:'✓';visibility:hidden;color:var(--accent)}.pvrow.on .pvn::before{visibility:visible}
+.vp-yes,.pvbar .vp-yes,.mxvbar .y{background:var(--ink2)}
+.vp-no,.pvbar .vp-no,.mxvbar .n{background:repeating-linear-gradient(135deg,var(--ink3) 0 1px,var(--bg2) 1px 4px)}
+.vp-abstain,.pvbar .vp-abstain,.mxvbar .a{background:radial-gradient(var(--ink3) 1px,var(--bg2) 1.1px);background-size:4px 4px}
+.vp-skip,.pvbar .vp-skip{background:var(--bg2)}
+#map path.dn{stroke:var(--ink3);fill:var(--bg2)}#map path.dn.is-vacant{fill:url(#dg-vacant)}#map path.dn:hover,#map path.dn:focus{stroke:var(--accent);stroke-width:2}
+html[data-ui] .fact-caution{border-inline-start:0;border-radius:0;background:transparent;box-shadow:none;padding-inline-start:0;color:var(--ink2)}
+@media(max-width:359px){.fact-head{flex-wrap:wrap}.fact-locator[data-size=header]{width:72px}}
+@media(forced-colors:active){.fact-locator .subject{stroke:Highlight}.rc[data-r]:focus-visible{outline-color:Highlight}}
+:root{--grade-a:#3f5265;--grade-b:#596d81;--grade-c:#74879b;--grade-d:#96a5b4}
+:root[data-theme=dark]{--grade-a:#9fb6ce;--grade-b:#849bb2;--grade-c:#697f96;--grade-d:#54697d}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--grade-a:#9fb6ce;--grade-b:#849bb2;--grade-c:#697f96;--grade-d:#54697d}}
+.party-name{color:var(--ink2);font-size:.83em;font-weight:500}
+.fact-credits{margin-block-start:14px;border-top:1px solid var(--rule);padding-block-start:8px}.fact-credits summary{min-height:44px;cursor:pointer;padding-block:8px}.fact-credits p{margin:6px 0}
+html[data-ui] .plcard .pcat,html[data-ui] .qc .qc-tg span{border:0;background:none;padding-inline:0;color:var(--ink2)}
+html[data-ui] .fact-head .ui-phd .ui-q{overflow-wrap:anywhere;white-space:normal;text-overflow:clip}
+.fact-current{display:none}.rc[data-web-current] .fact-current{display:inline;color:var(--accent);flex:none}
+html[data-ui] .rc[data-web-current] .ui-t::after{content:none}
+html[data-ui] .ui-info.inl{min-width:44px;min-height:44px;margin-block:-12px}
+html[data-ui] .mxvmy:is(.y,.n,.s){color:var(--ink2);background:transparent;border:0}
+html[data-ui] .vz-card [data-info]{vertical-align:middle}
+html[data-ui] .home-analysis>.rc[data-r=compact]{border:0;border-bottom:1px solid var(--rule2);border-radius:0;background:transparent;box-shadow:none;padding-inline:2px}
+html[data-ui] .home-analysis>.rc[data-r=compact]:hover{background:var(--bg2)}
+html[data-ui] .home-analysis>.rc[data-r=compact] .ui-t{font-size:15px}
+html[data-ui] .hqv .hqhead{border:0;border-block-start:1px solid var(--rule);border-radius:0;background:transparent;padding-inline:0;box-shadow:none}
+html[data-ui] .hqv .hqlede{margin-block:0}.hqv :is(.hqgrp,.hqseg) button{min-height:44px}
+html[data-ui] .qc .qc-pt{color:var(--ink2)}
+html[data-ui] .fact-locator[data-size=person] figcaption{font-size:12px}
+/* 2026-12-06 COS: 사람 머리의 위치도는 이름 오른쪽 작은 그림으로(줄바꿈으로 아래로 떨어지지 않게), 캡션은 화면에서 숨기고 aria로 */
+section.pg[data-pg="person"] .fact-head{display:flex;align-items:flex-start;gap:12px;flex-wrap:nowrap}
+section.pg[data-pg="person"] .fact-head>.ui-phd{flex:1 1 auto;min-width:0}
+section.pg[data-pg="person"] .fact-head>.fact-locator[data-size=person]{flex:none;width:64px;--fact-height:64px;margin:0}
+section.pg[data-pg="person"] .fact-head>.fact-locator[data-size=person] figcaption{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html[data-ui=web] section.pg[data-pg="person"] .fact-head>.fact-locator[data-size=person]{width:96px;--fact-height:80px}
+@media(max-width:359px){section.pg[data-pg="person"] .fact-head>.fact-locator[data-size=person]{width:52px;--fact-height:52px}}

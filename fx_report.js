@@ -40,7 +40,7 @@ var ST = {g:'all', vs:null};
 '.fr-cms{display:flex; flex-wrap:wrap; gap:4px; margin-top:8px}',
 '.fr-cms span{font-size:12px; border:1px solid var(--rule); border-radius:4px; padding:1px 7px; color:var(--ink2); max-width:100%; overflow-wrap:anywhere}',
 '.fr-per{font-size:12px; color:var(--ink3); margin-top:8px; line-height:1.55}',
-'.fr-note{font-size:13px; border-left:3px solid var(--warn); padding:6px 10px; margin-top:10px; background:var(--bg2); color:var(--ink2); border-radius:0 4px 4px 0}',
+'.fr-note{font-size:13px; padding:6px 0; margin-top:10px; color:var(--ink2)}',
 '.fr-c2line{font-size:13.5px; margin-top:8px; color:var(--ink2)} .fr-c2line b{color:var(--fr-c2)}',
 '.fr-sec{margin:28px 0 0}',
 '.fr-sec>h2{font-size:18px; margin-bottom:2px; letter-spacing:-.02em}',
@@ -283,8 +283,8 @@ var RUB_NM = {dp:'민주당 현역 평가(21대)', cc:'경실련 공천배제 �
 function aboutNote(j){
   nt('frAbout', '의정 활동표', {
     how:['같은 정당·같은 상임위·같은 시·도와 견줄 수 있어요.', '비교할 의원 1명을 더하면 같은 그림에 주황색으로 함께 보여요.', '한 장으로 인쇄할 수 있어요.'],
-    basis:['국회의원 한 명의 표결·발의·발언 기록이 '+j.m.length+'명 가운데 어디쯤인지 분포로 보여 줘요.', '같은 기간·같은 계산법으로 센 숫자가 국회의원 '+j.m.length+'명 사이에서 어디쯤인지 보여 줄 뿐이에요.'],
-    caution:['이 화면은 점수나 순위를 매기지 않아요.']});
+    basis:['국회의원 '+j.m.length+'명의 표결·발의·발언 기록 분포예요.', '같은 기간과 계산 기준으로 국회의원 '+j.m.length+'명의 기록을 비교해요.'],
+    caution:['점수와 순위는 매기지 않아요.']});
 }
 
 /* ---------- 지표 ---------- */
@@ -424,7 +424,7 @@ function mkLines(j, met, m, g, small){
 }
 function metCard(j, met, m, c2, g){
   var v = met.get(m), v2 = c2 ? met.get(c2) : null;
-  var h = '<div class="fr-card" data-k="'+met.k+'"><h3><span>'+esc(met.t)+'</span>'+ib(met.ik, met.t)+'</h3>'+tagRow(met.tag);
+  var h = '<div class="fr-card" data-surface="editorial" data-k="'+met.k+'"><h3><span>'+esc(met.t)+'</span>'+ib(met.ik, met.t)+'</h3>'+tagRow(met.tag);
   h += '<div class="fr-val">'+(v!=null ? '<b class="tn">'+met.fmt(v)+'</b>' : '<b class="na">자료 없음</b>')+(c2 ? '<span class="c2 tn" title="'+esc(c2.nm)+'">'+esc(c2.nm)+' '+(v2!=null ? met.fmt(v2) : '자료 없음')+'</span>' : '')+'</div>';
   h += '<div class="fr-num">'+esc(v!=null ? met.num(m) : met.na(m))+'</div>';
   h += strip(j, met, m, c2, g);
@@ -450,7 +450,7 @@ function trendCard(j, kind, m, c2, g){
   } else {
     var key = kind==='bill' ? 'bq' : 'sq';
     title = kind==='bill' ? '분기별 대표발의' : '분기별 회의 발언 (위원으로)'; unit = kind==='bill' ? '건' : '구간'; fmt = function(v){ return nf(v)+unit; };
-    if (kind==='sp' && m.sp==null) return '<div class="fr-card"><h3><span>'+title+'</span></h3><p class="fr-num" style="margin-top:8px">자료 없음 · 동명이인</p></div>';
+    if (kind==='sp' && m.sp==null) return '<div class="fr-card" data-surface="editorial"><h3><span>'+title+'</span></h3><p class="fr-num" style="margin-top:8px">자료 없음 · 동명이인</p></div>';
     j.meta.q.forEach(function(l, i){
       var gv = G.map(function(x){ return x[key] ? x[key][i] : null; }).filter(function(v){ return v!=null; });
       cols.push({l:l, full:l+(i===0 ? (kind==='bill' ? ' (5월 30일부터)' : ' (6월 5일부터)') : i===j.meta.q.length-1 ? ' ('+(+P.bill.to.slice(5,7))+'월 '+(+P.bill.to.slice(8,10))+'일까지)' : ''), a:m[key] ? m[key][i] : null, b:c2 && c2[key] ? c2[key][i] : null, md:gv.length>=3 ? med(gv) : null, ad:1});
@@ -458,7 +458,7 @@ function trendCard(j, kind, m, c2, g){
   }
   var mx = kind==='sess' ? 100 : Math.max(1, Math.max.apply(null, cols.map(function(c){ return Math.max(c.a||0, c.b||0, c.md||0); })));
   var top = kind==='sess' ? '100%' : fmt(mx);
-  var h = '<div class="fr-card"><h3><span>'+title+'</span></h3>'+(kind==='sp' ? tagRow(['4분기 국감']) : '');
+  var h = '<div class="fr-card" data-surface="editorial"><h3><span>'+title+'</span></h3>'+(kind==='sp' ? tagRow(['4분기 국감']) : '');
   h += '<div class="fr-trw"><div class="fr-tay" aria-hidden="true"><span>'+esc(top)+'</span><span>0</span></div><div class="fr-tr" role="img" aria-label="'+esc(title+' (세로 0부터 '+top+'까지): '+cols.map(function(c){ return c.l+' '+(c.a!=null ? fmt(c.a) : '기록 없음'); }).join(', '))+'">';
   cols.forEach(function(c){
     var tip = c.full+' · 이 의원 '+(c.a!=null ? fmt(c.a) : '기록 없음')+(c2 ? ' · '+c2.nm+' '+(c.b!=null ? fmt(c.b) : '기록 없음') : '')+(c.md!=null ? ' · '+gl+' 중앙값 '+fmt(c.md) : '');
@@ -586,7 +586,7 @@ function srcBody(j, m){
   h += '<h3>출처</h3>'+li(['원자료: 열린국회정보 OpenAPI(의원 인적사항·발의 법률안·표결 의안·의원별 찬반·영상회의록 발언 목록, 공공누리 제1유형) · 정치인 도감 수집본 '+esc(j.meta.gen)+'.', '기간: 본회의 표결 '+dshort(P.vote.from)+'부터 '+dshort(P.vote.to)+'까지 '+nf(P.vote.n)+'건 · 법안 '+dshort(P.bill.termFrom)+'부터 '+dshort(P.bill.to)+'까지 · 회의 발언 '+dshort(P.sp.from)+'부터 '+dshort(P.sp.to)+'까지.']);
   h += '<h3>공개 평가 기준</h3>'+li(j.meta.rubrics.map(function(r){ return '<span class="fr-noprint"><b>'+esc(RUB_NM[r.id])+'</b>: '+esc(r.org)+' 「'+esc(r.doc)+'」('+esc(r.when)+'). '+esc(r.note)+' 출처 '+r.src.map(function(s){ return '<a href="'+esc(s.u)+'" target="_blank" rel="noopener">'+esc(s.t)+'</a>'; }).join(', ')+'</span><span class="fr-ponly"><b>'+esc(RUB_NM[r.id])+'</b>: '+esc(r.org)+' 「'+esc(r.doc)+'」('+esc(r.when)+'). 배점과 기사 링크는 화면의 「자료와 기준」에 있어요.</span>'; }));
   h += '<h3>계산 기준</h3>'+li(mets(j).map(function(x){ var n = x.note(null); return '<b>'+esc(x.t)+'</b>: '+n.basis.join(' ')+(n.caution ? ' '+n.caution.join(' ') : ''); }).concat(['<b>중앙값</b>: 줄 세웠을 때 가운데 값이에요(짝수면 가운데 둘 중 뒤).', '<b>회기·분기 그림</b>: 표결이 10건 안 된 회기 '+j.sessSmall.length+'곳('+sm+')은 뺐어요. 첫 분기와 마지막 분기는 기간이 짧아요.']));
-  h += '<h3>주의</h3>'+li(['이 화면은 점수나 순위를 매기지 않아요. 같은 기간·같은 계산법으로 센 숫자가 국회의원 '+j.m.length+'명 사이에서 어디쯤인지 보여 줄 뿐이에요.', '표결 참여율은 출석률이 아니고, 발의·발언 건수는 법안의 무게나 발언의 질을 담지 않아요.']);
+  h += '<h3>주의</h3>'+li(['이 화면은 점수나 순위를 매기지 않아요. 같은 기간과 계산 기준으로 국회의원 '+j.m.length+'명의 기록을 비교해요.', '표결 참여율은 출석률이 아니고, 발의·발언 건수는 법안의 무게나 발언의 질을 담지 않아요.']);
   return h+'</div>';
 }
 /* ---------- 한 장 활동표 ---------- */

@@ -55,7 +55,7 @@ html[data-ui="web"] .pg:is([data-pg="asm"],[data-pg="head"]) .pg-list .rc[data-r
 html[data-ui="web"] #dgCmpBar{position:static;transform:none;max-width:100%;flex-wrap:wrap;margin:8px 0}
 html[data-ui="web"] #dgCmpBar:not(.on){display:none}
 html[data-ui="web"] #dgCmpBar .go{color:var(--bg);background:var(--ink2)}
-html[data-ui="web"] .pg .vz-card{border-radius:var(--web-radius);padding:var(--web-pad);margin:0 0 16px;background:var(--web-surface)}
+html[data-ui="web"] .pg .vz-card:not([data-surface=editorial]){border-radius:var(--web-radius);padding:var(--web-pad);margin:0 0 16px;background:var(--web-surface)}
 html[data-ui="web"] .pg .vz-cap{margin-bottom:16px;gap:6px;align-items:flex-start}
 html[data-ui="web"] .pg .vz-title{font-size:18px;line-height:1.35}
 html[data-ui="web"] .pg .vz-bignum{font-size:clamp(21px,2.1vw,30px);letter-spacing:-.04em}
@@ -72,7 +72,7 @@ html[data-ui="web"] #app .pg:is([data-pg="asm"],[data-pg="head"]):has(>.pg-detai
 html[data-ui="web"] #app .pg:is([data-pg="asm"],[data-pg="head"])>.pg-detail[data-empty="1"]{display:block;grid-area:viz;width:0;height:0;overflow:hidden;pointer-events:none}
 html[data-ui="web"] .pg:is([data-pg="asm"],[data-pg="head"]):has(>.pg-detail[data-empty="0"]) :is(.pg-viz#msViz,.pg-viz#hlViz){display:none}
 html[data-ui="web"] .pg:is([data-pg="asm"],[data-pg="head"]) :is(#msViz,#hlViz){position:sticky;top:var(--web-sticky)}
-html[data-ui="web"] .pg:is([data-pg="asm"],[data-pg="head"]) :is(#msViz,#hlViz) .vz-card{padding:clamp(16px,2.35vw,32px)}
+html[data-ui="web"] .pg:is([data-pg="asm"],[data-pg="head"]) :is(#msViz,#hlViz) .vz-card:not([data-surface=editorial]){padding:clamp(16px,2.35vw,32px)}
 html[data-ui="web"] #msViz .vz-svg{height:168px}
 html[data-ui="web"] #hlViz .vz-bh{min-height:45px}
 html[data-ui="web"] #app .pg .mgrid{grid-template-columns:minmax(0,1fr)}
@@ -105,7 +105,7 @@ html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-stat>.ui-3>div+div{b
 html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-stat>.ui-minis{display:grid;gap:5px;margin:8px 0 0}
 html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-stat>.ui-minis>span{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
 html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-viz{margin-top:0}
-html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-viz>.vz-card{margin:0;padding:16px}
+html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-viz>.vz-card:not([data-surface=editorial]){margin:0;padding:16px}
 html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-list>.ui-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border:0}
 html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-src{grid-area:src;min-width:0}
 @container(max-width:540px){
