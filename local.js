@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 91;
+var LOCAL_V = 92;
 var LOCAL_P = null;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
@@ -2712,11 +2712,14 @@ function drawDots(M, mine){
   var h = '<div class="sechead"><div><h2>국회의원 '+vals.length+'명은 어디쯤에 있을까</h2><p class="lead" style="font-size:14.5px">점 하나가 의원 한 명이에요. 누르면 그 의원의 기록이 열려요.'+(meM && meV!=null ? ' 큰 점은 <b>우리 의원 '+esc(josa(meM.name,'이에요','예요'))+'</b>('+mt[3](meV)+').' : '')+'</p></div></div>';
   h += '<div class="chiprow hdm" role="tablist" aria-label="기준">'+HD_METRICS.map(function(x){ return '<button class="chip sm'+(x[0]===mt[0]?' on':'')+'" data-m="'+x[0]+'" role="tab" aria-selected="'+(x[0]===mt[0])+'">'+x[1]+'</button>'; }).join('')+'</div>';
   h += '<div class="dotplot" style="height:'+H+'px; --ds:'+(DS-1)+'px" role="img" aria-label="'+esc(mt[1])+' 분포, 의원 '+vals.length+'명">';
-  bins.forEach(function(b, bi){ b.forEach(function(x, k){ var me = meM && x.m.cd===meM.cd, dim = HD.party && x.m.party!==HD.party; h += '<a class="dot'+(me?' me':'')+(dim?' dim':'')+'" href="'+memHref(x.m)+'" style="left:'+((bi+0.5)/NB*100).toFixed(2)+'%; bottom:'+(22+k*DS)+'px; --pc:'+((me || (HD.party && x.m.party===HD.party)) ? 'var(--vz-hi)' : 'var(--vz-all)')+'" data-tip="'+esc(x.m.name+' · '+x.m.party+' · '+mt[1]+' '+mt[3](x.v))+'" aria-label="'+esc(x.m.name+' '+mt[3](x.v))+'">'+(me && meM.ph ? '<img src="local/'+esc(meM.ph)+'" alt="">' : '')+'</a>'; }); });
+  bins.forEach(function(b, bi){ b.forEach(function(x, k){ var me = meM && x.m.cd===meM.cd, dim = HD.party && x.m.party!==HD.party; h += '<a class="dot'+(me?' me':'')+(dim?' dim':'')+'" href="'+memHref(x.m)+'" style="left:'+((bi+0.5)/NB*100).toFixed(2)+'%; bottom:'+(22+k*DS)+'px; --pc:'+(me ? 'var(--vz-me,#D97706)' : (HD.party && x.m.party===HD.party) ? 'var(--ink)' : 'var(--vz-all)')+'" data-tip="'+esc(x.m.name+' · '+x.m.party+' · '+mt[1]+' '+mt[3](x.v))+'" aria-label="'+esc(x.m.name+' '+mt[3](x.v))+'">'+(me && meM.ph ? '<img src="local/'+esc(meM.ph)+'" alt="">' : '')+'</a>'; }); });
   var mx = ((Math.min(med, hi)-lo)/((hi-lo)||1)*100);
   h += '<i class="dpmed" style="left:'+mx.toFixed(2)+'%"><span>중앙값 '+mt[3](med)+'</span></i>';
-  h += '<div class="dpax"><span>'+mt[3](lo)+'</span><span>'+mt[3](hi)+(capped?' 이상':'')+'</span></div></div>';
-  h += '<p class="fine">'+mt[4]+' 기록이 있는 '+vals.length+'명이에요.'+(capped?' 가장 많은 3%는 오른쪽 끝 칸에 모았어요.':'')+' 정당을 고르면 그 정당 의원이 진하게 보여요.</p>';
+  var axT = function(v){ return String(mt[3](v)).replace(/\.0(?=%)/, ''); };
+  h += '<div class="dpax"><span>'+axT(lo)+'</span><span>'+axT(hi)+(capped?' 이상':'')+'</span></div></div>';
+  /* 정당을 고르면: 고른 정당은 진한 먹색, 나머지는 옅게. 정당색과 헷갈리지 않게 그림에는 정당색을 쓰지 않아요 */
+  if (HD.party) h += '<div class="vz-leg" style="margin-top:8px"><span><i class="lg-dot" style="background:var(--ink)" aria-hidden="true"></i>'+esc(HD.party)+' '+(parties[HD.party]||0)+'명</span><span><i class="lg-dot" style="background:var(--vz-all);opacity:.45" aria-hidden="true"></i>다른 의원</span></div>';
+  h += '<p class="fine">'+mt[4]+' 기록이 있는 '+vals.length+'명이에요.'+(capped?' 가장 많은 3%는 오른쪽 끝 칸에 모았어요.':'')+' 정당을 고르면 그 정당 의원만 진한 점으로 보여요.</p>';
   h += '<div class="chiprow hdp">'+['<button class="chip sm'+(HD.party?'':' on')+'" data-p="">모든 정당</button>'].concat(Object.keys(parties).sort(function(a,b){ return parties[b]-parties[a]; }).map(function(p){ return '<button class="chip sm'+(HD.party===p?' on':'')+'" data-p="'+esc(p)+'"><i class="psw" style="background:'+pcol(p)+'"></i>'+esc(p)+' '+parties[p]+'</button>'; })).join('')+'</div>';
   box.innerHTML = h;
   box.querySelectorAll('[data-m]').forEach(function(b){ b.addEventListener('click', function(){ HD.metric = b.dataset.m; drawDots(M, mine); }); });
@@ -2794,7 +2797,7 @@ window.FX = window.FX || {page:{}, slot:{}};
 /* 공통 규칙 (2026-12-04): hidden 속성은 어떤 클래스의 display보다 우선한다.
    .msmorebtn{display:block}처럼 display를 정한 요소는 hidden을 붙여도 그대로 보여서, 다 본 뒤에도 '더 보기'가 남고 숫자가 음수로 내려갔다.
    index.html이 캐시에 남아 있어도 적용되게 여기서도 넣는다. */
-(function(){ if (document.getElementById('basecss')) return; var st = document.createElement('style'); st.id = 'basecss'; st.textContent = '[hidden]{display:none !important} .pnamu{display:inline-flex; align-items:center; min-height:32px; margin-top:6px; font-size:13.5px; font-weight:600; color:var(--accent); text-decoration:none} .pnamu:hover{text-decoration:underline}'; document.head.appendChild(st); })();
+(function(){ if (document.getElementById('basecss')) return; var st = document.createElement('style'); st.id = 'basecss'; st.textContent = '[hidden]{display:none !important} .dot.dim{opacity:.38} .pnamu{display:inline-flex; align-items:center; min-height:32px; margin-top:6px; font-size:13.5px; font-weight:600; color:var(--accent); text-decoration:none} .pnamu:hover{text-decoration:underline}'; document.head.appendChild(st); })();
 /* '더 보기' 버튼 문구: 남은 게 없으면 null(버튼을 그리지 않는다). step은 한 번에 더 보이는 수 */
 function moreText(rem, step, unit){ rem = Math.max(0, rem|0); if (!rem) return null; var n = Math.min(step, rem); return n+(unit||'건')+' 더 보기'+(rem > n ? ' <span class="muted">(남은 '+rem.toLocaleString()+(unit||'건')+')</span>' : ''); }
 function fxSlot(kind, data){ var a = ''; for (var k in data) if (data[k]!=null) a += ' data-'+k+'="'+esc(String(data[k]))+'"'; return '<div class="fxslot" data-fx="'+kind+'"'+a+'></div>'; }
