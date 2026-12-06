@@ -1829,7 +1829,7 @@ function open(x){
     </div>`).join('');
 
   sheet.innerHTML = `
-  <div class="sh-hd" style="--pc:${pc(x.party)}">
+  <div class="sh-hd" style="--pc:${pc(x.party)}"><span class="dg-summary-grip" aria-hidden="true"></span>
     <div class="row">
       ${avatar(x,'phL')}
       <div>
@@ -3571,7 +3571,7 @@ function applyRoute(){
     dy=e.touches[0].clientY-sy;
     if(dy<=0){ sh.style.transform=''; return; }
     if(sh.scrollTop>0){ on=false; reset(); return; }
-    sh.style.transform='translate(-50%,'+dy+'px)';
+    sh.style.transform=document.documentElement.classList.contains('dg-summary-sheet')?'translateY('+dy+'px)':'translate(-50%,'+dy+'px)';
   },{passive:true});
   const end=()=>{
     if(!on) return; on=false;

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><script>(function(){var e=/[?&]embed=1/.test(location.search);if(!e&&window.top===window.self){location.replace("../"+location.hash);return;}if(e)document.documentElement.classList.add("embed");})();</script><style>html.embed .mast,html.embed .navbar,html.embed .skiplink{display:none!important}html.embed body{background:transparent}html.sheetmode,html.sheetmode body{background:transparent!important}html.sheetmode body>*:not(#sheet):not(#scrim):not(#gtip):not(#dtoast):not(#cmpModal):not(script):not(style){visibility:hidden!important}html.sheetmode #cmpbar{display:none!important}html.embed #insBox,html.embed .heroq{display:none!important}</style>
+<head><script>(function(){var e=/[?&]embed=1/.test(location.search);if(!e&&window.top===window.self){location.replace("../"+location.hash);return;}if(e){document.documentElement.classList.add("embed");if(window.frameElement?.dataset.summarySheet==="1")document.documentElement.classList.add("sheetmode","dg-summary-sheet","dg-sheet-staged");}})();</script><style>html.embed .mast,html.embed .navbar,html.embed .skiplink{display:none!important}html.embed body{background:transparent}html.sheetmode,html.sheetmode body{background:transparent!important}html.sheetmode body>*:not(#sheet):not(#scrim):not(#gtip):not(#dtoast):not(#cmpModal):not(script):not(style){visibility:hidden!important}html.sheetmode #cmpbar{display:none!important}html.embed #insBox,html.embed .heroq{display:none!important}</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="제22대 국회의원 299명의 표결·발의·재산·발언을 국회 공공데이터로 한눈에. 지역구 지도, 표결 매칭, 의원 비교, 데이터 내려받기까지.">
@@ -1940,6 +1940,17 @@ html.dg-inline #cmpModal.on{top:var(--inline-visible-top,0px);bottom:auto;height
 .qtc .qtg span{background:transparent;border-radius:0;padding-inline:0;color:var(--ink2)}
 .qtc .qs2::before,.qtc .qs2::after{color:inherit;font:inherit}
 .qcflow .cx.now{border-left-color:transparent;outline:1px solid var(--line)}
+</style><style>
+html.dg-summary-sheet.sheetmode body>*:not(#sheet,#scrim,#gtip,#dtoast,#cmpModal,script,style){display:none!important}
+html.dg-summary-sheet #sheet{transition:transform .28s cubic-bezier(.22,.72,.26,1)}
+html.dg-summary-sheet.dg-sheet-staged #sheet{transition:none;transform:translate(-50%,103%)}
+html.dg-summary-sheet.dg-sheet-staged #scrim{opacity:0;transition:none}
+.dg-summary-grip{display:none}
+@media(max-width:640px){
+  html.dg-summary-sheet.dg-sheet-staged #sheet{transform:translateY(100%)}
+  html.dg-summary-sheet .dg-summary-grip{position:absolute;display:block;top:0;left:50%;transform:translateX(-50%);width:92px;height:23px;z-index:7;touch-action:pan-x pinch-zoom}
+}
+@media(prefers-reduced-motion:reduce){html.dg-summary-sheet #sheet,html.dg-summary-sheet #scrim{transition:none}}
 </style></head>
 <body>
 <a class="skiplink" href="#grid">본문으로 건너뛰기</a>

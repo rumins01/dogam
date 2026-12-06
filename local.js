@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 94;
+var LOCAL_V = 96;
 var LOCAL_P = null;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
@@ -496,7 +496,7 @@ function engineHook(){
      옛 앱은 데이터를 다 받은 뒤 open()을 여러 번 다시 정의하므로, 바뀔 때마다 다시 끼운다. */
   /* 엔진 주소 → 바깥 주소 (기록만 바꾸고 다시 그리지 않음) */
   function up(){
-    if (ENG.mute) return;
+    if (ENG.mute || ENG.retSum?.wrap && (ENG.retSum.closing || !cw.document.getElementById('sheet')?.classList.contains('on'))) return;
     var hh = document.getElementById('engHost'); if (!hh || hh.hidden) return;
     if (ENG.sheet && (ENG.mode==='cmp' || ENG.mode==='bill')) return;
     var h = cw.location.hash || '';
@@ -965,7 +965,11 @@ function amanW(v){ var w = (v||0)*1000, a = Math.abs(w); if (a >= 1e8 && a < 1e1
 var CHO = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
 var CHO_BASE = {'ㄲ':'ㄱ','ㄸ':'ㄷ','ㅃ':'ㅂ','ㅆ':'ㅅ','ㅉ':'ㅈ'};
 function choOf(s){ var c = s.charCodeAt(0)-0xAC00; if (c<0||c>11171) return '#'; var k = CHO[Math.floor(c/588)]; return CHO_BASE[k]||k; }
+/* 추천순(2026-12-06 소유자 지시): 우리 동네 지역구 의원 → 관심(별표) 의원 → 최근 7일 활동(회의 발언·대표발의·관련 보도) 많은 순 → 최근 활동일 → 가나다. 잘하고 못함의 순위가 아니에요 */
+var REC_P = {};
+function recPri(){ var p = {}, me = myPlace(), L = window.LOCAL || (typeof LOCAL!=='undefined' ? LOCAL : null); if (me && L && L.reps){ var sg = null; try{ sg = localStorage.getItem('dg_my_sg'); }catch(e){} var sgs = sg ? [sg] : ((L.index||{})[me.cd]||[]).map(function(d){ return d.sg; }); sgs.forEach(function(s){ var r = L.reps[s]; if (r && r.cd) p[r.cd] = 2; }); } lsArr(STAR_K).forEach(function(cd){ if (!p[cd]) p[cd] = 1; }); return p; }
 var MS_SORT = [
+  ['rec','추천순', function(a,b){ return ((REC_P[b.cd]||0)-(REC_P[a.cd]||0)) || ((b.r7||0)-(a.r7||0)) || String(b.la||'').localeCompare(String(a.la||'')) || a.name.localeCompare(b.name,'ko'); }],
   ['name','가나다 순', function(a,b){ return a.name.localeCompare(b.name,'ko'); }],
   ['reele','다선 순', function(a,b){ return reN(b.reele)-reN(a.reele); }],
   ['age','나이 많은 순', function(a,b){ return String(a.bd||a.by||'9999').localeCompare(String(b.bd||b.by||'9999')); }],
@@ -983,7 +987,7 @@ var MS_SORT = [
   ['again','1년 새 많이 는 순', function(a,b){ return (b.at==null?-1e15:b.at-b.ap)-(a.at==null?-1e15:a.at-a.ap); }],
   ['news','5년 보도 많은 순', function(a,b){ return b.nw-a.nw; }]
 ];
-var MS = {sort:'name', party:'', sido:'', q:'', star:false, dense:false, all:false};
+var MS = {sort:'rec', party:'', sido:'', q:'', star:false, dense:false, all:false};
 function reN(s){ return s==='초선'?1 : s==='재선'?2 : (parseInt(s)||1); }
 var CHO19 = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
 function choStr(s){ var o=''; for (var i=0;i<(s||'').length;i++){ var c=s.charCodeAt(i); o += (c>=0xAC00&&c<=0xD7A3) ? CHO19[Math.floor((c-0xAC00)/588)] : s[i]; } return o; }
@@ -1053,7 +1057,7 @@ function membersSection(boxId){
       var el = document.getElementById('msViz'); if (!el) return;
       var mt = VZM[MS.sort] || VZM.part, get = mt[1], all = M.list.map(get).filter(function(v){ return v!=null; }), sub = filtered ? rows.map(get).filter(function(v){ return v!=null; }) : null;
       var sz = UI.vizSize('hist'), mx = mt[2]==='pct' ? 100 : Math.max.apply(null, all.concat([1])), md = vzMedian(all), fm = function(v){ return mt[2]==='pct' ? (Math.round(v*10)/10)+'%' : Math.round(v).toLocaleString()+'건'; };
-      var noRank = (VZM[MS.sort] ? '' : (MS.sort==='name'||MS.sort==='reele'||/age/.test(MS.sort) ? '' : ' (재산은 그림으로 그리지 않아요)'));
+      var noRank = (VZM[MS.sort] ? '' : (MS.sort==='rec'||MS.sort==='name'||MS.sort==='reele'||/age/.test(MS.sort) ? '' : ' (재산은 그림으로 그리지 않아요)'));
       el.innerHTML = vzCard({title:esc(mt[0])+' 분포', href:'#/홈/dots', act:'open-dist', big:'중앙값 '+fm(md), body:vzHist(all, {w:sz.w, h:sz.h, unit:mt[2]==='pct'?'pct':null, max:mx, min:0, fmt:mt[2]==='pct'?null:fm, median:md, sub:sub, label:mt[0]+' 분포, 기록 있는 의원 '+all.length+'명'+(sub?', 조건에 맞는 '+sub.length+'명 진하게':'')+', 중앙값 '+fm(md)}),
         note:(filtered ? '진한 칸이 조건에 맞는 '+sub.length+'명, 옅은 칸이 전체 '+all.length+'명이에요.' : '기록 있는 의원 '+all.length+'명 기준이에요.')+noRank, table:vzTable(mt[0]+' 구간별 의원 수', ['구간','전체'+(sub?'·조건':'')], vzHistRows(all, {unit:mt[2]==='pct'?'pct':null, max:mx, min:0, fmt:mt[2]==='pct'?null:fm}).map(function(r, i){ if (!sub) return r; var c = vzHistRows(sub, {unit:mt[2]==='pct'?'pct':null, max:mx, min:0, fmt:mt[2]==='pct'?null:fm}); return [r[0], r[1]+' · '+c[i][1]]; }))});
     }
@@ -1089,7 +1093,7 @@ function membersSection(boxId){
     }
     function chips(){
       var c = document.getElementById('msChips');
-      c.innerHTML = UI.chip('msChR', MS.sido ? esc(sidoLab(MS.sido)) : '지역 전체', !!MS.sido) + UI.chip('msChP', MS.party ? esc(MS.party) : '정당 전체', !!MS.party) + UI.chip('msChS', MS.sort==='name' && !MS.star && !MS.big ? '가나다' : '정렬·보기', MS.sort!=='name' || MS.star || MS.big);
+      c.innerHTML = UI.chip('msChR', MS.sido ? esc(sidoLab(MS.sido)) : '지역 전체', !!MS.sido) + UI.chip('msChP', MS.party ? esc(MS.party) : '정당 전체', !!MS.party) + UI.chip('msChS', !MS.star && !MS.big ? sortLab(MS.sort) : '정렬·보기', MS.sort!=='rec' || MS.star || MS.big);
       document.getElementById('msChR').onclick = function(){ optSheet('sido'); };
       document.getElementById('msChP').onclick = function(){ optSheet('party'); };
       document.getElementById('msChS').onclick = sortSheet;
@@ -1111,7 +1115,7 @@ function membersSection(boxId){
     }
     function sortSheet(){
       var stars = lsArr(STAR_K);
-      var body = '<p class="ui-fine">많고 적음이 잘하고 못함을 뜻하지 않아요.</p><div class="rowset" data-density="inset" role="radiogroup" aria-label="정렬">'+MS_SORT.map(function(x){ return '<button class="ui-opt rc" data-r="inset" type="button" role="radio" data-s="'+x[0]+'" aria-checked="'+(MS.sort===x[0])+'"><span>'+esc(x[1])+'</span></button>'; }).join('')+'</div>';
+      var body = '<p class="ui-fine">추천순은 우리 동네 의원, 관심 의원, 최근 7일 소식(회의 발언·대표발의·보도)이 많은 의원 차례예요. 많고 적음이 잘하고 못함을 뜻하지 않아요.</p><div class="rowset" data-density="inset" role="radiogroup" aria-label="정렬">'+MS_SORT.map(function(x){ return '<button class="ui-opt rc" data-r="inset" type="button" role="radio" data-s="'+x[0]+'" aria-checked="'+(MS.sort===x[0])+'"><span>'+esc(x[1])+'</span></button>'; }).join('')+'</div>';
       body += '<div class="ui-optgrp">보기</div><label class="ui-sw rc" data-r="inset"><span>크게 보기 (카드, 별표·비교 담기)</span><input type="checkbox" id="msBig"'+(MS.big?' checked':'')+'></label><label class="ui-sw rc" data-r="inset"><span>관심 의원만 ('+stars.length+'명)</span><input type="checkbox" id="msStarOnly"'+(MS.star?' checked':'')+'></label>';
       body += '<div class="ui-list rowset" style="margin-top:12px">'+UI.row({href:'#/내의원', t:'관심 의원 소식', s:'별표한 의원의 최근 기록', cls:'sm'})+'</div>';
       UI.sheet({title:'정렬·보기', body:body, onOpen:function(bd){
@@ -1125,6 +1129,7 @@ function membersSection(boxId){
       var stars = lsArr(STAR_K), cmps = lsArr(CMP_K);
       chips();
       var rows = filt(MS, stars);
+      if (MS.sort==='rec'){ REC_P = recPri(); if (!LOCAL && myPlace() && typeof loadLocal==='function' && !draw._lw){ draw._lw = 1; loadLocal().then(function(){ if (MS.sort==='rec' && box.isConnected) draw(); }).catch(function(){}); } }
       rows.sort((MS_SORT.filter(function(x){ return x[0]===MS.sort; })[0]||MS_SORT[0])[2]);
       var LIMIT = MS.all ? rows.length : Math.min(rows.length, MS.lim), shown = rows.slice(0, LIMIT);
       document.getElementById('msCnt').textContent = (rows.length===M.list.length ? '전체 ' : '조건에 맞는 의원 ')+rows.length+'명 · '+sortLab(MS.sort);
@@ -1469,7 +1474,11 @@ function memSummary(name, opt){
   renderMemberSummary(name, bd, {
     onTitle:function(t){ var tt = document.getElementById('msTitle'); if (tt) tt.textContent = t; },
     onPick:function(k){ var r0 = MEMSUM; memSumRemove(); try{ history.replaceState(null, '', '#/의원/'+encodeURIComponent(k)); }catch(e){} memSummary(k, {ret:r0?r0.ret:'#/의원', viaLink:r0?r0.via:false}); },
-    onFull:function(cd, tab, btn){ var r = MEMSUM, m = memFind(cd), detailUrl=location.hash, top=wrap.scrollTop; memSumRemove(); ENG.retSum = {name:name, detailUrl:detailUrl, scrollTop:top, ret:r?r.ret:'#/의원', via:r?r.via:false, focusId:btn && btn.id ? btn.id : 'msFull', tab:tab, opener:r?r.focus:null}; openSheet(m ? memKey(m) : cd, tab||null, {replace:false, ret:r?r.ret:'#/의원', viaLink:false}); }
+    onFull:function(cd, tab, btn){
+      if (ENG.sheet || !wrap.isConnected) return;
+      ENG.retSum = {wrap, detailUrl:location.hash, focus:btn, scrollTop:wrap.scrollTop, stamp:memberMarkStamp()};
+      openSheet(cd, tab||null, {replace:false, ret:MEMSUM?.ret||'#/의원'});
+    }
   }).then(function(sec){
     if (!MEMSUM || MEMSUM.name!==name) return;
     if (sec && sec.dataset.cd) MEMSUM.cd = sec.dataset.cd;
@@ -1486,7 +1495,7 @@ function loadHeadsSum(){   /* 데이터 담당이 만드는 local/heads.json(사
   return HEADS_SUM_P = fetch('local/heads.json?v='+LOCAL_V).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ HEADS_SUM = j; return j; }).catch(function(){ return null; });
 }
 function hqFileKey(k){ return encodeURIComponent(k.replace(/\|/g, '_')); }
-function loadHeadQuotes(k){   /* 사람 한 명의 실린 말: 조각(local/hq/{키}.json)이 있으면 그것, 없으면 hq.json 전체 */
+function loadHeadQuotes(k){   /* 사람 한 명의 언론 발언: 조각(local/hq/{키}.json)이 있으면 그것, 없으면 hq.json 전체 */
   var S = HEADS_SUM, f = S && S.h && S.h[k] && (S.h[k].f || S.h[k].file);
   var u = f ? 'local/hq/'+f+'?v='+LOCAL_V : 'local/hq/'+hqFileKey(k)+'.json?v='+LOCAL_V;
   return fetch(u).then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ var rows = j.q || j.quotes || j; if (!Array.isArray(rows)) throw 0; return rows.map(function(r){ return Array.isArray(r) ? {s:r[1]!=null&&typeof r[0]==='number'?r[1]:r[0], d:typeof r[0]==='number'?r[2]:r[1]} : {s:r.s, d:r.d}; }); })
@@ -1532,11 +1541,11 @@ function renderLeaderSummary(kind, key, idx, el, opt){
     /* ③④ 숫자 3칸, 작은 그림 */
     var hs = S && S.h && S.h[P.hk];
     var qN = hs && hs.q!=null ? hs.q+'건' : '<span id="lsQ">…</span>';
-    var minis = [{label:'달별 실린 말', html:'<span id="lsQm">'+(hs && hs.qm ? vzTicks(hs.qm, {label:'최근 12달 실린 말 '+hs.qm.join(', ')}) : '')+'</span>'}];
+    var minis = [{label:'달별 언론 발언', html:'<span id="lsQm">'+(hs && hs.qm ? vzTicks(hs.qm, {label:'최근 12달 언론 발언 '+hs.qm.join(', ')}) : '')+'</span>'}];
     if (R0) minis.push({label:'9년 본예산', html:vzSpark(R0.T, {label:P.region+' 본예산 '+B.years[0]+'~'+B.years[B.years.length-1]})});
-    var stats = [{label:'약속', num:P.pl.length ? P.pl.length+'건' : null}, {label:'언론에 실린 말', num:qN}, {label:(P.oldRegion ? '옛 '+esc(P.oldRegion) : esc(P.region))+' '+(B?B.base:'')+'년 예산', num: T ? esc(fmtWon(T*1e6)) : null, tag:P.oldRegion ? '개편 전 기준' : '취임 전 편성', info: B ? 'bud26' : null}];
+    var stats = [{label:'약속', num:P.pl.length ? P.pl.length+'건' : null}, {label:'언론 발언', num:qN}, {label:(P.oldRegion ? '옛 '+esc(P.oldRegion) : esc(P.region))+' '+(B?B.base:'')+'년 예산', num: T ? esc(fmtWon(T*1e6)) : null, tag:P.oldRegion ? '개편 전 기준' : '취임 전 편성', info: B ? 'bud26' : null}];
     var full = function(sec){ return P.base+'/전체'+(sec?'/'+sec:''); };
-    var rows = [{href:full('약속'), t:'선거 때 한 약속', lead:P.pl.length ? {value:P.pl.length,unit:'건'} : null, s:P.pl.length ? '공약 원문' : esc(P.none)}, {href:full('발언'), t:'언론에 실린 말', s:hs && hs.ql ? '최근 '+esc(hs.ql) : '<span id="lsQl">기사 본문 인용</span>'}, {href:full('살림'), t:esc(P.region)+' 살림', s:B ? B.base+'년 본예산 · 지방세 · 재정자립도' : '예산 · 지방세'}, {href:full('의회'), t:esc(P.region)+'의회 살림', s:'의회 경비와 의원 수'}, {href:full('정치인'), t:kind==='gov' ? '이 시·도의 다른 정치인' : '같은 지역의 다른 정치인', s:kind==='gov' ? '시장·군수·구청장과 국회의원' : '시·도지사와 국회의원'}];
+    var rows = [{href:full('약속'), t:'선거 때 한 약속', lead:P.pl.length ? {value:P.pl.length,unit:'건'} : null, s:P.pl.length ? '공약 원문' : esc(P.none)}, {href:full('발언'), t:'언론 발언', s:hs && hs.ql ? '최근 '+esc(hs.ql) : '<span id="lsQl">기사 본문 인용</span>'}, {href:full('살림'), t:esc(P.region)+' 살림', s:B ? B.base+'년 본예산 · 지방세 · 재정자립도' : '예산 · 지방세'}, {href:full('의회'), t:esc(P.region)+'의회 살림', s:'의회 경비와 의원 수'}, {href:full('정치인'), t:kind==='gov' ? '이 시·도의 다른 정치인' : '같은 지역의 다른 정치인', s:kind==='gov' ? '시장·군수·구청장과 국회의원' : '시·도지사와 국회의원'}];
     if (P.multi) (L.heads[key]||[]).forEach(function(y, j){ if (j===P.idx) return; rows.push({href:headHref(key, j), t:esc(y.name)+' '+esc(y.title), s:'같은 옛 '+esc(P.oldRegion||'')+' 지역 · '+esc(y.area)}); });
     if (P.namu) rows.push({href:P.namu, t:'나무위키', s:'새 창', attrs:' target="_blank" rel="noopener"'});
     var on = leaderStarOn(P.hk);
@@ -1545,19 +1554,19 @@ function renderLeaderSummary(kind, key, idx, el, opt){
       head:{media:kind==='gov'?UI.factRegion(key,'person'):UI.factRegion(P.multi?'':key,'person'),photo:P.photo, name:P.name, party:P.party, line:UI.psq(P.party)+esc(P.role)+' · '+esc(P.party), sub:esc(P.duty), status:status},
       viz:viz, stats:stats, minis:minis, rows:rows,
       acts:[{kind:'link', id:'lsShare', act:'lead-share', label:'링크 복사'}, {kind:'main', id:'lsFull', act:'lead-full', href:full(''), label:'전체 기록 보기'}],
-      src:UI.acc('자료와 기준', '출처', '<p class="ui-fine">나이·학력·경력은 선관위 당선인명부, 공약은 선관위 정책·공약마당과 각 시·도 공약 원문, 살림 숫자는 지방재정365·행정안전부 자료, 실린 말은 언론 기사 본문의 직접 인용이에요.</p><p class="ui-fine">출처: '+L.meta.sources.map(function(s2){ return '<a class="lk" href="'+esc(s2.u)+'" target="_blank" rel="noopener">'+esc(s2.t)+'</a>'; }).join(' · ')+(g && g.src ? ' · <a class="lk" href="'+esc(g.src)+'" target="_blank" rel="noopener">권한대행 보도</a>' : '')+'</p>')});
+      src:UI.acc('자료와 기준', '출처', '<p class="ui-fine">나이·학력·경력은 선관위 당선인명부, 공약은 선관위 정책·공약마당과 각 시·도 공약 원문, 살림 숫자는 지방재정365·행정안전부 자료, 언론 발언은 언론 기사 본문의 직접 인용이에요.</p><p class="ui-fine">출처: '+L.meta.sources.map(function(s2){ return '<a class="lk" href="'+esc(s2.u)+'" target="_blank" rel="noopener">'+esc(s2.t)+'</a>'; }).join(' · ')+(g && g.src ? ' · <a class="lk" href="'+esc(g.src)+'" target="_blank" rel="noopener">권한대행 보도</a>' : '')+'</p>')});
     var sec = el.querySelector('section.pg'); sec.dataset.hk = P.hk;
     if (opt.onFull) sec.querySelector('#lsFull').addEventListener('click', function(ev){ if(ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return; ev.preventDefault(); opt.onFull(this.getAttribute('href')); });
     UI.mountPersonTabs(sec,{render:function(host,key){return mountLeaderSection(host,context,key,sec);}});
     var lsS0 = sec.querySelector('#lsStar'); if (lsS0) lsS0.onclick = function(){ var st = lsArr(HSTAR_K), i = st.indexOf(P.hk); if (i>=0) st.splice(i,1); else st.push(P.hk); lsSet(HSTAR_K, st); var o2 = i<0; this.setAttribute('aria-pressed', o2); this.setAttribute('aria-label', '관심 단체장 '+(o2?'해제':'담기')); this.querySelector('svg').setAttribute('fill', o2?'currentColor':'none'); this.classList.toggle('on', o2); UI.toast(o2 ? '관심 단체장에 담았어요' : '관심 단체장에서 뺐어요'); };
     sec.querySelector('#lsShare').onclick = function(){ var u = location.origin+location.pathname+location.search+location.hash; var done = function(){ UI.toast('링크를 복사했어요'); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(done, function(){ prompt('이 주소를 복사해 주세요', u); }); else prompt('이 주소를 복사해 주세요', u); };
-    /* 실린 말 수·달별 막대: heads.json이 없으면 한가할 때 채워요(요약은 hq.json을 기다리지 않아요) */
-    if (!hs) idle(function(){ loadHeadQuotes(P.hk).then(function(list){ var q = sec.querySelector('#lsQ'); if (q) q.textContent = list.length+'건'; var ds = list.map(function(r){ return r.d; }).filter(Boolean).sort(); var ql = sec.querySelector('#lsQl'); if (ql && ds.length) ql.textContent = '최근 '+ds[ds.length-1]; var qm = sec.querySelector('#lsQm'); if (qm){ var now = new Date(Date.now()+9*3600e3), mk = []; for (var k=11;k>=0;k--){ var dd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth()-k, 1)); mk.push(dd.toISOString().slice(0,7)); } var c = mk.map(function(m0){ return ds.filter(function(d){ return d.slice(0,7)===m0; }).length; }); qm.innerHTML = vzTicks(c, {label:'최근 12달 실린 말 '+c.join(', '), labels:mk}); } }).catch(function(){ var q = sec.querySelector('#lsQ'); if (q) q.textContent = '자료 없음'; }); }, 3000);
+    /* 언론 발언 수·달별 막대: heads.json이 없으면 한가할 때 채워요(요약은 hq.json을 기다리지 않아요) */
+    if (!hs) idle(function(){ loadHeadQuotes(P.hk).then(function(list){ var q = sec.querySelector('#lsQ'); if (q) q.textContent = list.length+'건'; var ds = list.map(function(r){ return r.d; }).filter(Boolean).sort(); var ql = sec.querySelector('#lsQl'); if (ql && ds.length) ql.textContent = '최근 '+ds[ds.length-1]; var qm = sec.querySelector('#lsQm'); if (qm){ var now = new Date(Date.now()+9*3600e3), mk = []; for (var k=11;k>=0;k--){ var dd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth()-k, 1)); mk.push(dd.toISOString().slice(0,7)); } var c = mk.map(function(m0){ return ds.filter(function(d){ return d.slice(0,7)===m0; }).length; }); qm.innerHTML = vzTicks(c, {label:'최근 12달 언론 발언 '+c.join(', '), labels:mk}); } }).catch(function(){ var q = sec.querySelector('#lsQ'); if (q) q.textContent = '자료 없음'; }); }, 3000);
     return sec;
   });
 }
 /* 단체장 전체 기록: 지금 사람 화면 전체(살림·발언·의회·다른 정치인·자료와 기준)에 구역 탭을 얹어요. el을 주면 그 안에 그려요 */
-var LEAD_SECS = [['약속','약속'],['발언','실린 말'],['살림','살림'],['의회','의회'],['정치인','다른 정치인'],['기준','자료와 기준']];
+var LEAD_SECS = [['약속','약속'],['발언','언론 발언'],['살림','살림'],['의회','의회'],['정치인','다른 정치인'],['기준','자료와 기준']];
 function renderLeaderFull(kind, key, idx, sec, el){
   return loadLocal().then(function(L){
     var target = el || APP, saved = APP;
@@ -1578,17 +1587,68 @@ function renderLeaderFull(kind, key, idx, sec, el){
     return top;
   });
 }
+/* 앱 요약은 시트 아래에 그대로 둔다. 엔진 변경만 필요할 때 뒤 화면에 반영. */
+function memberMarkStamp(){ return localStorage.getItem(STAR_K)+'|'+localStorage.getItem(CMP_K); }
+function syncSheetMarks(rs){
+  if (rs.stamp===memberMarkStamp()) return;
+  var cd=MEMSUM?.cd, star=rs.wrap.querySelector('#msStar'), cmp=rs.wrap.querySelector('#msCmp');
+  if (star && cd){ var on=lsArr(STAR_K).includes(cd); star.setAttribute('aria-pressed',on);star.setAttribute('aria-label','관심 의원 '+(on?'해제':'담기'));star.classList.toggle('on',on);star.querySelector('svg')?.setAttribute('fill',on?'currentColor':'none'); }
+  if (cmp && cd){ var inCmp=lsArr(CMP_K).includes(cd);cmp.setAttribute('aria-pressed',inCmp);cmp.textContent=inCmp?'비교 담김':'비교 담기'; }
+  document.getElementById('mcards')?.__redraw?.();
+}
+function finishSummarySheet(rs){
+  if (ENG.retSum!==rs) return;
+  var pushed=ENG.pushed, host=document.getElementById('engHost');
+  ENG.sheet=false;ENG.retSum=null;ENG.pushed=false;ENG.afterReady=null;clearTimeout(ENG.guard);
+  ENG.sheetObs?.disconnect();ENG.sheetObs=null;
+  host.hidden=true;host.classList.remove('eng-sheet','eng-sheet-wait');
+  document.body.classList.remove('sheet-on');
+  if (ENG.frame){
+    delete ENG.frame.dataset.summarySheet;
+    try{ ENG.frame.contentDocument.documentElement.classList.remove('sheetmode','dg-summary-sheet','dg-sheet-staged'); }catch(e){}
+  }
+  for (var [el,inert] of rs.inert || []) if (el.isConnected) el.inert=inert;
+  if (rs.wrap.isConnected && (!rs.fromPop || location.hash===rs.detailUrl)){
+    rs.wrap.scrollTop=rs.scrollTop;
+    syncSheetMarks(rs);
+    rs.focus?.focus({preventScroll:true});
+  }
+  ENG.stamp=memberMarkStamp();
+  if (!rs.fromPop && pushed) history.back();
+  if (typeof setTabs==='function' && (!pushed || rs.fromPop)) setTabs(location.hash);
+}
+function dismissSummarySheet(rs,fromPop){
+  if (fromPop) rs.fromPop=true;
+  if (rs.closing) return;
+  rs.closing=true;
+  if (!rs.visible || (fromPop && location.hash!==rs.detailUrl)){ finishSummarySheet(rs);return; }
+  var doc=ENG.frame?.contentDocument, sheet=doc?.getElementById('sheet');
+  if (!sheet){ finishSummarySheet(rs);return; }
+  if (sheet.classList.contains('on')) sheet.querySelector('.close')?.click();
+  /* Flush the new transform before looking up CSS transitions. No sleep on reduced motion. */
+  doc.defaultView.getComputedStyle(sheet).transform;
+  var motion=[...sheet.getAnimations(),...(doc.getElementById('scrim')?.getAnimations()||[])].filter(a=>['transform','opacity'].includes(a.transitionProperty));
+  if (!motion.length){finishSummarySheet(rs);return;}
+  var timer=setTimeout(function(){finishSummarySheet(rs);},650);
+  Promise.allSettled(motion.map(a=>a.finished)).then(function(){clearTimeout(timer);finishSummarySheet(rs);});
+}
+
 /* 전체 기록(엔진) 창을 닫으면 요약으로 돌아가고, 누른 버튼에 초점을 돌려 줘요 */
 (function(){
   var orig = closeSheetOverlay;
   closeSheetOverlay = function(fromPop){
-    var rs = ENG.retSum; ENG.retSum = null;
+    var rs = ENG.retSum;
+    if (rs?.wrap) return dismissSummarySheet(rs,!!fromPop);
+    ENG.retSum = null;
     if (rs && fromPop && !/^#\/의원\//.test(decodeURIComponent(location.hash||''))) rs = null;
     if (rs){ ENG.ret = rs.detailUrl || '#/의원/'+encodeURIComponent(rs.name); if (fromPop){ ENG.pushed = false; } orig(!!fromPop); if(rs.detailUrl && location.hash!==rs.detailUrl && !fromPop) { var restore=function(){ if(location.hash===rs.detailUrl)memSummary(rs.name,{ret:rs.ret,viaLink:rs.via,focusId:rs.focusId,focusTab:rs.tab,focusEl:rs.opener,scrollTop:rs.scrollTop}); }; addEventListener('popstate',restore,{once:true}); } else memSummary(rs.name, {ret:rs.ret, viaLink:rs.via, focusId:rs.focusId, focusTab:rs.tab, focusEl:rs.opener,scrollTop:rs.scrollTop}); return; }
     return orig(fromPop);
   };
   /* 엔진 창이 요약에서 열렸으면(같은 주소에 기록 하나를 더함) 뒤로 가기는 요약으로 */
-  addEventListener('popstate', function(){ if (ENG.sheet && ENG.retSum && /^#\/의원\//.test(decodeURIComponent(location.hash||''))) closeSheetOverlay(true); });
+  addEventListener('popstate', function(){
+    var rs=ENG.retSum;
+    if (ENG.sheet && rs && (rs.wrap ? location.hash===rs.detailUrl : /^#\/의원\//.test(decodeURIComponent(location.hash||'')))) closeSheetOverlay(true);
+  });
 })();
 function openSheet(name, tab, opt){
   opt = opt || {};
@@ -1602,13 +1662,23 @@ function openSheet(name, tab, opt){
   ENG.sheet = true;
   try{ if (opt.replace) history.replaceState(null, '', target); else history.pushState(null, '', target); }catch(e){}
   var host = engineHost();
+  var rs=ENG.retSum?.wrap ? ENG.retSum : null;
+  if (rs){
+    rs.inert=Array.from(document.body.children).filter(el=>el!==host && el.id!=='dgToast' && el.tagName!=='SCRIPT').map(el=>[el,el.inert]);
+    host.classList.add('eng-sheet-wait');
+    if (ENG.frame) ENG.frame.dataset.summarySheet='1';
+  }
   host.hidden = false; host.classList.add('eng-sheet'); document.body.classList.add('sheet-on'); overlayInert(true);
   var go = function(){
+    if (rs && ENG.retSum!==rs) return;
     var cw = ENG.frame.contentWindow;
-    try{ cw.document.documentElement.classList.add('sheetmode'); }catch(e){}
+    try{
+      cw.document.documentElement.classList.add('sheetmode');
+      if (rs) cw.document.documentElement.classList.add('dg-summary-sheet','dg-sheet-staged');
+    }catch(e){}
     var key = name; if (!mk && MEMBERS){ var m2 = memFind(name); if (m2) key = memKey(m2); else { ENG.pushed = false; ENG.ret = '#'; closeSheetOverlay(); dgToast('그 이름의 국회의원을 찾지 못했어요.'); return; } }
     cw.location.replace(cw.location.href.split('#')[0] + target);
-    sheetWatch();
+    sheetWatch(rs);
     /* 상세 창이 끝내 안 뜨면 덮개를 걷는다 (화면 잠김 방지) */
     clearTimeout(ENG.guard); ENG.guard = setTimeout(function(){ try{ var sh = ENG.frame.contentDocument.getElementById('sheet'); if (ENG.sheet && ENG.mode==='sheet' && !(sh && sh.classList.contains('on'))){ closeSheetOverlay(); dgToast('의원 기록을 열지 못했어요.'); } }catch(e){ closeSheetOverlay(); } }, 4000);
   };
@@ -1620,13 +1690,14 @@ function openSheet(name, tab, opt){
   } else if (ENG.ready && ENG.stamp !== stamp){
     /* 홈에서 별표·비교를 바꿨으면 엔진이 새 값을 읽도록 다시 띄운다 */
     ENG.ready = false; ENG.fm = frameM() ? mcd : null; ENG.frame.src = ENGINE_URL + '&v=' + LOCAL_V + '&s=' + Date.now() + (ENG.fm ? '&m='+encodeURIComponent(ENG.fm) : '') + target;
-  } else if (ENG.ready) go();
+  } else if (ENG.ready){ ENG.afterReady=null;go();return; }
   ENG.afterReady = go;
 }
 function renderEngineFrameOnly(hash, mcd){
   var host = engineHost();
   ENG.frame = document.createElement('iframe');
   ENG.frame.title = '국회 기록'; ENG.frame.style.cssText = 'display:block; width:100%; border:0; background:transparent';
+  if (ENG.retSum?.wrap) ENG.frame.dataset.summarySheet='1';
   ENG.fm = mcd || null;   /* 의원 상세로 처음 열 때는 그 의원 조각만 받게(&m=), 로더가 모르면 무시해요 */
   ENG.frame.src = ENGINE_URL + '&v=' + LOCAL_V + (mcd ? '&m='+encodeURIComponent(mcd) : '') + hash;
   ENG.frame.addEventListener('load', engineHook);
@@ -1645,18 +1716,31 @@ addEventListener('keydown', function(e){
     if (cl) cl.click(); else ENG.frame.contentWindow.location.replace(ENG.frame.contentWindow.location.href.split('#')[0] + '#/의원');
   }catch(x){}
 });
-function sheetWatch(){
-  try{ ENG.frame.focus(); }catch(e){}
+function sheetWatch(rs){
+  if (!rs) try{ ENG.frame.focus(); }catch(e){}
   var d; try{ d = ENG.frame.contentDocument; }catch(e){ return; }
   var sh = d && d.getElementById('sheet'); if (!sh) return;
   if (ENG.sheetObs) ENG.sheetObs.disconnect();
   var seen = false;
-  ENG.sheetObs = new MutationObserver(function(){
-    if (sh.classList.contains('on')) seen = true;
-    else if (seen && ENG.sheet) closeSheetOverlay();
-  });
+  function update(){
+    if (sh.classList.contains('on')){
+      if (!seen && rs){
+        // The hidden, prepared child first paints at its offscreen transform.
+        d.defaultView.getComputedStyle(sh).transform;
+        requestAnimationFrame(function(){
+          if (ENG.retSum!==rs || rs.closing || !sh.classList.contains('on')) return;
+          rs.visible=true;
+          document.getElementById('engHost').classList.remove('eng-sheet-wait');
+          d.documentElement.classList.remove('dg-sheet-staged');
+          ENG.frame.focus({preventScroll:true});
+        });
+      }
+      seen = true;
+    } else if (seen && ENG.sheet) closeSheetOverlay();
+  }
+  ENG.sheetObs = new MutationObserver(update);
   ENG.sheetObs.observe(sh, {attributes:true, attributeFilter:['class']});
-  if (sh.classList.contains('on')) seen = true;
+  update();
 }
 /* 겹친 창이 열린 동안 뒤 화면은 포커스·클릭이 안 가게(inert) 하고, 상단 탭 강조를 기억해 둔다 */
 function overlayInert(on){
@@ -2210,7 +2294,7 @@ async function mountLeaderSection(host,ctx,key,summary){
   if(key==='quotes'){
     host.innerHTML=hqSlot(P.hk,'full',prefix+'quotes');
     await fillHQ(host);
-    if(!host.firstElementChild)host.innerHTML='<p class="ui-fine">실린 말 기록이 없어요.</p>';
+    if(!host.firstElementChild)host.innerHTML='<p class="ui-fine">언론 발언 기록이 없어요.</p>';
   }
   if(key==='budget'){
     if(gov){
@@ -2906,13 +2990,13 @@ function fillHQ(root){
         el.innerHTML = '<h4 class="hqh">최근에 한 말 <small>언론 기사 본문 인용</small></h4><div class="hqlist">'+list.slice(0,2).map(function(q){ return hqCard(q, false); }).join('')+'</div><div class="pfoot rowset"><a class="rc" data-r="compact" href="'+w.href+'" data-hqjump="'+w.jump+'">'+esc(w.name)+'의 발언 '+list.length+'건 모두 보기</a></div>';
         hqBindJump(el); hqLanded(el); return;
       }
-      if (!list.length && w.gone){ el.innerHTML = '<h4 class="hqh">언론에 실린 말</h4><p class="muted">'+esc(w.gone.why)+'해 발언을 더 모으지 않아요. '+esc(w.gone.acting||'')+(w.gone.next?' 체제이고, '+esc(w.gone.next)+'에서 새 군수를 뽑아요.':'')+'</p>'; hqLanded(el); return; }
-      if (!list.length){ el.innerHTML = '<h4 class="hqh">언론에 실린 말</h4><p class="muted">최근 기사 본문에서 '+esc(w.name)+' '+esc(w.kind==='gov'?'시·도지사':'단체장')+'의 직접 인용을 아직 찾지 못했어요. 이름과 직함이 함께 적힌 말만 모아서, 보도가 적으면 비어 있을 수 있어요. 매일 아침 새 기사를 확인해요.</p>'; hqLanded(el); return; }
+      if (!list.length && w.gone){ el.innerHTML = '<h4 class="hqh">언론 발언</h4><p class="muted">'+esc(w.gone.why)+'해 발언을 더 모으지 않아요. '+esc(w.gone.acting||'')+(w.gone.next?' 체제이고, '+esc(w.gone.next)+'에서 새 군수를 뽑아요.':'')+'</p>'; hqLanded(el); return; }
+      if (!list.length){ el.innerHTML = '<h4 class="hqh">언론 발언</h4><p class="muted">최근 기사 본문에서 '+esc(w.name)+' '+esc(w.kind==='gov'?'시·도지사':'단체장')+'의 직접 인용을 아직 찾지 못했어요. 이름과 직함이 함께 적힌 말만 모아서, 보도가 적으면 비어 있을 수 있어요. 매일 아침 새 기사를 확인해요.</p>'; hqLanded(el); return; }
       var st = {cat:'', more:0}, pc = {}; (w.pcats||[]).forEach(function(c2){ pc[c2] = 1; });
       var cc = {}; list.forEach(function(q){ if (q.cat!=='기타') cc[q.cat] = (cc[q.cat]||0)+1; });
       var cats = Object.keys(cc).sort(function(a,b){ return cc[b]-cc[a]; });
       var d0 = list[list.length-1].d, d1 = list[0].d;
-      var h = '<h4 class="hqh">언론에 실린 말 <b class="tn">'+list.length+'건</b> <small>'+esc(hqDate(d0))+(d0!==d1?'부터 '+esc(hqDate(d1))+'까지':'')+' 기사 · 최신순'+(upd?' · '+upd:'')+'</small></h4>';
+      var h = '<h4 class="hqh">언론 발언 <b class="tn">'+list.length+'건</b> <small>'+esc(hqDate(d0))+(d0!==d1?'부터 '+esc(hqDate(d1))+'까지':'')+' 기사 · 최신순'+(upd?' · '+upd:'')+'</small></h4>';
       if (cats.length >= 2) h += '<div class="chiprow hqcats" role="group" aria-label="분야로 거르기"><button class="chip sm on" data-c="" aria-pressed="true">전체 '+list.length+'</button>'+cats.map(function(c2){ return '<button class="chip sm" data-c="'+esc(c2)+'" aria-pressed="false"><i class="psw" style="background:'+PCOL7[c2]+'"></i>'+esc(c2)+' '+cc[c2]+(pc[c2]?'<i class="hqpl" title="공약에도 있는 분야">공약</i>':'')+'</button>'; }).join('')+'</div>';
       h += '<div class="hqlist" aria-live="polite"></div><button class="msmorebtn hqmore" hidden></button><p class="fine">한 사람당 최근 기사 인용 최대 40건. 날짜는 보도일이에요. 말한 사람이 이름과 직함으로 분명한 인용만 실었어요. 여러 매체가 같은 말을 실으면 가장 완전한 문장을 실은 기사 하나로 묶고, 그 기사로 연결해요. 분야는 말에 나온 낱말로 나눠서 틀릴 수 있어요.</p>';
       el.innerHTML = h;
