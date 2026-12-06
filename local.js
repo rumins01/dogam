@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 103;
+var LOCAL_V = 104;
 var LOCAL_P = null;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
@@ -1510,7 +1510,7 @@ function renderMemberSummary(name, el, opt){
     var why = X && X.gap ? '2026년 재보궐·승계로 들어와 표결 기록을 아직 모으지 못했어요. 점을 찍지 않았어요.' : (!mine && mine!==0 ? '표결 기록이 없어서 점을 찍지 않았어요.' : '');
     UI.note('mpart', '표결 참여', {how:['마름모가 이 의원, 굵은 선이 중앙값 '+(Math.round(md*10)/10)+'%예요.', '국회의원 '+pool.length+'명(표결 수집 공백 제외)의 분포예요.'], basis:['본회의 기명표결 중 이 의원 이름이 기록된 표결에서 찬성·반대·기권으로 표를 던진 비율이에요.'].concat(per ? ['기간 '+per.from+'~'+per.to+'.'] : []).concat(why ? [why] : []), caution:['출석률이 아니라 표를 던진 비율이에요.']});
     var viz = vzCard({title:'표결 참여, 국회의원 '+pool.length+'명 속에서', href:'#/성적표/'+encodeURIComponent(m.cd), big: mine!=null ? (Math.round(mine*10)/10)+'%' : '', body:vzHist(pool, {w:sz.w, h:sz.h, unit:'pct', median:md, mine:mineMark, markOnly:true, label:'표결 참여율 분포 '+pool.length+'명, 중앙값 '+(Math.round(md*10)/10)+'%'+(mine!=null?', 이 의원 '+(Math.round(mine*10)/10)+'%':'')}),
-      tag:'출석률 아님', info:'mpart', legend:[['dia','이 의원'],['bar','중앙값 '+(Math.round(md*10)/10)+'%']], meta:(X && X.vt ? X.vp.toLocaleString()+' / '+X.vt.toLocaleString()+'건 참여' : (m.tot ? (m.tot-m.absent).toLocaleString()+' / '+m.tot.toLocaleString()+'건 참여' : '기록 없음'))+(why ? ' · 점 없음' : ''), table:vzTable('표결 참여율 구간별 의원 수', ['구간','의원'], vzHistRows(pool, {unit:'pct'}))});
+      tag:'출석률 아님', info:'mpart', meta:(X && X.vt ? X.vp.toLocaleString()+' / '+X.vt.toLocaleString()+'건 참여' : (m.tot ? (m.tot-m.absent).toLocaleString()+' / '+m.tot.toLocaleString()+'건 참여' : '기록 없음'))+(why ? ' · 점 없음' : ''), table:vzTable('표결 참여율 구간별 의원 수', ['구간','의원'], vzHistRows(pool, {unit:'pct'}))});
     var pa = X ? (X.pg||0)+(X.pa||0) : null;
     var SAME_NA = '자료 없음(같은 이름 의원 '+(m.same||2)+'명)';
     var spTxt = (m.spNA || (X && X.same && X.sp==null)) ? SAME_NA : X && X.sp!=null ? '위원 발언 '+X.sp.toLocaleString()+'구간'+(X.spc?' · 회의 진행 '+X.spc.toLocaleString()+'구간':'')+(X.spo?' · 다른 자리 '+X.spo.toLocaleString()+'구간':'') : '회의 발언 '+(m.sp||0)+'구간';
