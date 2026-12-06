@@ -1924,7 +1924,18 @@ footer{background:transparent!important;padding:0!important;margin:28px auto 0!i
   .mapjump button{ flex:0 0 auto; height:32px; padding:0 11px; font-size:.71875rem }
 }
 </style>
-</head>
+<script>if(parent!==self&&new URLSearchParams(location.search).get('embed')==='1'&&new URLSearchParams(location.search).get('inline')==='1')document.documentElement.classList.add('dg-inline');</script><style>
+html:not(.dg-inline) [data-inline-group]{display:contents}
+html.dg-inline,html.dg-inline body{height:auto!important;min-height:0!important;margin:0!important;overflow:hidden!important;background:transparent!important}
+html.dg-inline body>:not(#sheet,#cmpModal,#gtip,#dtoast,script,style,svg){display:none!important}
+html.dg-inline #sheet{position:static!important;transform:none!important;inset:auto!important;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important;box-shadow:none!important;border:0!important;background:transparent!important}
+html.dg-inline #sheet::before,html.dg-inline #sheet:not(.on),html.dg-inline #sheet .sh-hd,html.dg-inline #sheet .sh-grip,html.dg-inline [data-inline-group][hidden]{display:none!important}
+html.dg-inline #sheet .sh-bd{height:auto!important;max-height:none!important;overflow:visible!important;padding:0 2px 8px!important;min-width:0}
+html.dg-inline #sheet .sec{min-width:0;overflow-wrap:anywhere}
+html.dg-inline #sheet .qtc{--pc4:var(--ink2)!important}
+html.dg-inline [data-inline-group=votes]{--pos:var(--accent);--neu:var(--ink2);--neg:var(--ink3)}
+html.dg-inline #cmpModal.on{top:var(--inline-visible-top,0px);bottom:auto;height:var(--inline-visible-height,480px);overflow:auto;box-sizing:border-box}
+</style></head>
 <body>
 <a class="skiplink" href="#grid">본문으로 건너뛰기</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
