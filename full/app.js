@@ -1946,7 +1946,7 @@ function open(x){
     sheet.querySelectorAll('.tab').forEach(z=>z.setAttribute('aria-selected', z===t));
     sheet.querySelectorAll('.sec').forEach(s=>s.hidden = s.dataset.p!==t.dataset.t);
     // 모바일은 보던 위치 유지(강제 상단 이동 금지). 데스크톱만 헤더 아래로 정렬.
-    if(innerWidth>640) sheet.scrollTop = sheet.querySelector('.sh-hd').offsetHeight;
+    { const hd=sheet.querySelector('.sh-hd'), sec=[...sheet.querySelectorAll('.sec')].find(s=>!s.hidden); if(hd&&sec){ const stuckH=hd.offsetHeight+(parseFloat(getComputedStyle(hd).top)||0), secY=sec.getBoundingClientRect().top-sheet.getBoundingClientRect().top+sheet.scrollTop, tgt=Math.max(0, Math.round(secY-stuckH-8)); if(sheet.scrollTop > tgt) sheet.scrollTo({top:tgt, behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); } }
     pushRoute(true);
   });
   sheet.querySelectorAll('.t[data-x]').forEach(t=>t.onclick=()=>{

@@ -696,6 +696,17 @@ function mountPersonTabs(root, opts) {
     const next=path+(query.size?'?'+query:'');
     if(next!==location.hash)history.replaceState(history.state,'',next);
   }
+  /* 2026-12-06 소유자 지시: 칩을 누르면 아래 내용이 맨 위부터 보이게. 칩 줄이 화면 위로 지나가 있으면 칩 줄이 고정 머리 바로 아래에 오도록 올린다 */
+  function alignStrip(){ try{
+    let sc=strip.parentElement; while(sc && sc!==document.body){ const oy=getComputedStyle(sc).overflowY; if((oy==='auto'||oy==='scroll') && sc.scrollHeight>sc.clientHeight+1) break; sc=sc.parentElement; }
+    const win=!sc||sc===document.body;
+    if(!win){ let hb=0; document.querySelectorAll('header, .top, .web-top, nav.tabs').forEach(h=>{ const cs=getComputedStyle(h); if(cs.position!=='sticky'&&cs.position!=='fixed') return; const r=h.getBoundingClientRect(); if(r.height>0&&r.height<200&&r.top<=1&&r.bottom>hb) hb=r.bottom; }); const sr=sc.getBoundingClientRect(); if(sr.top<hb-1) window.scrollBy(0, sr.top-hb-8); }
+    const base=win?0:sc.getBoundingClientRect().top; let top=base;
+    document.querySelectorAll('header, .top, .ms-top, .ui-hd, .web-top, .web-sub, nav.tabs, .web-detail-bar').forEach(h=>{ if(strip.contains(h)||h.contains(strip)) return; const cs=getComputedStyle(h); if(cs.position!=='sticky'&&cs.position!=='fixed') return; const r=h.getBoundingClientRect(); if(r.height>0 && r.height<200 && r.top<=base+1 && r.bottom>top) top=r.bottom; });
+    const st=strip.getBoundingClientRect().top; if(st >= top-1) return;
+    const dy=st-top-8;
+    if(win) window.scrollBy(0,dy); else sc.scrollBy(0,dy);
+  }catch(x){} }
   async function select(key,reason) {
     const tab=tabs.find(t=>t.dataset.panel===key)||tabs[0];
     key=tab.dataset.panel;
@@ -704,6 +715,7 @@ function mountPersonTabs(root, opts) {
     selected=key; replace(key);
     tabs.forEach(t=>t.setAttribute('aria-selected',String(t===tab))); rove(tab,false);
     panels.forEach(p=>p.hidden=p!==panel); panel.setAttribute('aria-labelledby',tab.id);
+    if(!reason) alignStrip();
     if(key==='summary')return;
     const isCurrent=()=>!disposed && root.isConnected && seq===generation;
     const engine=opts.engine?.(key,panel);
@@ -722,6 +734,7 @@ function mountPersonTabs(root, opts) {
         if(root.isConnected && !disposed && panel.contains(content))cache.set(key,content);
       }
       busy.remove(); if(isCurrent()){panel.setAttribute('aria-busy','false');live.textContent='기록을 불러왔어요';}
+      if(!reason && isCurrent()) alignStrip();
     }catch(err){
       busy.remove(); if(!isCurrent())return;
       panel.setAttribute('aria-busy','false');live.textContent='기록을 불러오지 못했어요';
