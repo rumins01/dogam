@@ -4350,13 +4350,16 @@ function a11yTips(){
   const q = new URLSearchParams(location.search), iid = q.get('instance');
   const allowed = {votes:'b',bills:'b',speech:'s',assets:'w',news:'n'};
   const filters = new Map();
-  let pending, applied, raf=0, last=0, measuredSeq=0;
+  const initialKey=q.get('key'), initialSeq=Number(q.get('seq'));
+  let pending=Object.hasOwn(allowed,initialKey)&&Number.isSafeInteger(initialSeq)&&initialSeq>0?{key:initialKey,seq:initialSeq}:null;
+  let applied, scheduled=0, last=0, measuredSeq=0;
   const send = (type,data={}) => parent.postMessage({v:1,instanceId:iid,seq:pending?.seq||0,type,...data},location.origin);
   let ro = new ResizeObserver(()=>tick());
   let body;
-  function tick(){ if(!raf)raf=requestAnimationFrame(commit); }
+  // A hidden frame must not depend on animation scheduling to acknowledge selection.
+  function tick(){ if(!scheduled)scheduled=setTimeout(commit,0); }
   function commit(){
-    raf=0;
+    scheduled=0;
     if(!pending || !CURM || CURM.cd!==q.get('m') || !sheet.classList.contains('on'))return;
     if(applied?.seq!==pending.seq){
       if(applied && ['votes','bills'].includes(applied.key)) filters.set(applied.key,ACT_F);
@@ -4372,6 +4375,7 @@ function a11yTips(){
         renderActs(CURM);
       }
       applied=pending;
+      sheet.dataset.inlineSeq=String(applied.seq);
       sheet.setAttribute('role','region');sheet.removeAttribute('aria-modal');sheet.removeAttribute('tabindex');
       document.body.style.overflow='';
       send('ready');
@@ -4388,10 +4392,14 @@ function a11yTips(){
   gotoBillsByTag=function(i){const tag=D.tags?.[i];if(tag)send('navigate',{route:'#/법안/주제/'+encodeURIComponent(tag)});};
   open=function(member){if(member?.cd && member.cd!==q.get('m')){send('navigate',{route:'#/의원/'+encodeURIComponent(member.cd)});return;}return nativeOpen(member);};
   window.dgInlineReveal = el => {if(el?.isConnected)send('reveal',{y:el.getBoundingClientRect().top});};
+  window.dgInlineSelect=function(key,seq){
+    if(Object.hasOwn(allowed,key)&&Number.isSafeInteger(seq)&&seq>0&&(!pending||seq>pending.seq))pending={key,seq};
+    tick();
+  };
   addEventListener('message',e=>{
     const m=e.data;
     if(e.origin!==location.origin||e.source!==parent||m?.v!==1||m.instanceId!==iid||!Number.isSafeInteger(m.seq))return;
-    if(m.type==='select' && Object.hasOwn(allowed,m.key) && (!pending || m.seq>=pending.seq)){pending=m;tick();}
+    if(m.type==='select')window.dgInlineSelect(m.key,m.seq);
     if(m.type==='theme'){
       if(['dark','light'].includes(m.theme))document.documentElement.dataset.theme=m.theme;
       else document.documentElement.removeAttribute('data-theme');
@@ -4425,5 +4433,5 @@ function a11yTips(){
   new MutationObserver(tick).observe(sheet,{attributes:true,attributeFilter:['class'],childList:true});
   document.fonts?.ready.then(tick);
   addEventListener('resize',tick);
-  send('hello');
+  send('hello');tick();
 })();

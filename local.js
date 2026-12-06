@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 90;
+var LOCAL_V = 91;
 var LOCAL_P = null;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
@@ -1280,7 +1280,8 @@ function frameM(){ try{ return new URLSearchParams(ENG.frame.contentWindow.locat
 /* 사람 인라인 기록. 기존 전체 기록 엔진과 독립된 iframe 하나만 유지한다. */
 var MEMBER_PANELS = {votes:'의정활동',bills:'의정활동',speech:'발언',assets:'재산',news:'뉴스'};
 function memberPanelAdapter(m, root) {
-  var frame, instance, requested, seq=0, timer, themeObserver, watching;
+  var frame, instance, requested, seq=0, timer, probeTimer, themeObserver, sizeObserver, sizedBody, watching;
+  var panelCodes={votes:'b',bills:'b',speech:'s',assets:'w',news:'n'};
   function send(type,data){ if(frame?.contentWindow && requested)frame.contentWindow.postMessage({v:1,instanceId:instance,seq:requested.seq,type,...data},location.origin); }
   function theme(){send('theme',{theme:document.documentElement.dataset.theme||'auto'});}
   function owner(){return root.closest('#memSum')||root.closest('.pg-detail');}
@@ -1290,13 +1291,64 @@ function memberPanelAdapter(m, root) {
     var lo=Math.max(0,bounds?.top||0,r.top), hi=Math.min(innerHeight,bounds?.bottom||innerHeight,r.bottom);
     send('viewport',{y:Math.max(0,lo-r.top),height:Math.max(0,hi-lo)});
   }
+  function engineDocument(){
+    // Direct DOM access is only for the expected same-origin frame and member.
+    try {
+      if(!frame?.contentDocument)return null;
+      var actual=new URL(frame.contentWindow.location.href), expected=new URL(frame.src);
+      if(actual.origin===location.origin && actual.pathname===expected.pathname && actual.searchParams.get('inline')==='1' && actual.searchParams.get('m')===m.cd && actual.searchParams.get('instance')===instance)return frame.contentDocument;
+    }catch(e){}
+    return null;
+  }
+  function fit(px){
+    if(frame && Number.isFinite(px) && px>0 && px<1000000){
+      var h=Math.ceil(px)+'px';if(frame.style.height!==h){frame.style.height=h;viewport();}
+    }
+  }
+  function finish(req,body){
+    if(requested!==req || !frame)return;
+    if(body){
+      fit(body.getBoundingClientRect().bottom);
+      if(sizedBody!==body){
+        sizeObserver?.disconnect();sizedBody=body;
+        sizeObserver=new ResizeObserver(function(){if(body.isConnected)fit(body.getBoundingClientRect().bottom);});sizeObserver.observe(body);
+      }
+    }
+    frame.style.visibility='';
+    clearTimeout(timer);clearTimeout(probeTimer);req.resolve();viewport();
+  }
+  function probe(req){
+    if(requested!==req || !root.isConnected)return;
+    var doc=engineDocument(), sheet=doc?.querySelector('#sheet.on'), body=sheet?.querySelector('.sh-bd');
+    if(body){
+      var w=doc.defaultView, tab=sheet.querySelector('.tab[data-t="'+panelCodes[req.key]+'"]');
+      var section=body.querySelector('.sec[data-p="'+panelCodes[req.key]+'"]');
+      if(typeof w.dgInlineSelect==='function'){
+        if(sheet.dataset.inlineSeq!==String(req.seq))w.dgInlineSelect(req.key,req.seq);
+        else if(section && !section.hidden && section.childElementCount){finish(req,body);return;}
+      }else if(performance.now()-req.started>=420 && tab && section){
+        // Cached engine without the direct bridge: use its own synchronous tab and filter controls.
+        if(tab.getAttribute('aria-selected')!=='true')tab.click();
+        if(!section.hidden && section.childElementCount){
+          if(panelCodes[req.key]==='b' && sheet.dataset.inlineFallbackKey!==req.key){
+            body.querySelectorAll('[data-inline-group]').forEach(group=>group.hidden=group.dataset.inlineGroup!==req.key);
+            var filter=body.querySelector('#actf [data-f="'+(req.key==='bills'?'발의':'')+'"]');
+            if(filter && filter.getAttribute('aria-pressed')!=='true')filter.click();
+          }
+          sheet.dataset.inlineFallbackKey=req.key;sheet.setAttribute('role','region');sheet.removeAttribute('aria-modal');
+          finish(req,body);return;
+        }
+      }
+    }
+    probeTimer=setTimeout(function(){probe(req);},125);
+  }
   function receive(e){
     var d=e.data;
     if(e.origin!==location.origin||e.source!==frame?.contentWindow||d?.v!==1||d.instanceId!==instance||!requested||!root.isConnected)return;
     if(d.type==='hello'){send('select',{key:requested.key});theme();return;}
     if(d.seq!==requested.seq)return;
-    if(d.type==='ready'){clearTimeout(timer);frame.style.visibility='';requested.resolve();viewport();}
-    if(d.type==='height'&&Number.isSafeInteger(d.px)&&d.px>0&&d.px<1000000){frame.style.height=d.px+'px';viewport();}
+    if(d.type==='ready')finish(requested,engineDocument()?.querySelector('#sheet.on .sh-bd'));
+    if(d.type==='height'&&Number.isSafeInteger(d.px))fit(d.px);
     if(d.type==='reveal'&&Number.isFinite(d.y)&&!frame.closest('[hidden]')){
       var y=frame.getBoundingClientRect().top+d.y, own=owner();
       if(own && getComputedStyle(own).overflowY==='auto')own.scrollTop+=y-own.getBoundingClientRect().top-16;
@@ -1306,27 +1358,32 @@ function memberPanelAdapter(m, root) {
     if(d.type==='navigate'&&typeof d.route==='string'){try{if(/^#\/(의원|법안|발언|내의원|my|성적표)(?:\/|\?|$)/.test(decodeURIComponent(UI.personUrl(d.route).path)))location.hash=d.route;}catch(e){}} 
   }
   function dispose(){
-    clearTimeout(timer); requested?.resolve(); requested=null;
+    clearTimeout(timer);clearTimeout(probeTimer); requested?.resolve(); requested=null;
     if(watching){removeEventListener('message',receive);removeEventListener('scroll',viewport,true);removeEventListener('resize',viewport);themeObserver?.disconnect();watching=false;}
+    sizeObserver?.disconnect();sizeObserver=null;sizedBody=null;
     frame?.remove();frame=null;
   }
   return {select(key,panel){
     var slug=MEMBER_PANELS[key];if(!slug)return null;
-    clearTimeout(timer);requested?.resolve();
+    clearTimeout(timer);clearTimeout(probeTimer);requested?.resolve();
     return new Promise(function(resolve,reject){
-      requested={key,seq:++seq,resolve,reject};
+      var req=requested={key,seq:++seq,started:performance.now(),resolve};
       if(!frame){
         instance=crypto.randomUUID(); frame=document.createElement('iframe');frame.className='ps-engine';frame.style.height='260px';
         addEventListener('message',receive);addEventListener('scroll',viewport,true);addEventListener('resize',viewport);watching=true;
         themeObserver=new MutationObserver(theme);themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
         frame.addEventListener('load',function(){send('select',{key:requested?.key});theme();});
-        frame.src=ENGINE_URL+'&inline=1&instance='+encodeURIComponent(instance)+'&v='+LOCAL_V+'&m='+encodeURIComponent(m.cd)+memHref(m)+'/'+encodeURIComponent(slug);
+        frame.src=ENGINE_URL+'&inline=1&instance='+encodeURIComponent(instance)+'&key='+key+'&seq='+req.seq+'&v='+LOCAL_V+'&m='+encodeURIComponent(m.cd)+memHref(m)+'/'+encodeURIComponent(slug);
         panel.append(frame);
       }
       frame.style.visibility='hidden';
       frame.title=m.name+' 의원 '+({votes:'표결 기록',bills:'대표발의 법안'}[key]||slug);
       send('select',{key});theme();
-      timer=setTimeout(function(){requested?.reject(new Error('엔진 응답 지연'));},16000);
+      timer=setTimeout(function(){
+        if(requested!==req)return;
+        reject(new Error('엔진 응답 지연'));dispose();
+      },16000);
+      probeTimer=setTimeout(function(){probe(req);},125);
     });
   },dispose};
 }
