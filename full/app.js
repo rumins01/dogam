@@ -1829,7 +1829,7 @@ function open(x){
     </div>`).join('');
 
   sheet.innerHTML = `
-  <div class="sh-hd" style="--pc:${pc(x.party)}"><span class="dg-summary-grip" aria-hidden="true"></span>
+  <div class="sh-hd" style="--pc:${(isDarkNow()?(PC_DARK[x.party]||'#A8ADB8'):(PC[x.party]||'#8b8d93'))}"><span class="dg-summary-grip" aria-hidden="true"></span>
     <div class="row">
       ${avatar(x,'phL')}
       <div>

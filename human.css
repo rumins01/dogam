@@ -206,3 +206,10 @@ html[data-ui] #app .hub-rec{display:grid;grid-template-columns:repeat(2,minmax(0
 html[data-ui] #app .hub-rec>.rc{width:100%;min-height:48px;justify-content:center;text-align:center}
 html[data-ui] #app .hub-rec>.rc .ui-tx{flex:0 1 auto}
 html[data-ui] #app .hub-rec>.rc .ui-t{font-size:15px;line-height:20px}
+
+/* 2026-12-06 소유자 지시: 의원·단체장 상세의 포인트 색 = 정당색. 글자용(--pa-lt/--pa-dt)은 대비 4.5:1로 보정한 값 */
+section.pg[data-pg="person"][data-pa]{--accent:var(--pa-lt);--rc-i:var(--pa-lt);--vz-hi:var(--pa-l);--vz-me:var(--pa-l);--vz-all:color-mix(in srgb,var(--pa-l) 38%,var(--panel));--accent-soft:color-mix(in srgb,var(--pa-l) 14%,var(--panel));--pa-on:var(--pa-lon)}
+:root[data-theme="dark"] section.pg[data-pg="person"][data-pa]{--accent:var(--pa-dt);--rc-i:var(--pa-dt);--vz-hi:var(--pa-d);--vz-me:var(--pa-d);--vz-all:color-mix(in srgb,var(--pa-d) 42%,var(--panel));--accent-soft:color-mix(in srgb,var(--pa-d) 18%,var(--panel));--pa-on:var(--pa-don)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) section.pg[data-pg="person"][data-pa]{--accent:var(--pa-dt);--rc-i:var(--pa-dt);--vz-hi:var(--pa-d);--vz-me:var(--pa-d);--vz-all:color-mix(in srgb,var(--pa-d) 42%,var(--panel));--accent-soft:color-mix(in srgb,var(--pa-d) 18%,var(--panel));--pa-on:var(--pa-don)}}
+section.pg[data-pg="person"][data-pa] .ui-btn.pri{background:var(--accent);border-color:var(--accent);color:var(--pa-on)}
+section.pg[data-pg="person"][data-pa] .vz-leg i.lg-dia{background:var(--vz-me)}

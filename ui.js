@@ -747,10 +747,22 @@ function mountPersonTabs(root, opts) {
   return api;
 }
 
+/* 사람 상세의 포인트 색 = 정당색(2026-12-06 소유자 지시). 글자·테두리용은 바탕과 대비 4.5:1이 되도록 자동으로 진하게(밝은 테마)·밝게(어두운 테마) */
+function hexRgb(h){ h = String(h||'').replace('#',''); if (h.length===3) h = h.replace(/./g,'function person(o){function person(o){'); var n = parseInt(h,16); return [n>>16&255, n>>8&255, n&255]; }
+function rgbHex(c){ return '#'+c.map(function(v){ v = Math.max(0, Math.min(255, Math.round(v))); return (v<16?'0':'')+v.toString(16); }).join(''); }
+function relLum(c){ var a = c.map(function(v){ v/=255; return v<=0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); }); return 0.2126*a[0]+0.7152*a[1]+0.0722*a[2]; }
+function contrastOf(a, b){ var x = relLum(a), y = relLum(b); return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05); }
+function towards(c, t, k){ return c.map(function(v, i){ return v + (t[i]-v)*k; }); }
+function readable(hex, bgHex, target){ var c = hexRgb(hex), bg = hexRgb(bgHex), dark = relLum(bg) < 0.2, to = dark ? [255,255,255] : [0,0,0]; for (var k = 0; k <= 1.0001; k += 0.05){ var m = towards(c, to, k); if (contrastOf(m, bg) >= (target||4.5)) return rgbHex(m); } return rgbHex(to); }
+var PA_CACHE = {};
+function partyAccent(party){ if (!party) return null; if (PA_CACHE[party]) return PA_CACHE[party]; var L = window.PCL && window.PCL[party], D = window.PCD && window.PCD[party]; if (!L || !D) return null; var lt = readable(L, '#FAF8F5'), dt = readable(D, '#1D1B17'), onL = contrastOf(hexRgb(lt), [255,255,255]) >= 4.5 ? '#FFFFFF' : '#14130F', onD = contrastOf(hexRgb(dt), [20,19,15]) >= 4.5 ? '#14130F' : '#FFFFFF'; var r = {light:L, dark:D, lightText:lt, darkText:dt, style:'--pa-l:'+L+';--pa-lt:'+lt+';--pa-lon:'+onL+';--pa-d:'+D+';--pa-dt:'+dt+';--pa-don:'+onD}; PA_CACHE[party] = r; return r; }
+/* 같은 출처 iframe(엔진) 문서에 정당 포인트 색을 넣어요. scope: ':root'(인라인 패널) 또는 '#sheet'(전체 기록) */
+function partyAccentInto(doc, party, scope){ try{ if (!doc || !doc.head) return; var s = doc.getElementById('dg-pa'); var pa = partyAccent(party); if (!pa){ if (s) s.remove(); return; } if (!s){ s = doc.createElement('style'); s.id = 'dg-pa'; doc.head.appendChild(s); } var sc = scope||':root'; s.textContent = sc+'{--accent:'+pa.lightText+';--accent2:'+pa.lightText+';--on:'+pa.light+'} :root[data-theme=dark] '+sc+',html.dark '+sc+'{--accent:'+pa.darkText+';--accent2:'+pa.darkText+';--on:'+pa.dark+'} @media (prefers-color-scheme: dark){ :root:not([data-theme=light]) '+(sc===':root'?'':sc)+'{--accent:'+pa.darkText+';--accent2:'+pa.darkText+';--on:'+pa.dark+'} }'; }catch(x){} }
 function person(o){
   o = o||{}; var h = o.head||{};
   var tags = [].concat(h.tags||[]).filter(Boolean);
-  var s = '<section class="pg" data-pg="person" data-kind="'+e(o.kind||'mem')+'">';
+  var pa = partyAccent(h.party);
+  var s = '<section class="pg" data-pg="person" data-kind="'+e(o.kind||'mem')+'"'+(pa ? ' data-pa style="'+pa.style+'"' : '')+'>';
   s += '<header class="pg-hd"><div class="fact-head"><div class="ui-phd">'+ph(h.photo, h.name, h.party, true)+'<div class="ui-tx"><h2 class="ui-q" style="margin:0">'+e(h.name||'')+'</h2>'+(h.line?'<span class="ui-s" style="white-space:normal">'+h.line+'</span>':'')+'</div></div>'+(h.media||'')+'</div>';
   if (h.sub) s += '<p class="ui-fine ps-sub">'+h.sub+'</p>';
   if (tags.length || h.status) s += '<div class="ui-tags" data-purpose="context">'+tags.map(tag).join('')+(h.status&&h.status.tag?tag(h.status.tag):'')+'</div>';
@@ -780,5 +792,5 @@ function person(o){
   if (!records && o.src) s += '<div class="pg-src">'+o.src+'</div>';
   return s+'</section>';
 }
-window.UI = {NAV:NAV, j:j, e:e, factMedia:factMedia, factRegion:factRegion, metaLine:metaLine, ph:ph, psq:psq, row:row, rowIcon:rowIcon, rowLead:rowLead, big:big, three:three, chip:chip, seg:seg, empty:empty, acc:acc, sheet:sheet, close:close, info:info, note:note, infoBtn:infoBtn, tag:tag, src:src, foot:foot, toast:toast, header:header, syncPrimary:syncPrimary, placeMore:placeMore, openMenu:openMenu, CHEV:CHEV, DOWN:DOWN, INFO:INFO, isSheet:function(){ return !!CUR; }, person:person, mountPersonTabs:mountPersonTabs, personUrl:personUrl, STAR_SVG:STAR_SVG, LINK_SVG:LINK_SVG, mode:mode, stage:stage, vizSize:vizSize, openDetail:openDetail, detailRenderers:detailRenderers, detailPane:detailPane, inertBg:inertBg};
+window.UI = {NAV:NAV, j:j, e:e, factMedia:factMedia, factRegion:factRegion, metaLine:metaLine, ph:ph, psq:psq, row:row, rowIcon:rowIcon, rowLead:rowLead, big:big, three:three, chip:chip, seg:seg, empty:empty, acc:acc, sheet:sheet, close:close, info:info, partyAccent:partyAccent, partyAccentInto:partyAccentInto, note:note, infoBtn:infoBtn, tag:tag, src:src, foot:foot, toast:toast, header:header, syncPrimary:syncPrimary, placeMore:placeMore, openMenu:openMenu, CHEV:CHEV, DOWN:DOWN, INFO:INFO, isSheet:function(){ return !!CUR; }, person:person, mountPersonTabs:mountPersonTabs, personUrl:personUrl, STAR_SVG:STAR_SVG, LINK_SVG:LINK_SVG, mode:mode, stage:stage, vizSize:vizSize, openDetail:openDetail, detailRenderers:detailRenderers, detailPane:detailPane, inertBg:inertBg};
 })();

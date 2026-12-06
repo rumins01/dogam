@@ -1122,7 +1122,7 @@ html[data-ui=web] header.top:has(#iaMenu) #iaMenu{flex:none}
 @media(max-width:700px){html[data-ui=web] header.top:has(#iaMenu)>.wrap{grid-template-columns:auto minmax(0,1fr) auto auto}html[data-ui=web] header.top #themeBtn{grid-area:1/4}html[data-ui=web] header.top #iaMenu{grid-area:1/3}html[data-ui=web] header.top .webnav{grid-area:2/1/3/5}}
 
 </style>
-<link rel="stylesheet" href="human.css?v=9">
+<link rel="stylesheet" href="human.css?v=10">
 <script>
 (function(){
   var KEY='uv_theme';
@@ -1261,10 +1261,10 @@ html[data-ui=web] header.top:has(#iaMenu) #iaMenu{flex:none}
       /* local.js(우리 동네·의원 화면)가 app.js 라우터보다 먼저 정의되도록 순서 보장 */
       var t=document.createElement('script'); t.src='track.js?v=9'; t.async=false; document.body.appendChild(t);
       var vz=document.createElement('script'); vz.src='viz.js?v=8'; vz.async=false; document.body.appendChild(vz);
-      var u=document.createElement('script'); u.src='ui.js?v=29'; u.async=false; document.body.appendChild(u);
+      var u=document.createElement('script'); u.src='ui.js?v=30'; u.async=false; document.body.appendChild(u);
       var ua=document.createElement('script'); ua.src='ui-app.js?v=14'; ua.async=false; document.body.appendChild(ua);
       var uw=document.createElement('script'); uw.src='ui-web.js?v=11'; uw.async=false; document.body.appendChild(uw);
-      var l=document.createElement('script'); l.src='local.js?v=101'; l.async=false; document.body.appendChild(l);
+      var l=document.createElement('script'); l.src='local.js?v=102'; l.async=false; document.body.appendChild(l);
       /* 확장 기능: 의정 성적표 · 예산 한눈에 · 의회 살림 (각자 자기 파일, FX 자리에 등록) */
       ['fx_report.js?v=12','fx_budget.js?v=14','fx_council.js?v=10'].forEach(function(f){ var x=document.createElement('script'); x.src=f; x.async=false; document.body.appendChild(x); });
       var s=document.createElement('script'); s.src='app.js?v=125'; s.async=false;
