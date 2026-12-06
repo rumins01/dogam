@@ -194,3 +194,15 @@ html[data-ui] #app .geo-explorer #ulegend.umleg .umlh{flex-basis:100%;color:var(
 .geo-explorer #map path.sel{stroke:var(--accent);stroke-width:2;paint-order:stroke}.geo-explorer #map :is(path.dl,path.gl){stroke:var(--ink2);stroke-width:.75;stroke-dasharray:4 3;opacity:.65}
 .geo-explorer #map .sd{stroke:var(--map-edge);stroke-width:.65}.geo-explorer #geoHelp{margin-top:8px}
 @media(prefers-reduced-motion:reduce){.geo-loc *,.geo-explorer *{scroll-behavior:auto;transition:none}}
+
+/* IA 개편(2026-12-06): 명부 위 기록 입구 2개(링크 카드), 홈 검색은 웹에서 머리 전역 검색 하나만 */
+.hub-rec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 6px}
+.hub-rec .ui-row{min-height:44px;margin:0}
+@media (max-width:340px){.hub-rec{grid-template-columns:minmax(0,1fr)}}
+.hub-card{margin-top:22px}
+html[data-ui="web"] .dg-home .h-search{display:none}
+/* COS 2026-12-06: 명부 위 기록 입구 2개는 앱에서도 한 줄 두 칸(좁은 폭 320에서도), 첫 사람 이름이 첫 화면에 더 가깝게 */
+html[data-ui] #app .hub-rec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block:12px 4px}
+html[data-ui] #app .hub-rec>.rc{width:100%;min-height:48px;justify-content:center;text-align:center}
+html[data-ui] #app .hub-rec>.rc .ui-tx{flex:0 1 auto}
+html[data-ui] #app .hub-rec>.rc .ui-t{font-size:15px;line-height:20px}

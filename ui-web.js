@@ -20,6 +20,7 @@ html[data-ui="web"] header.top{background:var(--bg);z-index:41}
 html[data-ui="web"] header.top>.wrap{height:63px;padding-block:0;gap:16px}
 html[data-ui="web"] header.top .brand{display:flex!important;flex:none;font-size:19px;gap:8px;white-space:nowrap}
 html[data-ui="web"] header.top :is(.bsub,#uiBack){display:none!important}
+html[data-ui="web"] nav.tabs{display:none}
 html[data-ui="web"] .webnav{display:flex;align-items:stretch;align-self:stretch;gap:clamp(8px,1.8vw,26px);min-width:0;margin-left:18px}
 html[data-ui="web"] .webnav a{display:flex;align-items:center;position:relative;color:var(--ink2);font-size:15px;font-weight:650;white-space:nowrap;text-decoration:none;padding-inline:3px}
 html[data-ui="web"] .webnav a:is(:hover,[aria-current]){color:var(--ink)}
@@ -32,12 +33,6 @@ html[data-ui="web"] .websearch kbd{position:absolute;right:9px;top:8px;border:1p
 html[data-ui="web"] .websearch .sugg{position:absolute;z-index:2;top:calc(100% + 7px);min-width:280px;left:auto;right:0;border:1px solid var(--rule);background:var(--panel);border-radius:10px;max-height:50vh;overflow:auto}
 html[data-ui="web"] .websearch .sugg:not([hidden]){display:block}
 html[data-ui="web"] .websearch .sugg h2{font-size:12px;color:var(--ink2);background:var(--bg2);margin:0;padding:7px 13px}
-html[data-ui="web"] nav.tabs>.wrap:not(.subnav){display:none!important}
-html[data-ui="web"] nav.tabs{position:sticky;top:64px!important}
-html[data-ui="web"] nav.tabs:has(.subnav[hidden]){border:0}
-html[data-ui="web"] nav.tabs .subnav:not([hidden]){display:flex!important;min-height:43px;padding-block:0;align-items:stretch;gap:20px;border:0;background:var(--bg)}
-html[data-ui="web"] nav.tabs .subnav a{margin:0;padding:0 4px;min-height:43px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--ink2)}
-html[data-ui="web"] nav.tabs .subnav a:is(:hover,.on){background:none;color:var(--ink);border-color:var(--accent)}
 html[data-ui="web"] :is(#app,#foot){overflow-wrap:anywhere;word-break:keep-all}
 html[data-ui="web"] #app:where(:not(:has(>.dg-home))){width:var(--web-width);max-width:none;padding-inline:0;overflow-x:visible;padding-block:24px 48px}
 html[data-ui="web"] #app :is(.ui-person,.ui-list,.ui-seg,.ui-hint,.ui-accs,.ui-cnt,.ui-fchips,#homeMine,.ui-more,.mxwrap){max-width:none}
@@ -195,8 +190,6 @@ html[data-ui="web"] .websearch .sugg{width:min(280px,calc(100vw - 32px));min-wid
 html[data-ui="web"] #themeBtn{grid-area:1/3}
 html[data-ui="web"] .webnav{grid-area:2/1/3/4;justify-content:space-between;gap:4px}
 html[data-ui="web"] .webnav a{padding-inline:3px}
-html[data-ui="web"] nav.tabs{top:96px!important}
-html[data-ui="web"] nav.tabs .subnav:not([hidden]){gap:12px}
 html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
 }
 `;
@@ -210,7 +203,7 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
   nav.setAttribute('aria-label', '주요 메뉴');
   const search = document.createElement('div');
   search.className = 'websearch';
-  search.innerHTML = '<svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="m13.5 13.5 4.5 4.5"/></svg><input id="webSearch" type="search" placeholder="인물·동네 검색" aria-label="인물·동네 통합 검색" aria-keyshortcuts="/" aria-controls="webSearchResults" aria-expanded="false" autocomplete="off"><kbd aria-hidden="true">/</kbd><div id="webSearchResults" class="suggest sugg" hidden></div>';
+  search.innerHTML = '<svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="m13.5 13.5 4.5 4.5"/></svg><input id="webSearch" type="search" placeholder="인물·동네·화면 검색" aria-label="인물·동네·화면 통합 검색" aria-keyshortcuts="/" aria-controls="webSearchResults" aria-expanded="false" autocomplete="off"><kbd aria-hidden="true">/</kbd><div id="webSearchResults" class="suggest sugg" hidden></div>';
   const searchInput = $('input', search);
   const results = $('.sugg', search);
   function syncTabs() {
@@ -218,6 +211,7 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
       const href = a.getAttribute('href');
       let copy = nav.children[i];
       if (!copy) { copy = document.createElement('a'); nav.append(copy); }
+      copy.dataset.tab=a.dataset.tab;
       copy.setAttribute('href', href);
       copy.textContent = a.textContent;
       if (a.classList.contains('on')) copy.setAttribute('aria-current', 'page');
@@ -235,7 +229,8 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
     const people = hits.filter(x => x.person).slice(0, 6);
     const places = hits.filter(x => !x.person).slice(0, 10 - people.length);
     const group = (label, rows) => rows.length ? `<h2>${label}</h2>` + rows.map(x => `<a href="${UI.e(x.href)}"><span>${UI.e(x.t)}</span><span class="muted">${UI.e(x.s)}</span></a>`).join('') : '';
-    results.innerHTML = group('정치인',people) + group('지역·동네',places) || '<p class="ui-fine" style="padding:0 12px">검색 결과가 없어요</p>';
+    const routes = UI.NAV.search(q).slice(0,5).map(x=>({t:x.label,s:'',href:UI.NAV.link(x)}));
+    results.innerHTML = group('화면',routes) + group('정치인',people) + group('지역·동네',places) || '<p class="ui-fine" style="padding:0 12px">검색 결과가 없어요</p>';
     results.hidden = false;
     searchInput.setAttribute('aria-expanded', 'true');
   }
