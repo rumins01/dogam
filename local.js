@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 98;
+var LOCAL_V = 99;
 var LOCAL_P = null;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
@@ -1097,6 +1097,16 @@ function msRow(m, stars, cmps){
     + '<span class="tn">참여 '+(m.tot?m.part+'%':'–')+'</span><span class="tn">발의 '+m.pn+'</span><span class="tn">이탈 '+(m.cdef||0)+'%</span><span class="tn">'+(m.at!=null?amanW(m.at):'–')+'</span>'
     + '<button class="mcmp'+(cm?' on':'')+'" data-cmp="'+m.cd+'">'+(cm?'담김':'비교')+'</button></div>';
 }
+/* ---- IA 개편(2026-12-06): 허브 입구는 UI.NAV(셸 구성표)에서 이름과 주소를 읽어요 ---- */
+var NAV_FALLBACK = {asm:[['bills','#/법안','법안'],['speech','#/발언','국회 회의 발언']], head:[['pledges','#/공약','단체장 공약'],['leaderQuotes','#/단체장발언','단체장 언론 발언']]};
+function navItem(id){ var N = window.UI && UI.NAV; return N && N.get ? N.get(id) : null; }
+function navHref(id, ctx, fb){ var N = window.UI && UI.NAV, x = navItem(id); return x ? N.link(x, ctx) : (fb||'#'); }
+function navLabel(id, fb){ var x = navItem(id); return x ? (x.label||x.title) : (fb||''); }
+function hubEntries(owner){
+  var N = window.UI && UI.NAV, it = N && N.hub ? N.hub(owner).map(function(x){ return [x.id, N.link(x), x.label||x.title]; }) : (NAV_FALLBACK[owner]||[]);
+  if (!it.length) return '';
+  return '<nav class="hub-rec" aria-label="'+(owner==='asm'?'국회의원':'단체장')+' 기록 찾기">'+it.map(function(x){ return UI.row({href:x[1], variant:'link', t:esc(x[2]), attrs:' data-nav="'+esc(x[0])+'"'}); }).join('')+'</nav>';
+}
 function membersSection(boxId){
   var box = document.getElementById(boxId); if (!box) return;
   loadMembers().then(function(M){
@@ -1110,8 +1120,9 @@ function membersSection(boxId){
     document.title = '국회의원 '+M.list.length+'명 · 정치인 도감';
     var h = '<header class="pg-hd"><h1 class="ui-h1" id="mcardsH">국회의원 '+M.list.length+'명</h1>';
     h += '<div class="searchbox mssb"><span class="ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5 18 18"/></svg></span><input id="msq" placeholder="이름·지역구 검색" autocomplete="off" aria-label="의원 찾기 (이름, 지역구, 위원회, 초성)"></div>';
+    h += hubEntries('asm');
     h += '<div class="ui-fchips" id="msChips"></div>';
-    var hintOff = false; try{ hintOff = localStorage.getItem('dg_hint_match')==='1'; }catch(e){}
+    var hintOff = true;   /* 내 표결과 비교는 명부 아래 카드로 옮겼어요(renderAssembly) */
     var hintHtml = hintOff ? '' : '<div class="ui-hint" id="msHint"><a href="#/매칭">내 표결과 비교 찾기'+UI.CHEV+'</a><button class="ui-x" type="button" id="msHintX" aria-label="안내 닫기"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>';
     h += '</header><div class="pg-viz" id="msViz" style="min-height:150px"></div><div class="pg-list"><p id="msCnt" class="ui-cnt" aria-live="polite"></p><div id="msIdx" class="msidx"></div><div id="msList"></div><div id="msMore"></div></div>';
     box.innerHTML = h;
@@ -2026,7 +2037,7 @@ function renderAssembly(){
   document.title = '국회의원 299명 · 정치인 도감';
   var mySg = null; try{ mySg = localStorage.getItem('dg_my_sg'); }catch(e){}
   var h = '<section class="pg" data-pg="asm"><div id="mcards" class="pg-c" style="display:contents"><header class="pg-hd"><h1 class="ui-h1">국회의원</h1></header><div class="pg-viz" style="min-height:220px"></div><div class="pg-list"><div class="skel" style="padding:30px 0">불러오는 중이에요</div></div></div>';
-  h += '<aside class="pg-side"><div id="uiMoreSlot"></div>';
+  h += '<aside class="pg-side"><div class="ui-list rowset hub-card">'+UI.row({href:navHref('matching', null, '#/매칭'), variant:'card', lead:{value:3, unit:'문항'}, t:esc(navLabel('matching','내 표결과 비교')), s:'실제 찬반이 갈린 법안으로 의원과 견줘요', attrs:' data-nav="matching"'})+'</div><div id="uiMoreSlot"></div>';
   /* 목록 위에 있던 바로 가기 3개와 숫자 카드는 "국회의원 299명의 기록" 접힌 묶음으로 */
   h += '<section class="ui-accs" style="margin-top:26px"><details class="ui-acc" id="asmGlance"><summary><span class="ui-tx"><span class="ui-t">국회의원 299명의 기록</span><span class="ui-s" id="asmGlanceS">쟁점 표결 · 표결 참여 · 당과 다른 표</span></span>'+UI.CHEV+'</summary><div class="ui-accb">';
   h += '<div class="ctarow"><a class="ctac" href="#/매칭"><b>내 표결과 비교</b><span class="muted">3문항부터</span></a><a class="ctac" id="asmMine" href="#/my"><b>우리 지역구 의원</b><span class="muted">사는 동을 고르면 바로 보여요</span></a><a class="ctac" href="#/내의원"><b>관심 의원 소식</b><span class="muted">별표한 의원의 발의·표결·발언</span></a></div>';
@@ -2252,14 +2263,17 @@ function drawMySum(L, cd, dong){
   h += '<aside class="pg-side">';
   if (b){
     var rp = b.report||{};
+    var ctx = {cd:cd};   /* 지금 보는 지역을 넘겨요. 저장된 동네는 바꾸지 않아요 */
     h += '<h2 class="ui-h2">'+esc(b.name)+' 살림</h2><div class="ui-list rowset">';
-    h += UI.row({href:'#/예산/'+cd, t:'예산', s:'2026년 본예산, 어디에 쓰나요', cls:'sm'});
-    var jsr = b.jaripSeries||{}, jys = Object.keys(jsr).sort(); h += UI.row({href:'#/gu/'+cd, t:'세금 성적표', s:(rp.grade ? '등급 '+rp.grade+' · ' : '')+'재정자립도 '+pct(b.jarip25)+(oldGuNote(cd)?' ('+oldGuNote(cd)+')':''), v:vzSpark(jys.map(function(y){ return jsr[y].r2; }), {label:'재정자립도 '+jys.filter(function(y){ return jsr[y].r2!=null; }).map(function(y){ return y+'년 '+jsr[y].r2+'%'; }).join(', ')}), cls:'sm'});
-    h += UI.row({href:'#/의회/'+cd, t:'의회 살림', s:'의회 경비와 의원 수', cls:'sm'});
-    h += UI.row({href:'#/경제', t:'경제생활', s:'살림 지표와 가게 흐름', cls:'sm'});
-    h += UI.row({href:'#/spot/'+cd, t:'동네 가게', s:'<span id="mysBiz">그 자리에 뭐가 있었는지</span>', cls:'sm'});
+    h += UI.row({href:navHref('budget', ctx, '#/예산/'+cd), t:esc(navLabel('budget','예산')), s:'2026년 본예산, 어디에 쓰나요', cls:'sm', attrs:' data-nav="budget"'});
+    h += UI.row({href:navHref('council', ctx, '#/의회/'+cd), t:esc(navLabel('council','지방의회 경비')), s:'의회 경비와 의원 수', cls:'sm', attrs:' data-nav="council"'});
+    var jsr = b.jaripSeries||{}, jys = Object.keys(jsr).sort(); h += UI.row({href:'#/gu/'+cd, t:'세금·재정 지표', attrs:' data-nav="localEconomy"', s:(rp.grade ? '등급 '+rp.grade+' · ' : '')+'재정자립도 '+pct(b.jarip25)+(oldGuNote(cd)?' ('+oldGuNote(cd)+')':''), v:vzSpark(jys.map(function(y){ return jsr[y].r2; }), {label:'재정자립도 '+jys.filter(function(y){ return jsr[y].r2!=null; }).map(function(y){ return y+'년 '+jsr[y].r2+'%'; }).join(', ')}), cls:'sm'});
+    h += '</div><h2 class="ui-h2">가게·상권</h2><div class="ui-list rowset">';
+    h += UI.row({href:navHref('shops', ctx, '#/spot/'+cd), t:esc(navLabel('shops','동네 가게')), s:'<span id="mysBiz">그 자리에 뭐가 있었는지</span>', cls:'sm', attrs:' data-nav="shops"'});
+    h += UI.row({href:navHref('brands', ctx, '#/brand'), t:esc(navLabel('brands','브랜드')), s:'프랜차이즈 지역 분포', cls:'sm', attrs:' data-nav="brands"'});
+    h += UI.row({href:navHref('economy', ctx, '#/경제'), t:esc(navLabel('economy','경제생활')), s:'업종별 개업·폐업 흐름', cls:'sm', attrs:' data-nav="economy"'});
     h += '</div>';
-  } else if (gov) h += '<h2 class="ui-h2">'+esc(gov.region)+' 살림</h2><div class="ui-list rowset">'+UI.row({href:'#/sido/'+esc(gov.key), t:'시·도 살림 전체', s:'재정자립도, 지방세, 예산', cls:'sm'})+UI.row({href:'#/예산', t:'예산', s:'분야별 예산', cls:'sm'})+'</div>';
+  } else if (gov) h += '<h2 class="ui-h2">'+esc(gov.region)+' 살림</h2><div class="ui-list rowset">'+UI.row({href:navHref('budget', {cd:gov.key}, '#/예산/'+encodeURIComponent(gov.key)), t:esc(navLabel('budget','예산')), s:'분야별 예산', cls:'sm'})+UI.row({href:navHref('council', {cd:gov.key}, '#/의회/'+encodeURIComponent(gov.key)), t:esc(navLabel('council','지방의회 경비')), s:'의회 경비와 의원 수', cls:'sm'})+UI.row({href:'#/sido/'+esc(gov.key), t:'세금·재정 지표', s:'재정자립도, 지방세', cls:'sm'})+'</div>';
   h += '<div class="ui-accs" style="margin-top:26px">';
   h += UI.acc('모두 펼쳐 보기', '3명의 약속·살림 그림·기록을 한 화면에 (인쇄용)', '<button class="ui-btn full" type="button" id="mysFull">한 화면에 모두 보기</button>');
   h += UI.src('<p class="ui-fine">행정동 경계 안쪽 점이 어느 지역구에 들어가는지로 동마다 국회의원을 정했어요. 시장·군수·구청장과 시·도지사의 나이·학력·경력은 선관위 당선인명부, 공약은 선관위 정책·공약마당과 각 시·도 공약 원문, 살림 숫자는 지방재정365·행정안전부 자료, 동네 가게는 인허가 개업·폐업 신고예요.</p><p class="ui-fine">출처: '+L.meta.sources.map(function(s2){ return '<a class="lk" href="'+esc(s2.u)+'" target="_blank" rel="noopener">'+esc(s2.t)+'</a> ('+esc(s2.s)+')'; }).join(' · ')+'</p>', '지역구 '+esc(L.meta.basis)+' 기준');
@@ -2707,6 +2721,7 @@ function renderHeadsList(){
     if (me){ var sd0 = me.cd.charAt(0)==='#' ? me.cd.slice(1) : (D.basic[me.cd]||{}).sido; var g0 = govs.filter(function(g){ return g.key===govKeyOf(sd0); })[0]; if (g0) mine.push({gov:g0}); heads.filter(function(z){ return z.cd===me.cd; }).slice(0,1).forEach(function(z){ mine.push({head:z}); }); }
     var h = '<section class="pg" data-pg="head"><header class="pg-hd"><h1 class="ui-h1">단체장 '+(govs.length+heads.length)+'명</h1>';
     h += '<div class="searchbox"><span class="ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5 18 18"/></svg></span><input id="hlq" placeholder="이름·지역 검색" autocomplete="off" aria-label="단체장 찾기 (이름, 지역)"></div>';
+    h += hubEntries('head');
     h += '<div id="hlseg"></div><div class="ui-fchips" id="hlChips"></div></header><div class="pg-viz" id="hlViz" style="min-height:150px"></div><div class="pg-list"><p class="ui-cnt" id="hlCnt" aria-live="polite"></p><div id="hlout"></div></div><aside class="pg-side" id="uiMoreSlot"></aside><div class="pg-detail" data-empty="1"></div></section>';
     APP.innerHTML = h;
     var q = document.getElementById('hlq'); q.value = HL.q;

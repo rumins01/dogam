@@ -4168,7 +4168,7 @@ function a11yTips(){
     .catch(()=>{});
 
   /* Mixpanel — 공식 로더 스니펫(mixpanel-js, Apache-2.0) + snake_case 수동 이벤트, 전부 익명 */
-  var MIXPANEL_LIB_URL='https://cdn.mxpnl.com/libs/mixpanel-2-latest.min.js';
+  var MIXPANEL_LIB_URL=document.documentElement.classList.contains('embed')?'data:text/javascript,':'https://cdn.mxpnl.com/libs/mixpanel-2-latest.min.js';
 (function(document, mixpanel) {
     // Only stub out if this is the first time running the snippet.
     if (!mixpanel['__SV']) {
@@ -4268,7 +4268,7 @@ function a11yTips(){
 })(document, window['mixpanel'] || []);
 
   mixpanel.init('0ae4a4cf9b65206d1af1d563565c66f6',{persistence:'localStorage'});
-  var track=function(n,p){ try{ mixpanel.track(n,p); }catch(e){} };
+  var track=function(n,p){ if(document.documentElement.classList.contains('embed')) return; try{ mixpanel.track(n,p); }catch(e){} };
   var curScreen=function(){ return (typeof viewMode!=='undefined')?viewMode:''; };
 
   track('page_viewed',{referrer:document.referrer||'direct'});

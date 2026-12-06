@@ -388,10 +388,12 @@ function renderHome(){
   h += '<section class="pg dg-home" data-pg="home">';
   h += '<header class="pg-hd h-search"><div class="searchbox"><span class="ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5 18 18"/></svg></span><input id="q" placeholder="동 이름 또는 정치인 이름" autocomplete="off" aria-label="동 이름 또는 정치인 이름으로 찾기 (예: 옥수동, 박성준)"><div class="sugg" id="sg" hidden></div></div></header>';
   h += '<div class="h-pair"><section class="h-people" id="homeMine" aria-busy="true"></section><section class="h-figure" id="homeViz" aria-busy="true"></section></div>';
-  h += '<section class="h-block h-main"><h2 class="h-section">주요 기록</h2><div class="ui-list rowset h-primary" data-density="card">';
-  h += UI.row({href:'#/매칭', variant:'card', lead:{value:3,unit:'문항'}, t:'내 표결과 비교', s:'첫 단계'});
-  h += UI.row({href:'#/의원', variant:'card', icon:'record', lead:{id:'hmNM',unit:'명'}, t:'국회의원', s:'표결·발의·발언·재산'});
-  h += UI.row({href:'#/단체장', variant:'card', icon:'record', lead:{id:'hmNH',unit:'명'}, t:'단체장', s:'<span id="hmPl">약속과 맡은 살림</span>'});
+  /* IA 개편: 명부로 가는 숫자 카드 두 개는 빼고(숫자는 각 명부 제목에), 내 표결과 비교·관심 의원 소식만 */
+  var NV = UI.NAV, nh = function(id, fb){ var x = NV && NV.get(id); return x ? NV.link(x) : fb; }, nl = function(id, fb){ var x = NV && NV.get(id); return x ? (x.label||x.title) : fb; };
+  var stN = 0; try{ stN = (JSON.parse(localStorage.getItem('dogam.star.v1')||'[]')||[]).length; }catch(e){}
+  h += '<section class="h-block h-main"><h2 class="h-section">비교와 소식</h2><div class="ui-list rowset h-primary" data-density="card">';
+  h += UI.row({href:nh('matching','#/매칭'), variant:'card', lead:{value:3,unit:'문항'}, t:esc(nl('matching','내 표결과 비교')), s:'실제 찬반이 갈린 법안으로', attrs:' data-nav="matching"'});
+  if (stN) h += UI.row({href:nh('favorites','#/내의원'), variant:'card', lead:{value:stN,unit:'명'}, t:'관심 의원 소식', s:'별표한 의원의 최근 발의·표결·발언', attrs:' data-nav="favorites"'});
   h += '</div></section>';
   h += '<section class="h-block h-stats"><h2 class="h-section">전국 통계</h2><div class="ui-list rowset h-index home-analysis">';
   HOME_SUB.forEach(function(x){ h += UI.row({href:'#/홈/'+x[0], t:'<span id="hmt-'+x[0]+'">'+x[1]+'</span>', s:x[2]?'<span id="hms-'+x[0]+'">'+x[2]+'</span>':'', cls:'sm'}); });
@@ -582,6 +584,8 @@ function renderEcon(){
 function bindSearch(){
   var q = document.getElementById('q'), sg = document.getElementById('sg');
   if (!q) return;
+  q.placeholder = '인물·동네·화면 검색';
+  q.setAttribute('aria-label',q.placeholder);
   var items = [];
   Object.keys(D.basic).forEach(function(cd){ var b = D.basic[cd]; items.push({t:b.sido+' '+b.name, s:'세금 이야기', href:'#/gu/'+cd}); });
   Object.keys(D.seoulCommerce.byCat['일반음식점'].gu).forEach(function(gu){ items.push({t:'서울 '+gu, s:'상권 이야기', href:'#/biz/'+gu}); });
@@ -591,7 +595,8 @@ function bindSearch(){
     var v = q.value.trim();
     if (!v){ sg.hidden = true; return; }
     var all = items.filter(function(it){ return (it.k||it.t).indexOf(v) >= 0; }), ppl = all.filter(function(it){ return it.person; }), plc = all.filter(function(it){ return !it.person; });
-    var hit = ppl.slice(0, 8).concat(plc.slice(0, Math.max(4, 12-Math.min(8, ppl.length))));
+    var screens=UI.NAV.search(v).slice(0,5).map(x=>({t:x.label,s:'화면',href:UI.NAV.link(x)}));
+    var hit = screens.concat(ppl.slice(0, 8),plc.slice(0, Math.max(4, 12-Math.min(8, ppl.length))));
     sg.innerHTML = hit.map(function(it){ return '<a href="'+it.href+'"><span>'+esc(it.t)+'</span><span class="muted">'+esc(it.s)+'</span></a>'; }).join('') || '<a><span class="muted">결과가 없어요</span></a>';
     sg.hidden = false;
   });
@@ -1884,29 +1889,12 @@ function renderBrandOne(nm){
 /* ---------- 푸터 ---------- */
 /* ---------- 상단 탭과 하위 메뉴 ---------- */
 var LAST_TAB = 'home';
-var SUBNAV = {
-  head: [['#/단체장','단체장',/^#\/단체장(\/|$)/],['#/단체장발언','발언',/^#\/단체장발언/],['#/공약','공약 찾기',/^#\/공약/]],
-  area: [['#/my','동네 고르기',/^#\/my/],['#/경제','경제생활',/^#\/(경제|gu|biz|sido)/],['#/예산','예산',/^#\/예산/],['#/의회','의회 살림',/^#\/의회/],['#/spot','동네 가게',/^#\/spot/],['#/brand','브랜드',/^#\/brand/],['#/compare','비교',/^#\/compare/]],
-  asm: [['#/의원','의원 299명',/^#\/의원/],['#/성적표','의정 활동표',/^#\/성적표/],['#/매칭','나와 같은 의원',/^#\/매칭/],['#/발언','발언',/^#\/발언/],['#/법안','법안',/^#\/법안/],['#/내의원','관심 의원',/^#\/내의원/]],
-};
-function tabOf(hsh){
-  if (/^#\/(의원|성적표|매칭|발언|법안|내의원)/.test(hsh)) return 'asm';
-  if (/^#\/(단체장|공약)/.test(hsh)) return 'head';
-  if (/^#\/(my|경제|예산|의회|gu|biz|sido|spot|brand|compare)/.test(hsh)) return 'area';
-  if (/^#\/(tax|지역구)/.test(hsh)) return 'map';
-  return 'home';
-}
+// Keep ownership data for extensions; no secondary navigation strip is rendered.
+var SUBNAV = Object.fromEntries(UI.NAV.primary.map(x=>[x.owner,UI.NAV.entries.filter(y=>y.owner===x.owner&&!y.primary)]));
+function tabOf(hsh){return UI.NAV.resolve(hsh).owner;}
 function setTabs(hsh){
-  try{ hsh = decodeURIComponent(hsh||''); }catch(e){}
-  var tab = tabOf(hsh); LAST_TAB = tab;
-  document.querySelectorAll('nav.tabs > .wrap:not(.subnav) > a[data-tab]').forEach(function(a){ var on = a.dataset.tab===tab; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
-  var sn = document.getElementById('subnav'); if (!sn) return;
-  var items = SUBNAV[tab];
-  if (!items){ sn.hidden = true; sn.innerHTML = ''; navMeasure(); return; }
-  sn.hidden = false;
-  sn.innerHTML = items.map(function(x){ var on = x[2].test(hsh); return '<a href="'+x[0]+'"'+(on?' class="on" aria-current="page"':'')+'>'+x[1]+'</a>'; }).join('');
-  var onc = sn.querySelector('a.on'); if (onc && sn.scrollWidth > sn.clientWidth){ var l = onc.offsetLeft - 12; if (l < sn.scrollLeft || onc.offsetLeft + onc.offsetWidth > sn.scrollLeft + sn.clientWidth) sn.scrollLeft = Math.max(0, l); }
-  navMeasure();
+  LAST_TAB=tabOf(hsh);UI.syncPrimary(LAST_TAB);UI.header();navMeasure();
+  window.dgTrackScreen?.();
 }
 /* 고정 메뉴 높이: 하위 메뉴가 생기고 없어질 때마다 다시 재서, 스크롤 위치·엔진 높이에 쓴다 */
 function navMeasure(){
@@ -1914,7 +1902,7 @@ function navMeasure(){
   /* 머리말 실제 높이에 붙여서, 스크롤해도 하위 메뉴 윗부분이 가려지지 않게 */
   var hd = document.querySelector('header.top'); if (hd){ var hh = Math.round(hd.getBoundingClientRect().height); if (hh && Math.round(parseFloat(getComputedStyle(nv).top)||0) !== hh) nv.style.top = hh+'px'; }
   var tp = parseFloat(getComputedStyle(nv).top)||0;
-  document.documentElement.style.setProperty('--navH', Math.round(tp + nv.offsetHeight)+'px');
+  document.documentElement.style.setProperty('--navH', Math.round(hd?.getBoundingClientRect().height||tp)+'px');
   /* 모바일 아래 탭바 높이 (데스크톱은 0) */
   var tb = nv.querySelector('.wrap:not(.subnav)'), fixed = tb && getComputedStyle(tb).position==='fixed' && !document.body.classList.contains('kbd');
   document.documentElement.style.setProperty('--tabbarH', (fixed ? Math.round(tb.offsetHeight) : 0)+'px');

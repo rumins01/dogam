@@ -476,51 +476,160 @@ function foot(key){ var o = NOTES[key]; return o && o.caution && o.caution.lengt
 function toast(t){ if (typeof dgToast==='function') return dgToast(t); }
 
 /* 모바일(탭바 모드)의 머리말: 하위 화면이면 뒤로 + 제목, 허브면 로고 */
-var HUBS = {'#':'home','#/':'home','#/의원':'asm','#/단체장':'head','#/my':'area','#/지역구':'map'};
-var HUB_OF = {home:'#/', asm:'#/의원', head:'#/단체장', area:'#/my', map:'#/지역구'};
-var INAPP = 0;
-addEventListener('hashchange', function(){ INAPP++; });
-function curHash(){ var h = location.hash||'#'; try{ h = decodeURIComponent(h); }catch(x){} return h; }
-function isHub(h){ h = h.split('?')[0]; return !!HUBS[h] || h==='#/tax'; }
-function header(){
-  var hd = document.querySelector('header.top .wrap'); if (!hd) return;
-  var bk = document.getElementById('uiBack');
-  if (!bk){ bk = document.createElement('button'); bk.id = 'uiBack'; bk.type = 'button'; bk.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.5 4.5-5.5 5.5 5.5 5.5"/></svg><span></span>'; bk.setAttribute('aria-label','뒤로'); hd.insertBefore(bk, hd.firstChild);
-    bk.addEventListener('click', function(){ var h = curHash(); if (INAPP > 0 && history.length > 1){ history.back(); return; } var tab = (typeof tabOf==='function') ? tabOf(h) : 'home'; location.hash = HUB_OF[tab] || '#/'; }); }
-  var h = curHash();
-  document.body.classList.toggle('ui-sub-on', !isHub(h));
-  var t = (document.title||'').split(' · ')[0]; bk.querySelector('span').textContent = t; bk.setAttribute('aria-label', '뒤로 · '+t);
-}
-try{ var ttl = document.querySelector('title'); if (ttl) new MutationObserver(function(){ header(); }).observe(ttl, {childList:true, characterData:true, subtree:true}); }catch(x){}
-addEventListener('hashchange', function(){ setTimeout(header, 0); });
+/* One destination catalog for shell ownership, links, menu and search. */
+const NAV = (()=>{
+  const my=()=>{const p=typeof myPlace==='function'?myPlace():null;return p?.cd&&typeof myHref==='function'?myHref(p.cd,p.dong||undefined):'#/my';};
+  const area=(path,ctx)=>ctx?.cd?path+'/'+encodeURIComponent(ctx.cd):path;
+  const item=(id,owner,href,title,synonyms=[],extra={})=>Object.freeze({id,owner,href,title,label:title,synonyms:Object.freeze(synonyms),...extra});
+  const entries=Object.freeze([
+    item('home','home','#/','홈',[],{primary:true}),
+    item('assembly','asm','#/의원','국회의원',['의원 299명','의원 명부'],{primary:true}),
+    item('leaders','head','#/단체장','단체장',['단체장 명부','시도지사','시장 군수 구청장'],{primary:true}),
+    item('neighborhood','area',my,'우리 동네',['동네 고르기','동네 한 장'],{primary:true,base:'#/my'}),
+    item('district','map','#/지역구','지도',['지역구 지도','의원 지역구','선거구'],{primary:true,label:'지역구 지도'}),
+    item('bills','asm','#/법안','법안',['법안·표결','의안','법안 검색','국회 법안'],{hub:true,menu:'records'}),
+    item('speech','asm','#/발언','국회 회의 발언',['회의 발언','국회의원 발언','발언','말말말'],{hub:true,menu:'records'}),
+    item('partyVotes','home','#/홈/votes','정당별 표결',['찬반이 갈린 표결','정당은 어떻게 투표했나'],{menu:'records'}),
+    item('pledges','head','#/공약','단체장 공약',['공약','공약 찾기','선거 공약'],{hub:true,menu:'records'}),
+    item('leaderQuotes','head','#/단체장발언','단체장 언론 발언',['실린 말','단체장 발언','언론 발언','시장 발언'],{hub:true,menu:'records'}),
+    item('matching','asm','#/매칭','내 표결과 비교',['나와 같은 의원','표결 매칭','매칭'],{menu:'tools'}),
+    item('favorites','asm','#/내의원','관심 의원',['관심 의원 소식','내 의원','별표'],{menu:'tools'}),
+    item('compare',null,'#/compare','비교함',['비교','비교 화면'],{menu:'tools'}),
+    item('report','asm','#/성적표','의원별 활동표',['의정 활동표','성적표','활동표'],{menu:'tools'}),
+    item('budget','area',ctx=>area('#/예산',ctx),'예산',['예산 한눈에','지역 예산'],{base:'#/예산',menu:'area'}),
+    item('council','area',ctx=>area('#/의회',ctx),'지방의회 경비',['의회 살림','지방의회','의회 경비'],{base:'#/의회',menu:'area'}),
+    item('economy','area','#/경제','경제생활',['세금·경제 지표','지역 경제','세금·상권'],{menu:'area'}),
+    item('shops','area',ctx=>area('#/spot',ctx),'동네 가게',['가게','주소별 가게 이력'],{base:'#/spot',menu:'area'}),
+    item('brands','area','#/brand','브랜드',['브랜드 지도','브랜드 이야기'],{menu:'area'}),
+    item('tax','map','#/tax','세금 등급 지도',['세금 지도','시·군·구 세금 등급']),
+    item('dots','home','#/홈/dots','국회의원 기록 분포',['전국 통계','국회의원 299명은 어디쯤에 있을까']),
+    item('pledgeStats','home','#/홈/pledge','전국 단체장 공약',['단체장이 약속한 것']),
+    item('areaStats','home','#/홈/gu','시·군·구 살림',['전국 시군구 살림']),
+    item('insight','home','#/홈/insight','국회와 지역 통계',['데이터 인사이트']),
+    item('localEconomy','area','#/gu','지역 경제 지표',[],{aliases:['#/sido','#/biz'],search:false}),
+  ]);
+  const byId=new Map(entries.map(x=>[x.id,x]));
+  const primary=Object.freeze(entries.filter(x=>x.primary));
+  const get=id=>byId.get(id);
+  function link(value,ctx){const x=typeof value==='string'?get(value):value;return !x?'#':typeof x.href==='function'?x.href(ctx):x.href;}
+  function resolve(raw=location.hash){
+    let hash=(raw||'#/').split('?')[0];try{hash=decodeURIComponent(hash);}catch(_){}
+    hash=hash.replace(/\/$/,'');if(!hash||hash==='#')return get('home');
+    let matched=null,score=-1;
+    for(const x of entries)for(const base of [x.base||(typeof x.href==='string'?x.href:''),...(x.aliases||[])]){
+      if(!base||base==='#/'||!(hash===base||hash.startsWith(base+'/'))||base.length<=score)continue;
+      matched=x;score=base.length;
+    }
+    return matched||get('home');
+  }
+  function hub(owner){return entries.filter(x=>x.hub&&x.owner===owner);}
+  function search(query){const norm=q=>String(q).normalize('NFC').toLowerCase().replace(/[\s·・_-]+/g,'');const q=norm(query);if(!q)return [];
+    return entries.filter(x=>x.search!==false).map(x=>({x,score:[x.title,x.label,...x.synonyms].reduce((r,n)=>{const t=norm(n);return Math.max(r,t===q?3:t.startsWith(q)?2:t.includes(q)?1:0);},0)})).filter(r=>r.score).sort((a,b)=>b.score-a.score).map(({x})=>x);
+  }
+  return Object.freeze({entries,primary,get,link,resolve,hub,search});
+})();
 
-/* 허브 아래 "더 살펴보기" (모바일에서 숨긴 위쪽 하위 메뉴의 링크 전부) */
-var MORE = {
-  asm: [['#/매칭','나와 같은 표결을 한 의원','3문항부터 해 봐요'],['#/성적표','의정 활동표','한 사람의 표결·발의·발언 한 장'],['#/발언','발언 모아 보기','회의에서 한 말'],['#/법안','법안','발의한 법안과 결과'],['#/내의원','관심 의원 소식','별표한 의원의 최근 기록'],['#/compare','비교함','담은 의원·동네 나란히 보기']],
-  head: [['#/단체장발언','단체장 발언 모아 보기','최근 언론에 한 말'],['#/공약','공약 찾기','당선 때 한 약속 검색']],
-  area: [['#/예산','예산','어디에 쓰는지 분야별로'],['#/의회','의회 살림','의회 경비와 의원 수'],['#/경제','경제생활','살림 지표와 가게 흐름'],['#/tax','세금 성적표 지도','시·군·구 226곳 지도'],['#/spot','동네 가게','그 자리에 뭐가 있었는지'],['#/brand','브랜드','프랜차이즈 지역 분포'],['#/compare','비교함','담은 동네 나란히 보기']],
-  map: [['#/tax','세금 등급 지도','시·군·구 226곳'],['#/지역구','의원 지역구 지도','254곳']]
-};
-var GROUP_T = {asm:'국회의원', head:'단체장', area:'우리 동네', map:'지도'};
-function moreHtml(tab, title){
-  var it = MORE[tab]; if (!it) return '';
-  return '<section class="ui-more" id="uiMore"><h2 class="ui-h2">'+(title||'더 살펴보기')+'</h2><div class="ui-list rowset" data-density="compact">'+it.map(function(x){ return row({href:x[0], t:e(x[1]), s:e(x[2]), cls:'sm'}); }).join('')+'</div></section>';
+const arrows='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.5 4.5-5.5 5.5 5.5 5.5"/></svg>';
+function curHash(){let hash=location.hash||'#/';try{return decodeURIComponent(hash);}catch(_){return hash;}}
+function ownerLink(entry){return NAV.primary.find(x=>x.owner===entry.owner)||NAV.get('home');}
+function isHub(entry,path){return entry.id==='home'||['district','tax'].includes(entry.id)||entry.primary&&(path===(entry.base||NAV.link(entry))||entry.id==='neighborhood'&&path===decodeURIComponent(NAV.link(entry)));}
+function previousEntry(){
+  if(window.navigation?.currentEntry){const index=navigation.currentEntry.index;const p=navigation.entries().find(x=>x.index===index-1);return !!p?.url&&new URL(p.url).pathname===location.pathname;}
+  return !!history.state?.dgShellBack;
 }
-function allHtml(){
-  var h = '<section class="ui-more" id="uiMore"><h2 class="ui-h2">전체 자료</h2>';
-  [['asm',[['#/의원','국회의원','표결·발의·발언·재산']].concat(MORE.asm)],['head',[['#/단체장','단체장','시·도지사와 시장·군수·구청장']].concat(MORE.head)],['area',[['#/my','동네 고르기','동네를 맡은 3명']].concat(MORE.area.filter(function(x){ return x[0]!=='#/compare'; }))],['map',[['#/지역구','지도','지역구와 세금 등급']]]].forEach(function(g){
-    h += acc(GROUP_T[g[0]],g[1].length+'개 화면','<div class="ui-list rowset" data-density="inset">'+g[1].map(function(x){ return row({href:x[0], t:e(x[1]), s:e(x[2]), variant:'inset'}); }).join('')+'</div>');
+function backFromShell(){
+  if(previousEntry()){history.back();return;}
+  const entry=NAV.resolve(), parent=entry.id==='neighborhood'?'#/my':NAV.link(ownerLink(entry));
+  if(location.hash!==encodeURI(parent))location.hash=parent;
+}
+let menuOpen=false;
+function menuRows(entries,ctx){return '<div class="rowset" data-density="inset">'+entries.map(x=>row({href:NAV.link(x,ctx),t:e(x.label),variant:'inset',attrs:' data-nav-id="'+e(x.id)+'"'})).join('')+'</div>';}
+function menuContext(){const [route,cd]=curHash().slice(2).split('?')[0].split('/');return ['my','gu','예산','의회','spot','biz'].includes(route)&&window.__URI__?.basic?.[cd]?{cd}:null;}
+function openMenu(){
+  if(menuOpen)return;
+  const ctx=menuContext();
+  const groups=[['기록 찾기',NAV.entries.filter(x=>x.menu==='records')],['도구',NAV.entries.filter(x=>x.menu==='tools')],['동네',NAV.entries.filter(x=>x.menu==='area')],['지도',[NAV.get('district'),NAV.get('tax')]]];
+  const body='<nav aria-label="전체 메뉴" class="ia-menu">'+groups.map(([title,items])=>'<section><h3>'+title+'</h3>'+menuRows(items,ctx)+'</section>').join('')+'</nav>';
+  menuOpen=true;document.getElementById('iaMenu')?.setAttribute('aria-expanded','true');
+  const sh=sheet({title:'전체 메뉴',body,onClose(){menuOpen=false;document.getElementById('iaMenu')?.setAttribute('aria-expanded','false');}});
+  sh.classList.add('ia-menu-sheet');
+  sh.addEventListener('click',sheetDestination);
+}
+function sheetDestination(ev){
+  const a=ev.target.closest('a[href]');if(!a||ev.metaKey||ev.ctrlKey||ev.altKey||ev.shiftKey||ev.button)return;
+  ev.preventDefault();
+  if(a.hash===location.hash){close();return;}
+  // Use the pushed overlay slot as the destination, so Back returns directly to the origin.
+  const pushed=CUR?.pushed,target=a.getAttribute('href');
+  if(pushed){const st={...history.state,dgShellBack:true};delete st.uiSheet;history.replaceState(st,'');}
+  close(true,true);
+  if(pushed)location.replace(target);else location.hash=target;
+}
+function openAppSearch(){
+  let people=[];
+  const sh=sheet({title:'검색',body:'<label class="ia-search-label" for="iaSearchInput">인물·동네·화면</label><input id="iaSearchInput" type="search" autocomplete="off" placeholder="이름, 동네, 화면 이름"><div id="iaSearchHits"></div>'});
+  const input=sh.querySelector('input'), hits=sh.querySelector('#iaSearchHits');
+  const areas=Object.entries(window.__URI__?.basic||{}).map(([cd,b])=>({t:b.sido+' '+b.name,href:'#/gu/'+cd}));
+  function paint(){
+    const q=input.value.trim();
+    const chosen=q?NAV.search(q).slice(0,5):NAV.entries.filter(x=>x.menu==='records');
+    const matches=q?people.concat(areas).filter(x=>(x.k||x.t).includes(q)).slice(0,8):[];
+    hits.innerHTML=(chosen.length?'<h3>화면</h3>'+menuRows(chosen):'')+(matches.length?'<h3>인물·동네</h3><div class="rowset">'+matches.map(x=>row({href:x.href,t:e(x.t),s:e(x.s||''),variant:'inset'})).join('')+'</div>':'');
+    if(!hits.firstChild)hits.textContent='검색 결과가 없어요.';
+  }
+  input.addEventListener('input',paint);input.addEventListener('keydown',ev=>{const first=hits.querySelector('a');if(first&&ev.key==='Enter'){ev.preventDefault();first.click();}else if(first&&ev.key==='ArrowDown'){ev.preventDefault();first.focus();}});
+  sh.addEventListener('click',sheetDestination);
+  if(typeof localSearchItems==='function')localSearchItems(items=>{people=items;if(sh.isConnected)paint();});
+  paint();requestAnimationFrame(()=>input.focus({preventScroll:true}));
+}
+
+function header(){
+  const hd=document.querySelector('header.top .wrap');if(!hd)return;
+  let bk=document.getElementById('uiBack');
+  if(!bk){bk=document.createElement('button');bk.id='uiBack';bk.type='button';bk.innerHTML=arrows+'<span></span>';hd.prepend(bk);bk.addEventListener('click',backFromShell);}
+  let menu=document.getElementById('iaMenu');
+  if(!menu){menu=document.createElement('button');menu.type='button';menu.id='iaMenu';menu.className='ia-icon';menu.setAttribute('aria-label','전체 메뉴');menu.setAttribute('aria-haspopup','dialog');menu.setAttribute('aria-expanded','false');menu.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';hd.insertBefore(menu,document.getElementById('themeBtn'));menu.addEventListener('click',openMenu);}
+  let hub=document.getElementById('iaHubTitle');
+  if(!hub){hub=document.createElement('span');hub.id='iaHubTitle';hd.insertBefore(hub,menu);}
+  let search=document.getElementById('iaAppSearch');
+  if(!search){search=document.createElement('button');search.type='button';search.id='iaAppSearch';search.className='ia-icon';search.setAttribute('aria-label','검색');search.setAttribute('aria-haspopup','dialog');search.innerHTML='<svg viewBox="0 0 20 20" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="m13.5 13.5 4.5 4.5"/></svg>';hd.insertBefore(search,menu);search.addEventListener('click',openAppSearch);}
+  const entry=NAV.resolve(), path=curHash().split('?')[0].replace(/\/$/,'')||'#/';
+  const sub=!isHub(entry,path), home=entry.id==='home';
+  document.body.classList.toggle('ui-sub-on',sub);
+  document.body.classList.toggle('ia-hub-on',!sub&&!home);
+  hub.textContent=entry.owner==='map'?'지도':entry.title;search.hidden=home;
+  const parent=ownerLink(entry), person=entry.primary&&path.startsWith((entry.base||NAV.link(entry))+'/');
+  const title=person?(document.title||entry.title).split(' · ')[0]:entry.id==='report'&&path!=='#/성적표'?'의정 활동표':entry.title;
+  const text=bk.querySelector('span');if(text.textContent!==title)text.textContent=title;bk.setAttribute('aria-label','뒤로 · '+title);
+  let nav=document.getElementById('iaPath');
+  if(!nav){nav=document.createElement('nav');nav.id='iaPath';nav.className='ia-path';nav.setAttribute('aria-label','현재 경로');document.getElementById('app').before(nav);}
+  nav.hidden=!sub;
+  const href=entry.id==='neighborhood'?'#/my':NAV.link(parent);
+  const markup='<button type="button" class="ui-tbtn ia-path-back">'+arrows+'뒤로</button><a href="'+e(href)+'">'+e(parent.title)+'</a><span aria-hidden="true">›</span><span aria-current="page">'+e(title)+'</span>';
+  if(nav.innerHTML!==markup){nav.innerHTML=markup;nav.querySelector('button').addEventListener('click',backFromShell);}
+  syncPrimary(entry.owner);
+}
+function syncPrimary(owner){
+  document.querySelectorAll('nav.tabs a[data-tab]').forEach(a=>{
+    const item=NAV.primary.find(x=>x.owner===a.dataset.tab);if(!item)return;
+    const href=NAV.link(item), on=item.owner===owner;
+    if(a.getAttribute('href')!==href)a.setAttribute('href',href);
+    a.classList.toggle('on',on);if(on){if(a.getAttribute('aria-current')!=='page')a.setAttribute('aria-current','page');}else if(a.hasAttribute('aria-current'))a.removeAttribute('aria-current');
   });
-  return h+'</section>';
 }
+try{const ttl=document.querySelector('title');if(ttl)new MutationObserver(header).observe(ttl,{childList:true,characterData:true,subtree:true});}catch(_){}
+addEventListener('hashchange',e=>{
+  if(e.oldURL && !history.state?.dgShellBack && !previousEntry()){
+    const old=new URL(e.oldURL);if(old.pathname===location.pathname&&old.hash!==location.hash&&window.navigation?.activation?.navigationType!=='traverse')history.replaceState({...history.state,dgShellBack:true},'');
+  }
+  setTimeout(header,0);
+});
+addEventListener('popstate',()=>setTimeout(header,0));
 function placeMore(){
-  var app = document.getElementById('app'); if (!app || app.hidden) return;
-  var h = curHash().split('?')[0], tab = HUBS[h]; if (!tab) return;
-  if (app.querySelector('#uiMore')) return;
-  var html = tab==='home' ? allHtml() : moreHtml(tab);
-  if (!html) return;
-  var slot = app.querySelector('#uiMoreSlot');
-  if (slot) slot.innerHTML = html; else app.insertAdjacentHTML('beforeend', html);
+  const slot=document.getElementById('uiMoreSlot');if(!slot||slot.querySelector('#uiMore'))return;
+  const entry=NAV.resolve();if(entry.id!=='home')return;
+  slot.innerHTML='<section class="ui-more" id="uiMore"><button type="button" class="rc" data-r="compact" id="iaMenuEntry" aria-haspopup="dialog"><span class="ui-tx"><span class="ui-t">전체 메뉴</span></span>'+CHEV+'</button></section>';
+  slot.querySelector('button').addEventListener('click',openMenu);
 }
 
 /* ---- 기기 모드와 그림 크기 ---- */
@@ -541,7 +650,7 @@ function openDetail(route){
 }
 document.addEventListener("click", function(ev){ var a = ev.target.closest && ev.target.closest("a[data-act][href^=\"#\"]"); if (!a || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return; if (!detailRenderers.length || !detailPane()) return; ev.preventDefault(); openDetail(a.getAttribute("href")); });
 /* 배경 비활성: 시트·겹침 창이 열려 있는 동안 */
-function inertBg(on){ ["app","foot"].forEach(function(id){ var el = document.getElementById(id); if (el){ if (on) el.setAttribute("inert",""); else el.removeAttribute("inert"); } }); ["header.top","nav.tabs"].forEach(function(q){ var el = document.querySelector(q); if (el){ if (on) el.setAttribute("inert",""); else el.removeAttribute("inert"); } }); }
+function inertBg(on){ ["app","foot","iaPath"].forEach(function(id){ var el = document.getElementById(id); if (el){ if (on) el.setAttribute("inert",""); else el.removeAttribute("inert"); } }); ["header.top","nav.tabs"].forEach(function(q){ var el = document.querySelector(q); if (el){ if (on) el.setAttribute("inert",""); else el.removeAttribute("inert"); } }); }
 
 /* ---- 사람 상세 공통 틀 (계약 2, 2026-12-05) ----
    UI.person({kind:'mem'|'head'|'gov', head:{photo,name,party,line,sub,tags:[],status:{tag,meta}|null}, viz:'html',
@@ -671,5 +780,5 @@ function person(o){
   if (!records && o.src) s += '<div class="pg-src">'+o.src+'</div>';
   return s+'</section>';
 }
-window.UI = {j:j, e:e, factMedia:factMedia, factRegion:factRegion, metaLine:metaLine, ph:ph, psq:psq, row:row, rowIcon:rowIcon, rowLead:rowLead, big:big, three:three, chip:chip, seg:seg, empty:empty, acc:acc, sheet:sheet, close:close, info:info, note:note, infoBtn:infoBtn, tag:tag, src:src, foot:foot, toast:toast, header:header, placeMore:placeMore, moreHtml:moreHtml, allHtml:allHtml, CHEV:CHEV, DOWN:DOWN, INFO:INFO, isSheet:function(){ return !!CUR; }, person:person, mountPersonTabs:mountPersonTabs, personUrl:personUrl, STAR_SVG:STAR_SVG, LINK_SVG:LINK_SVG, mode:mode, stage:stage, vizSize:vizSize, openDetail:openDetail, detailRenderers:detailRenderers, detailPane:detailPane, inertBg:inertBg};
+window.UI = {NAV:NAV, j:j, e:e, factMedia:factMedia, factRegion:factRegion, metaLine:metaLine, ph:ph, psq:psq, row:row, rowIcon:rowIcon, rowLead:rowLead, big:big, three:three, chip:chip, seg:seg, empty:empty, acc:acc, sheet:sheet, close:close, info:info, note:note, infoBtn:infoBtn, tag:tag, src:src, foot:foot, toast:toast, header:header, syncPrimary:syncPrimary, placeMore:placeMore, openMenu:openMenu, CHEV:CHEV, DOWN:DOWN, INFO:INFO, isSheet:function(){ return !!CUR; }, person:person, mountPersonTabs:mountPersonTabs, personUrl:personUrl, STAR_SVG:STAR_SVG, LINK_SVG:LINK_SVG, mode:mode, stage:stage, vizSize:vizSize, openDetail:openDetail, detailRenderers:detailRenderers, detailPane:detailPane, inertBg:inertBg};
 })();
