@@ -437,7 +437,8 @@ function bindPick(J, curK, openSido){
     var L = document.getElementById('fcList'); if (!L) return;
     if (!s){ L.innerHTML = ''; return; }
     var ks = (by[s]||[]).slice().sort(function(a,b){ return J.c[a].n.localeCompare(J.c[b].n, 'ko'); });
-    L.innerHTML = '<div class="fc-chips"><a class="gw'+(curK===s?' on':'')+'" href="#/의회/'+encodeURIComponent(s)+'"'+(curK===s?' aria-current="page"':'')+'>'+esc(SIDO_COUNCIL[s])+'</a>'+ks.map(function(k){ return '<a'+(k===curK?' class="on" aria-current="page"':'')+' href="#/의회/'+k+'">'+esc(J.c[k].n)+'의회</a>'; }).join('')+'</div>'
+    var entry = function(k,t,cl){ var on=k===curK; return '<a class="rc '+cl+(on?' on':'')+'" data-r="inset" href="#/의회/'+encodeURIComponent(k)+'"'+(on?' aria-current="page"':'')+'><span class="ui-t">'+esc(t)+'</span>'+(on?'<span class="rc-check" aria-hidden="true">✓</span>':UI.CHEV)+'</a>'; };
+    L.innerHTML = '<div class="rowset" data-density="inset">'+entry(s,SIDO_COUNCIL[s],'gw')+ks.map(function(k){ return entry(k,J.c[k].n+'의회',''); }).join('')+'</div>'
       + ((s==='광주'||s==='전남') ? meta('전남광주통합특별시(2026-07-01 출범) 전 자료 · 광주·전남 따로') : '');
   };
   [].forEach.call(box.querySelectorAll('[data-s]'), function(b){ b.addEventListener('click', function(){ var on = b.getAttribute('aria-pressed')==='true'; [].forEach.call(box.querySelectorAll('[data-s]'), function(x){ x.setAttribute('aria-pressed','false'); }); if (!on) b.setAttribute('aria-pressed','true'); draw(on ? null : b.dataset.s); }); });
@@ -456,7 +457,7 @@ function councilPage(J, k, mine){
   h += '<section class="fc-hd"><h1>'+esc(nm)+' 살림</h1>';
   h += UI_THREE([['의회 관련 경비', man(tAll)], ['업무추진비·공통경비 1명당', man(pB)], ['같은 '+TYPE_LAB[e.t]+' '+P.length+'곳 중앙값', man(mdB)]]);
   h += meta('의원 '+(m||'-')+'명 · '+yB+'년 예산 · 업무추진비·공통경비 합계 '+esc(man(total(J, e, 'biz', yB)))+' · '+yS+'년 결산 '+esc(man(tS)));
-  h += '<div class="fc-xl"><a class="chip sm" href="#/예산/'+encodeURIComponent(k)+'">같은 지역 예산 한눈에 →</a><button type="button" class="chip sm" id="fcJump">사용내역 확인하기 ↓</button></div>';
+  h += '<div class="fc-xl"><a class="rc" data-r="compact" href="#/예산/'+encodeURIComponent(k)+'">같은 지역 예산 한눈에 →</a><button type="button" class="chip sm" id="fcJump">사용내역 확인하기 ↓</button></div>';
   if (k==='광주' || k==='전남') h += '<div class="rule-card fc-warn">전남광주통합특별시(2026-07-01 출범) 전 '+esc(SIDO_COUNCIL[k])+' 몫 · <a href="#/의회/'+(k==='광주'?'전남':'광주')+'">'+esc(SIDO_COUNCIL[k==='광주'?'전남':'광주'])+' 보기 →</a></div>';
   if (e.s==='인천' && e.t==='구' && /^(중구|동구|서구)$/.test(e.n)) h += '<div class="rule-card fc-warn">인천 행정구역 개편(2026-07-01) 전 '+esc(e.n)+' 기준</div>';
   h += '</section>';
@@ -503,7 +504,7 @@ FX.page.council = function(arg){
     var k = keyOfArg(J, arg), mp = (typeof myPlace==='function') ? myPlace() : null, mk = mp ? keyOfArg(J, mp.cd) : null;
     if (k==='전남광주'){
       document.title = '전남광주통합특별시의회 살림 · 정치인 도감';
-      APP.innerHTML = '<div class="crumb"><a href="#">홈</a> › <a href="#/의회">의회 살림</a> › 전남광주</div><section class="fc-hd"><h1>전남광주통합특별시의회 살림</h1>'+meta('2026-07-01 출범 · 자료는 통합 전 광주·전남 따로')+'<div class="fc-xl"><a class="chip sm" href="#/예산/'+encodeURIComponent('전남광주')+'">같은 지역 예산 한눈에 →</a></div></section><div class="fc-mine"><a href="#/의회/광주"><b>광주광역시의회</b><span>통합 전 광주 몫</span></a><a href="#/의회/전남"><b>전라남도의회</b><span>통합 전 전남 몫</span></a></div>';
+      APP.innerHTML = '<div class="crumb"><a href="#">홈</a> › <a href="#/의회">의회 살림</a> › 전남광주</div><section class="fc-hd"><h1>전남광주통합특별시의회 살림</h1>'+meta('2026-07-01 출범 · 자료는 통합 전 광주·전남 따로')+'<div class="fc-xl"><a class="rc" data-r="compact" href="#/예산/'+encodeURIComponent('전남광주')+'">같은 지역 예산 한눈에 →</a></div></section><div class="fc-mine"><a href="#/의회/광주"><b>광주광역시의회</b><span>통합 전 광주 몫</span></a><a href="#/의회/전남"><b>전라남도의회</b><span>통합 전 전남 몫</span></a></div>';
       return;
     }
     if (arg && !k){ document.title = '의회 살림 · 정치인 도감'; APP.innerHTML = '<div class="crumb"><a href="#">홈</a> › <a href="#/의회">의회 살림</a></div><section class="fc-hd"><h1>의회를 찾지 못했어요</h1><p class="lead">주소의 지역 코드가 자료에 없어요. 아래에서 골라 주세요.</p></section>'+pickBlock(null); bindPick(J, null, null); return; }

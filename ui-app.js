@@ -30,7 +30,7 @@ A+'#app section.pg[data-pg="person"] .pg-act{position:fixed;left:0;right:0;botto
 A+'#app section.pg[data-pg="person"]{padding-bottom:76px}',
 '@media (min-width:840px){'+A+'section.pg[data-pg="person"]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;align-items:start}'+A+'section.pg[data-pg="person"]>.pg-hd{grid-column:1;grid-row:1}'+A+'section.pg[data-pg="person"]>.pg-viz{grid-column:2;grid-row:1 / span 2}'+A+'section.pg[data-pg="person"]>.pg-stat{grid-column:1;grid-row:2}'+A+'section.pg[data-pg="person"]>.pg-list{grid-column:1;grid-row:3}'+A+'section.pg[data-pg="person"]>.pg-src{grid-column:2;grid-row:3}'+A+'#app section.pg[data-pg="person"] .pg-act{left:auto;width:calc(50% - 14px)}}',
 '/* 아주 좁은 폭: 행 안 위치 띠는 숨기고 값만 */',
-'@media (max-width:359px){'+A+'.ui-row .vz-bandw{display:none}'+A+'.vz-svg.vz-hist{height:56px}}',
+'@media (max-width:359px){'+A+'.ui-row .ui-rv:not(:has(.vz-bandw:only-child)) .vz-bandw{display:none}'+A+'.vz-svg.vz-hist{height:56px}}',
 /* 넓은 휴대폰·작은 태블릿: 본문 가운데 560 */
 '@media (min-width:600px) and (max-width:839px){'+A+'#app{max-width:600px;margin-left:auto;margin-right:auto}}',
 /* 폴드 펼침(840 이상 터치): 2단. 하단 탭은 그대로 */
