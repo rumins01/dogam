@@ -175,6 +175,7 @@ function orgName(k){
 '.fb-fl button b{font-weight:600} .fb-fl button em{font-style:normal; color:var(--ink3); font-size:12px; min-width:2.6em; text-align:right}',
 '.fb-fl button[aria-pressed="true"]{border-color:var(--ink); background:var(--bg2, var(--panel)); outline:1px solid var(--ink); outline-offset:-2px}',
 '.fb-fl button:focus-visible{outline:2px solid var(--accent); outline-offset:1px}',
+'#fbFl.rowset{grid-template-columns:minmax(0,1fr);gap:0} #fbFl .rc[data-r]{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;padding:8px 12px;border-radius:0} #fbFl .rc span{white-space:normal;overflow:visible;overflow-wrap:anywhere} .fb-lkb.rc[data-r]{margin:0;white-space:normal}',
 '@media (max-width:1100px){ .fb-fl{grid-template-columns:repeat(3,minmax(0,1fr))} }',
 '@media (max-width:820px){ .fb-fl{grid-template-columns:repeat(2,minmax(0,1fr))} }',
 '@media (max-width:480px){ .fb-fl{grid-template-columns:1fr} }',
@@ -223,8 +224,8 @@ function drawTreemap(box, I, R, sel){
 }
 function fieldList(I, R, sel){
   var Y = R.y[I.base], rows = I.F.map(function(f, i){ return i; }).filter(function(i){ return Y.F[i]>0; }).sort(function(a, b){ return Y.F[b]-Y.F[a]; });
-  return '<div class="fb-fl" id="fbFl" role="group" aria-label="분야 고르기(네모 그림과 같은 선택)">'+rows.map(function(i){ var f = I.F[i], v = Y.F[i], sh = v/Y.T*100;
-    return '<button type="button" data-f="'+i+'" aria-pressed="'+(i===sel)+'" aria-label="'+esc(f[1]+' '+W(v)+', 전체의 '+sh.toFixed(1)+'%')+'"><i class="fb-dot" style="background:'+f[3]+'"></i><span>'+esc(f[1])+'</span><b class="tn">'+esc(Wsh(v))+'</b><em class="tn">'+(sh<0.1 ? '0.1% 미만' : sh.toFixed(sh<1?1:0)+'%')+'</em></button>'; }).join('')+'</div>';
+  return '<div class="fb-fl rowset" data-density="inset" id="fbFl" role="group" aria-label="분야 고르기(네모 그림과 같은 선택)">'+rows.map(function(i){ var f = I.F[i], v = Y.F[i], sh = v/Y.T*100;
+    return '<button class="rc" data-r="inset" type="button" data-f="'+i+'" aria-pressed="'+(i===sel)+'" aria-label="'+esc(f[1]+' '+W(v)+', 전체의 '+sh.toFixed(1)+'%')+'"><i class="fb-dot" style="background:'+f[3]+'"></i><span>'+esc(f[1])+'</span><b class="tn">'+esc(Wsh(v))+'</b><em class="tn">'+(sh<0.1 ? '0.1% 미만' : sh.toFixed(sh<1?1:0)+'%')+'</em></button>'; }).join('')+'</div>';
 }
 function selectF(i){
   var c = FB.cur; if (!c) return; c.sel = i;
@@ -334,7 +335,7 @@ function bizRow(I, B, i, last){
   var run = ep && c25 ? Math.round(ep/c25*100) : null;
   var yrs = []; v.forEach(function(x, j){ if (x) yrs.push(B.years[j]); });
   var span = yrs.length ? (yrs[0]===yrs[yrs.length-1] ? yrs[0]+'년' : yrs[0]+'-'+yrs[yrs.length-1]+'년 중 '+yrs.length+'해') : '';
-  return '<li><span class="nm"><b>'+esc(B.n[i])+'</b>'+(B.fd[i]?'<i class="fb-tag fd" title="기금에서 쓰는 사업">기금</i>':'')+'<small>'+esc(sectName(I, B.s[i]))+(span?' · '+span:'')+' · <button type="button" class="fb-lkb" data-foi="'+esc(B.n[i])+'">청구 문안</button></small></span>'+spark(v)+'<span class="amt tn">'+(cur ? esc(W(cur)) : '<span class="muted">'+B.years[last]+'년 없음</span>')+(run!=null ? '<small>'+B.epYear+'년 '+run+'% 집행</small>' : '')+'</span></li>';
+  return '<li><span class="nm"><b>'+esc(B.n[i])+'</b>'+(B.fd[i]?'<i class="fb-tag fd" title="기금에서 쓰는 사업">기금</i>':'')+'<small>'+esc(sectName(I, B.s[i]))+(span?' · '+span:'')+' · <button type="button" class="fb-lkb rc" data-r="link" data-foi="'+esc(B.n[i])+'">청구 문안</button></small></span>'+spark(v)+'<span class="amt tn">'+(cur ? esc(W(cur)) : '<span class="muted">'+B.years[last]+'년 없음</span>')+(run!=null ? '<small>'+B.epYear+'년 '+run+'% 집행</small>' : '')+'</span></li>';
 }
 function runSearch(box, I, R, B, qs, fsel){
   var last = B.years.length-1, qn = qs.replace(/\s+/g,'').toLowerCase(), hits = [];
@@ -354,7 +355,7 @@ function fmtYmd(s){ return s ? (+s.slice(4,6))+'월 '+(+s.slice(6,8))+'일' : ''
 function bizDefault(I, R){
   var li = function(arr, withPrev){ return '<ul class="fb-ql">'+arr.map(function(x){ var sn = I.S[x[1]] ? I.S[x[1]][0] : '';
     var ch = withPrev && x[3] ? ((x[2]/x[3]-1)*100) : null;
-    return '<li style="grid-template-columns:minmax(0,1fr) 7.5em"><span class="nm"><b>'+esc(x[0])+'</b><small>'+esc(sn)+(withPrev ? (x[3] ? ' · 2025년 '+esc(Wsh(x[3]))+' ('+sgn(ch,0)+'%)' : ' · 2025년 같은 이름 없음') : '')+' · <button type="button" class="fb-lkb" data-foi="'+esc(x[0])+'">청구 문안</button></small></span><span class="amt tn">'+esc(W(x[2]))+'</span></li>'; }).join('')+'</ul>'; };
+    return '<li style="grid-template-columns:minmax(0,1fr) 7.5em"><span class="nm"><b>'+esc(x[0])+'</b><small>'+esc(sn)+(withPrev ? (x[3] ? ' · 2025년 '+esc(Wsh(x[3]))+' ('+sgn(ch,0)+'%)' : ' · 2025년 같은 이름 없음') : '')+' · <button type="button" class="fb-lkb rc" data-r="link" data-foi="'+esc(x[0])+'">청구 문안</button></small></span><span class="amt tn">'+esc(W(x[2]))+'</span></li>'; }).join('')+'</ul>'; };
   var h = '<div class="fb-two">';
   h += '<div><h5>'+I.base+'년 가장 큰 세부사업</h5>'+META('편성액 큰 순 8개 · 기금 사업 제외')+(R.big && R.big.length ? li(R.big.slice(0, 8), true) : '<p class="muted">자료 없음</p>')+'</div>';
   h += '<div><h5>'+I.base+'년에 새로 보이는 사업</h5>'+TGS(['이름 기준'])+META('2024·2025년에 같은 이름 없음 · 큰 순 8개')+(R.fresh && R.fresh.length ? li(R.fresh.slice(0, 8), false) : '<p class="muted">자료 없음</p>')+'</div>';
@@ -570,7 +571,7 @@ FX.slot.budget = function(el, data){
     N('fbSlot', '예산 한눈에', {basis:['본예산 일반·특별회계 세출 총계(기금 제외)를 분야별로 나눴어요. 비율의 분모는 이 총계예요.', '가장 많이 늘어난 분야는 '+I.cmp+'년 본예산과 견준 값이에요. 예비비와 인건비·운영비는 뺐어요.', '전남광주는 통합 전 광주광역시와 전라남도 본예산을 더한 값이에요.', '출처: 행정안전부 지방재정365 재정데이터셋 「구조별 기능별 세출예산」('+I.base+'년 본예산, '+I.cmp+'년과 비교)'], caution:prior(I) ? [priorTxt(I)] : []});
     var h = '<div class="fb-slot"><h4>예산 한눈에 '+IB('fbSlot', '예산 한눈에')+'<small>'+I.base+'년 본예산 '+esc(W(T))+' · 기금 제외</small></h4>'+TGS([prior(I) ? '취임 전 편성' : null, k==='전남광주' ? '광주+전남 합산' : null])+fbStack(parts, {label:'분야별 예산 구성'});
     if (best && best.d > 0) h += META('가장 많이 는 분야('+I.cmp+'→'+I.base+') · '+esc(I.F[best.i][1])+' +'+esc(W(best.d))+(best.p!=null && isFinite(best.p) ? '('+sgn(best.p, 0)+'%)' : ''));
-    h += '<div class="pfoot"><a class="chip sm" href="#/예산/'+encodeURIComponent(k)+'">예산 한눈에 자세히 →</a></div>'+FOOT('fbSlot')+'</div>';
+    h += '<div class="pfoot rowset"><a class="rc" data-r="compact" href="#/예산/'+encodeURIComponent(k)+'">예산 한눈에 자세히 →</a></div>'+FOOT('fbSlot')+'</div>';
     el.innerHTML = h;
   }).catch(function(){ el.remove(); });
 };

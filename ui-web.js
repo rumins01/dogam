@@ -51,8 +51,7 @@ html[data-ui="web"] :is(.pg,.pg>.pg-c)>.pg-detail{grid-area:detail;min-width:0}
 html[data-ui="web"] :is(.pg,.web-person)>:is(.pg-act,.ui-cta){grid-area:act;min-width:0}
 html[data-ui="web"] #app .pg .ui-h1{font-size:clamp(25px,2.4vw,34px);letter-spacing:-.045em;line-height:1.22}
 html[data-ui="web"] #app .pg .ui-h2{font-size:20px;letter-spacing:-.035em}
-html[data-ui="web"] .pg a.ui-row{border-radius:8px}
-html[data-ui="web"] .pg:is([data-pg="asm"],[data-pg="head"]) .pg-list .ui-row{min-height:56px}
+html[data-ui="web"] .pg:is([data-pg="asm"],[data-pg="head"]) .pg-list .rc[data-r="compact"]{--rh:56px}
 html[data-ui="web"] #dgCmpBar{position:static;transform:none;max-width:100%;flex-wrap:wrap;margin:8px 0}
 html[data-ui="web"] #dgCmpBar:not(.on){display:none}
 html[data-ui="web"] #dgCmpBar .go{color:var(--bg);background:var(--ink2)}
@@ -66,8 +65,6 @@ html[data-ui="web"] #app .pg[data-pg="home"]{grid-template-areas:'hd hd hd hd hd
 html[data-ui="web"] [data-pg="home"]>.pg-hd .searchbox{margin-top:0!important}
 html[data-ui="web"] [data-pg="home"]>.pg-side{margin-top:10px}
 html[data-ui="web"] [data-pg="home"]>.pg-side>.ui-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border:0}
-html[data-ui="web"] [data-pg="home"]>.pg-side>.ui-list>.ui-row{border:1px solid var(--rule);background:var(--web-surface);border-radius:12px;min-height:76px;padding:12px 16px}
-html[data-ui="web"] [data-pg="home"]>.pg-side>.ui-list>.ui-row:hover{border-color:var(--accent)}
 html[data-ui="web"] [data-pg="home"] .homemine{margin-top:0}
 html[data-ui="web"] [data-pg="home"] .pg-hd .web-home-title{margin:0 0 14px;font-weight:800}
 html[data-ui="web"] #app .pg:is([data-pg="asm"],[data-pg="head"]){grid-template-columns:minmax(0,400px) minmax(0,1fr);grid-template-areas:'hd viz' 'list viz' 'side viz';grid-template-rows:auto auto 1fr}
@@ -79,7 +76,6 @@ html[data-ui="web"] .pg:is([data-pg="asm"],[data-pg="head"]) :is(#msViz,#hlViz) 
 html[data-ui="web"] #msViz .vz-svg{height:168px}
 html[data-ui="web"] #hlViz .vz-bh{min-height:45px}
 html[data-ui="web"] #app .pg .mgrid{grid-template-columns:minmax(0,1fr)}
-html[data-ui="web"] :is([data-pg="asm"],[data-pg="head"]) [data-web-current]{background:var(--accent-soft);box-shadow:inset 3px 0 var(--accent)}
 html[data-ui="web"] :is([data-pg="asm"],[data-pg="head"]) [data-web-excluded]{display:none!important}
 html[data-ui="web"] #app>.pg:is([data-pg="asm"],[data-pg="head"])>.pg-detail[data-empty="0"]{position:sticky;top:var(--web-sticky);max-height:calc(100dvh - var(--web-sticky) - 14px);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;border:1px solid var(--rule);border-radius:var(--web-radius);background:var(--web-surface);padding:0 var(--web-pad) var(--web-pad)}
 html[data-ui="web"] .web-detail-bar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:12px;padding:10px var(--web-pad);margin:0 calc(-1 * var(--web-pad)) 16px;background:var(--web-surface);border-bottom:1px solid var(--rule2);color:var(--ink2);font-size:13px}
@@ -103,13 +99,12 @@ html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-stat>.ui-minis>span{
 html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-viz{margin-top:0}
 html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-viz>.vz-card{margin:0;padding:16px}
 html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-list>.ui-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border:0}
-html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-list>.ui-list>.ui-row{min-width:0;min-height:54px;border:1px solid var(--rule2);border-radius:8px;padding-inline:11px}
 html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-src{grid-area:src;min-width:0}
 @container(max-width:540px){
 html[data-ui="web"] #app .web-detail-body .pg[data-pg="person"]{grid-template-columns:minmax(0,1fr);grid-template-areas:'hd' 'act' 'viz' 'stat' 'list' 'src'}
 html[data-ui="web"] #app .web-detail-body .pg[data-pg="person"]>.pg-act{justify-self:start}
 }
-@container(max-width:400px){
+@container(max-width:487px){
 html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-list>.ui-list{grid-template-columns:minmax(0,1fr)}
 }
 html[data-ui="web"] #app :is(.pg[data-pg="mem"],.web-detail-body .pg:is([data-pg="hd"],[data-pg="gov"])){grid-template-columns:minmax(0,1fr);grid-template-areas:'hd' 'act' 'viz' 'list' 'side' 'detail'}
@@ -169,6 +164,9 @@ html[data-ui="web"] .pg :is([data-bin],.vz-bh)[aria-pressed="true"]{filter:drop-
 html[data-ui="web"] .pg [data-bin][aria-pressed="true"]>rect{fill:var(--accent)}
 html[data-ui="web"] :where(a,button,input,summary,[tabindex]):focus-visible{outline:2px solid var(--accent);outline-offset:2px;scroll-margin-top:calc(var(--navH,108px) + 12px)}
 @media(min-width:1360px){html[data-ui="web"]{--web-width:min(calc(100% - 96px),1320px)}}
+@media(max-width:824px){
+html[data-ui="web"] [data-pg="home"]>.pg-side>.ui-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+}
 @media(max-width:1023px){
 html[data-ui="web"]{--web-width:min(calc(100% - 48px),720px);--web-gap:16px;--web-pad:18px}
 html[data-ui="web"] header.top>.wrap{gap:9px}
@@ -854,7 +852,7 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
     const tiles = vzTiles(RP_SIDO.map(s => ({key:s,name:s,col:RP_TILE[s]?.[0] ?? 0,row:RP_TILE[s]?.[1] ?? 5,on:s===sido})),{label:'시·도 고르기, 지도처럼 놓은 칸'});
     const districts = regions.map(id => {
       const b = D.basic[id], n = L.index[id].length, g = b.report?.grade;
-      return `<button class="rpb" type="button" data-web-district="${UI.e(id)}" ${id===cd?'aria-current="true"':''} aria-label="${UI.e(b.name)}"><b>${UI.e(b.name)}</b><span class="muted">지역구 ${n}곳</span>${g?`<i class="rpg" title="세금 성적표 ${UI.e(g)}등급" style="background:${GRADE_FILL[g]}"></i>`:''}</button>`;
+      return `<button class="rpb rc" data-r="inset" type="button" data-web-district="${UI.e(id)}" ${id===cd?'aria-current="true"':''} aria-label="${UI.e(b.name)}"><b>${UI.e(b.name)}</b><span class="muted">지역구 ${n}곳</span>${g?`<i class="rpg" title="세금 성적표 ${UI.e(g)}등급" style="background:${GRADE_FILL[g]}"></i>`:''}</button>`;
     }).join('');
     const dongs = cd ? [...new Set(L.index[cd].flatMap(d=>d.dongs))].sort((a,b)=>a.localeCompare(b,'ko')) : [];
     const dongHtml = dongs.map(d=>`<a href="${UI.e(myHref(cd,d))}">${UI.e(d)}</a>`).join('');

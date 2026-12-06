@@ -378,12 +378,12 @@ function renderHome(){
   h += '<header class="pg-hd"><div class="searchbox" style="margin-top:14px"><span class="ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5 18 18"/></svg></span><input id="q" placeholder="동 이름이나 정치인 이름" autocomplete="off" aria-label="동 이름이나 정치인 이름으로 찾기 (예: 옥수동, 박성준)" style="font-size:17px"><div class="sugg" id="sg" hidden></div></div></header>';
   h += '<div class="pg-list" id="homeMine"></div>';
   h += '<div class="pg-viz" id="homeViz" style="min-height:150px"></div>';
-  h += '<aside class="pg-side"><h2 class="ui-h2">해 볼 만한 것</h2><div class="ui-list">';
-  h += UI.row({href:'#/매칭', t:'나와 같은 표결을 한 의원', s:'3문항부터 해 봐요'});
-  h += UI.row({href:'#/의원', t:'<span id="hmNM">국회의원</span>', s:'표결·발의·발언·재산'});
-  h += UI.row({href:'#/단체장', t:'<span id="hmNH">단체장</span>', s:'<span id="hmPl">약속과 맡은 살림</span>'});
+  h += '<aside class="pg-side"><h2 class="ui-h2">해 볼 만한 것</h2><div class="ui-list rowset" data-density="card">';
+  h += UI.row({href:'#/매칭', variant:'card', lead:{value:3,unit:'문항'}, t:'나와 같은 표결을 한 의원', s:'3문항부터 해 봐요'});
+  h += UI.row({href:'#/의원', variant:'card', icon:'record', lead:{id:'hmNM',unit:'명'}, t:'국회의원', s:'표결·발의·발언·재산'});
+  h += UI.row({href:'#/단체장', variant:'card', icon:'record', lead:{id:'hmNH',unit:'명'}, t:'단체장', s:'<span id="hmPl">약속과 맡은 살림</span>'});
   h += '</div>';
-  h += '<h2 class="ui-h2">전국 한눈에</h2><div class="ui-list">';
+  h += '<h2 class="ui-h2">전국 한눈에</h2><div class="ui-list rowset">';
   HOME_SUB.forEach(function(x){ h += UI.row({href:'#/홈/'+x[0], t:'<span id="hmt-'+x[0]+'">'+x[1]+'</span>', s:'<span id="hms-'+x[0]+'">'+x[2]+'</span>', cls:'sm'}); });
   h += '</div><div id="uiMoreSlot"></div></aside>';
   h += '<div class="pg-detail" data-empty="1"></div><div class="pg-act"></div>';
@@ -392,8 +392,8 @@ function renderHome(){
   renderAdminStat();
   bindSearch();
   homeMine('homeMine', 'homeViz');
-  if (typeof loadMembers==='function') loadMembers().then(function(M){ var n = M.list.length, a = document.getElementById('hmNM'); if (a) a.textContent = '국회의원 '+n+'명'; var t = document.getElementById('hmt-dots'); if (t) t.textContent = '국회의원 '+n+'명은 어디쯤에 있을까'; }).catch(function(){});
-  if (typeof loadLocal==='function') loadLocal().then(function(L){ var n = (D.govs||[]).reduce(function(a,g){ return a+(g.pledges||[]).length; },0), hu = headUniq(L); hu.forEach(function(z){ n += (z.x.pledges||[]).length; }); var t = document.getElementById('hms-pledge'); if (t) t.textContent = '약속 '+n.toLocaleString()+'건, 분야별로'; var t2 = document.getElementById('hmPl'); if (t2) t2.textContent = '약속 '+n.toLocaleString()+'건과 맡은 살림'; var t4 = document.getElementById('hmNH'); if (t4) t4.textContent = '단체장 '+((D.govs||[]).length + hu.length)+'명'; var cn = L.meta && L.meta.contestedN; var t3 = document.getElementById('hms-votes'); if (t3 && cn) t3.textContent = '찬반이 갈린 표결 '+cn+'건'; }).catch(function(){});
+  if (typeof loadMembers==='function') loadMembers().then(function(M){ var n = M.list.length; UI.rowLead('hmNM',n); var t = document.getElementById('hmt-dots'); if (t) t.textContent = '국회의원 '+n+'명은 어디쯤에 있을까'; }).catch(function(){});
+  if (typeof loadLocal==='function') loadLocal().then(function(L){ var n = (D.govs||[]).reduce(function(a,g){ return a+(g.pledges||[]).length; },0), hu = headUniq(L); hu.forEach(function(z){ n += (z.x.pledges||[]).length; }); var t = document.getElementById('hms-pledge'); if (t) t.textContent = '약속 '+n.toLocaleString()+'건, 분야별로'; var t2 = document.getElementById('hmPl'); if (t2) t2.textContent = '약속 '+n.toLocaleString()+'건과 맡은 살림'; UI.rowLead('hmNH',(D.govs||[]).length + hu.length); var cn = L.meta && L.meta.contestedN; var t3 = document.getElementById('hms-votes'); if (t3 && cn) t3.textContent = '찬반이 갈린 표결 '+cn+'건'; }).catch(function(){});
 }
 /* 홈의 분석 5개: 지우지 않고 하나씩 따로 보는 화면으로 (#/홈/{키}) */
 var HOME_SUB = [
@@ -410,7 +410,7 @@ function renderHomeSub(key){
   var h = '<div class="crumb"><a href="#">홈</a> › 전국 한눈에 › '+esc(it[1])+'</div>';
   if (key==='insight') h += '<section><div class="sechead"><div><h2>데이터 인사이트</h2><p class="lead" style="font-size:14.5px">기록에서 눈에 띄는 숫자 여섯 개예요. 누르면 그 기록으로 가요.</p></div></div><div class="kpirow" id="insights"></div></section>';
   else h += '<div id="homeData"></div>';
-  h += '<section class="ui-more"><h2 class="ui-h2">전국 한눈에 다른 것</h2><div class="ui-list">'+HOME_SUB.filter(function(x){ return x[0]!==key; }).map(function(x){ return UI.row({href:'#/홈/'+x[0], t:x[1], s:x[2], cls:'sm'}); }).join('')+'</div></section>';
+  h += '<section class="ui-more"><h2 class="ui-h2">전국 한눈에 다른 것</h2><div class="ui-list rowset">'+HOME_SUB.filter(function(x){ return x[0]!==key; }).map(function(x){ return UI.row({href:'#/홈/'+x[0], t:x[1], s:x[2], cls:'sm'}); }).join('')+'</div></section>';
   APP.innerHTML = h;
   if (key==='insight') homeInsights('insights'); else homeData('homeData', key);
 }
