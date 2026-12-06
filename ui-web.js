@@ -85,7 +85,7 @@ html[data-ui="web"] .web-detail-body>#memSum{position:static;overflow:visible;ba
 html[data-ui="web"] .web-detail-body>#memSum .ms-in{margin:0;padding:0;min-height:0;max-width:none;border:0;background:transparent}
 html[data-ui="web"] .web-detail-body>#memSum .ms-top{display:none}
 html[data-ui="web"] .web-detail-body{container-type:inline-size}
-html[data-ui="web"] #app .web-detail-body .pg[data-pg="person"]{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-areas:'hd hd hd hd hd hd hd act act act act act' 'viz viz viz viz viz viz viz stat stat stat stat stat' 'list list list list list list list list list list list list' 'src src src src src src src src src src src src';gap:14px 12px}
+html[data-ui="web"] #app .web-detail-body .pg[data-pg="person"]{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-areas:'hd hd hd hd hd hd hd act act act act act' 'list list list list list list list list list list list list' 'viz viz viz viz viz viz viz stat stat stat stat stat' 'src src src src src src src src src src src src';gap:14px 12px}
 html[data-ui="web"] #app .web-detail-body .pg[data-pg="person"]>.pg-act{position:static;inset:auto;justify-self:end;align-self:start;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;padding:0;margin:0;background:none;border:0}
 html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-act .ui-btn{min-height:36px;white-space:nowrap;padding-inline:10px}
 html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-act .ui-btn.sq{width:38px;padding:0;flex:none}
@@ -101,7 +101,7 @@ html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-viz>.vz-card{margin:
 html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-list>.ui-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border:0}
 html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-src{grid-area:src;min-width:0}
 @container(max-width:540px){
-html[data-ui="web"] #app .web-detail-body .pg[data-pg="person"]{grid-template-columns:minmax(0,1fr);grid-template-areas:'hd' 'act' 'viz' 'stat' 'list' 'src'}
+html[data-ui="web"] #app .web-detail-body .pg[data-pg="person"]{grid-template-columns:minmax(0,1fr);grid-template-areas:'hd' 'act' 'list' 'viz' 'stat' 'src'}
 html[data-ui="web"] #app .web-detail-body .pg[data-pg="person"]>.pg-act{justify-self:start}
 }
 @container(max-width:487px){

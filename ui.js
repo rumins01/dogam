@@ -226,6 +226,12 @@ var CSS = [
 "#memSum .ps-act{position:sticky;bottom:0;z-index:2;background:var(--bg);padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px));margin-top:16px;border-top:1px solid var(--rule2)}",
 "#memSum section.pg[data-pg=\"person\"] .pg-src{margin-top:8px}",
 "section.pg[data-pg=\"person\"] .pg-list .ui-list{margin-top:8px}",
+".ps-chips{display:flex;gap:8px;margin:14px 0 2px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px;scroll-padding-inline:2px}.ps-chips::-webkit-scrollbar{display:none}",
+".ps-chip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid var(--rule);border-radius:999px;background:var(--panel);color:var(--ink);font:inherit;font-size:15px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:border-color .12s,background-color .12s}",
+".ps-chip b{font-weight:650}.ps-chip em{font-style:normal;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}.ps-chip span{font-size:13px;color:var(--ink3)}",
+".ps-chip:active{background:var(--bg2)}.ps-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}@media (hover:hover) and (pointer:fine){.ps-chip:hover{border-color:var(--accent);color:var(--accent)}}",
+"@media (pointer:coarse){.ps-chip{min-height:44px}}",
+"html[data-ui=\"web\"] .ps-chips{flex-wrap:wrap;overflow:visible}",
 "section.pg[data-pg=\"person\"] .pg-src{margin-top:14px}",
 ".ps-tabs{position:sticky;top:var(--navH,0px);z-index:5;margin:12px 0 4px;overflow-x:auto;grid-auto-columns:max-content}",
 ".ps-tabs a{padding:0 12px;white-space:nowrap}",
@@ -449,6 +455,9 @@ function person(o){
   if (tags.length || h.status) s += '<div class="ui-tags">'+tags.map(tag).join('')+(h.status&&h.status.tag?tag(h.status.tag):'')+'</div>';
   if (h.status && h.status.meta) s += '<p class="vz-meta">'+h.status.meta+'</p>';
   s += '</header>';
+  /* 구역 바로가기: 머리 바로 아래 칩 줄 (2026-12-06 소유자 지시). 짧은 보조 글(16자 이하)은 칩 안에, 긴 것은 aria-label·title로 */
+  var rs = o.rows||[];
+  if (rs.length) s += '<nav class="pg-list ps-chips" aria-label="기록 바로가기">'+rs.map(function(r){ var sub = String(r.s||'').replace(/<[^>]*>/g,'').trim(), tt = String(r.t||'').replace(/<[^>]*>/g,'').trim(), ext = /target="_blank"/.test(r.attrs||''); var inner = '<b>'+r.t+'</b>'+(sub && sub.length<=16 && sub!=='새 창' ? '<em>'+e(sub)+'</em>' : '')+(ext ? '<span aria-hidden="true">↗</span>' : ''); var lab = ' aria-label="'+e(tt+(sub?' · '+sub:''))+'" title="'+e(sub)+'"'; var da = (r.act?' data-act="'+e(r.act)+'"':'')+(r.attrs||''); return r.href ? '<a class="ps-chip" href="'+e(r.href)+'"'+lab+da+'>'+inner+'</a>' : '<button class="ps-chip" type="button"'+lab+da+'>'+inner+'</button>'; }).join('')+'</nav>';
   if (o.viz) s += '<div class="pg-viz">'+o.viz+'</div>';
   var st = o.stats||[], mn = o.minis||[];
   if (st.length || mn.length){
@@ -457,8 +466,6 @@ function person(o){
     if (mn.length) s += '<p class="ui-minis">'+mn.map(function(m){ return '<span>'+m.label+' '+m.html+'</span>'; }).join('')+'</p>';
     s += '</div>';
   }
-  var rs = o.rows||[];
-  if (rs.length) s += '<div class="pg-list"><div class="ui-list rowset" data-density="compact">'+rs.map(function(r){ return row({...r,cls:'sm',variant:r.variant||'compact',attrs:(r.act?' data-act="'+e(r.act)+'"':'')+(r.attrs||'')}); }).join('')+'</div></div>';
   var ac = o.acts||[];
   if (ac.length) s += '<div class="pg-act ps-act">'+ac.map(function(a){ var id = a.id ? ' id="'+e(a.id)+'"' : '', da = a.act ? ' data-act="'+e(a.act)+'"' : '';
     if (a.kind==='star') return '<button class="ui-btn sq'+(a.on?' on':'')+'" type="button"'+id+da+' aria-pressed="'+(!!a.on)+'" aria-label="'+e(a.label||('관심 '+(a.on?'해제':'담기')))+'">'+STAR_SVG(a.on)+'</button>';
