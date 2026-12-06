@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 99;
+var LOCAL_V = 100;
 var LOCAL_P = null;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
@@ -1366,7 +1366,7 @@ function memberPanelAdapter(m, root) {
   var frame, instance, requested, seq=0, timer, probeTimer, themeObserver, sizeObserver, sizedBody, watching;
   var panelCodes={votes:'b',bills:'b',speech:'s',assets:'w',news:'n'};
   function send(type,data){ if(frame?.contentWindow && requested)frame.contentWindow.postMessage({v:1,instanceId:instance,seq:requested.seq,type,...data},location.origin); }
-  function theme(){send('theme',{theme:document.documentElement.dataset.theme||'auto'});}
+  function theme(){send('theme',{theme:document.documentElement.dataset.theme||'auto'}); try{ if (frame && UI.partyAccentInto) UI.partyAccentInto(frame.contentDocument, m.party, ':root'); }catch(e){} }
   function owner(){return root.closest('#memSum')||root.closest('.pg-detail');}
   function viewport(){
     if(!frame?.getClientRects().length)return;
@@ -1802,6 +1802,8 @@ function sheetWatch(rs){
   var seen = false;
   function update(){
     if (sh.classList.contains('on')){
+      /* 전체 기록 창의 포인트 색 = 그 의원의 정당색 */
+      try{ var hd = sh.querySelector('.sh-hd'), pty = null; if (hd && window.PCL) Object.keys(PCL).forEach(function(p){ if (!pty && hd.textContent.indexOf(p)>=0) pty = p; }); if (UI.partyAccentInto) UI.partyAccentInto(d, pty, '#sheet'); }catch(e){}
       if (!seen && rs){
         // The hidden, prepared child first paints at its offscreen transform.
         d.defaultView.getComputedStyle(sh).transform;
