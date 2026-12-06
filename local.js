@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 97;
+var LOCAL_V = 98;
 var LOCAL_P = null;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
@@ -590,64 +590,71 @@ function loadDistMap(){
 function renderMap(mode, zoomSido){
   mode = mode==='tax' ? 'tax' : 'dist';
   document.title = '지도 · 정치인 도감';
+  var here=location.hash, request={}; APP.mapRequest=request;
   APP.innerHTML = '<div class="skel">지도를 그리는 중이에요…</div>';
-  Promise.all([loadLocal(), loadDistMap(), loadMembers()]).then(function(a){
-    if (!stillOn(/^#\/(지역구|tax)/)) return;
-    var L = a[0], DM = a[1];
+  Promise.all([loadLocal(), MapRenderer.loadAtlas('index'), MapRenderer.loadAtlas(mode==='dist'?'district':'tax')]).then(function(a){
+    if (APP.mapRequest!==request || location.hash!==here) return;
+    var L=a[0], index=a[1], topic=a[2];
     /* 들어오자마자 전국 지도가 한 화면에 보이게: 제목·설명은 한 줄로 줄이고 설명은 지도 아래로 (2026-12-05) */
-    var h = '<section class="umsec">';
+    var h = '<section class="umsec geo-explorer">';
     h += '<div class="umbar"><h1 class="umh1">지도</h1><div class="seg2" id="umode" role="tablist" aria-label="지도 보기">'
        + '<button role="tab" data-m="dist" aria-selected="'+(mode==='dist')+'"><span class="umL">국회의원 지역구</span><span class="umS">의원 지역구</span></button>'
        + '<button role="tab" data-m="tax" aria-selected="'+(mode==='tax')+'"><span class="umL">시·군·구 세금 등급</span><span class="umS">세금 등급</span></button></div>'+UI.infoBtn('mapHow', '지도')
-       + '<label class="umchk"><input type="checkbox" id="uover" checked> <span id="uoverT">'+(mode==='dist'?'시·군·구 경계':'지역구 경계')+'</span></label></div>';
-    h += '<div class="map-jump" id="mjump"><button data-zm="in" aria-label="확대">+</button><button data-zm="out" aria-label="축소">−</button><button data-z="">전국</button>';
-    ['서울','경기','인천','부산','대구','광주','대전','울산','세종','강원','충북','충남','전북','전남','경북','경남','제주'].forEach(function(s2){ h += '<button data-z="'+s2+'">'+s2+'</button>'; });
+       + '</div>';
+    h += '<div class="geo-controls"><label for="geoSearch" class="sr-only">지역 또는 의원 이름 검색</label><input id="geoSearch" type="search" placeholder="지역 또는 의원 이름" autocomplete="off" aria-controls="geoResults"><div id="geoResults" hidden></div><div class="geo-tools"><label>시·도 <select id="geoProvince"><option value="">전국</option>';
+    const provinces=['서울','경기','인천','부산','대구','광주','대전','울산','세종','충북','충남','전북','전남','경북','경남','강원','제주'];
+    h += provinces.map(s=>'<option>'+s+'</option>').join('')+'</select></label><label class="umchk"><input type="checkbox" id="uover"> <span id="uoverT">'+(mode==='dist'?'시·군·구 경계 비교':'지역구 경계 비교')+'</span></label><button type="button" class="ui-tbtn" id="geoGesture" aria-pressed="false">지도 조작</button></div></div>';
+    h += '<div class="map-jump" id="mjump"><button data-zm="in" aria-label="확대">+</button><button data-zm="out" aria-label="축소">−</button><button data-z="">전국</button><button type="button" id="geoInfo">선택 정보</button>';
     h += '</div>';
-    h += '<div class="umwrap"><div><div id="map-wrap"><svg id="map" role="img" aria-label="국회의원 지역구와 시·군·구 지도"></svg><div class="umleg tn" id="ulegend" role="note" aria-label="범례"></div></div><p class="fine" id="unote" style="margin-top:8px"></p></div><aside id="upanel" class="rule-card" aria-live="polite"></aside></div>';
-    UI.note('mapHow', '지도 쓰는 법', {how:['국회의원 지역구 254곳과 시·군·구 226곳을 한 지도에 겹쳤어요.', '지역구는 실선, 공석은 사선 무늬예요. 세금 등급은 한 색의 명도로 구분해요.', '지역을 누르면 그곳의 국회의원, 구청장, 세금 등급, 동네 한 장이 나와요.', '끌어서 옮기고, 두 손가락이나 휠로 확대해요.']});
+    h += '<div class="umwrap"><div><div id="map-wrap"><svg id="map" role="group" tabindex="0" aria-label="지도: 방향키 이동, 플러스와 마이너스 확대·축소, Home 전국, Escape 해제" aria-describedby="geoHelp"></svg><div class="umleg tn" id="ulegend" role="note" aria-label="범례"></div></div><p class="fine" id="unote" style="margin-top:8px"></p></div><aside id="upanel" aria-label="선택한 지역" tabindex="-1"></aside></div><p id="geoHelp" class="ui-fine">지역을 탭하거나 이름으로 선택하세요. 지도 조작을 켜면 드래그·두 손가락 확대가 돼요.</p><p id="geoStatus" class="sr-only" role="status"></p>';
+    UI.note('mapHow', '지도 쓰는 법', {how:['기본 화면은 한 가지 경계만 표시합니다. 비교를 켜면 다른 기준의 경계를 점선으로 겹칩니다.', '지역구는 정당색, 공석은 사선 무늬, 세금은 기존 등급색으로 구분해요.', '지역을 누르면 그곳의 국회의원, 구청장, 세금 등급, 동네 한 장이 나와요.', '끌어서 옮기고, 두 손가락이나 휠로 확대해요.']});
     UI.note('taxGrade', '세금 성적표 등급', {basis:['시·군·구 226곳을 세금 성적표 등급으로 칠했어요.', '점수는 같은 유형끼리 비교한 백분위 평균이에요.']});
-    h += UI.src('<p class="ui-fine"><b>두 지도를 어떻게 겹쳤나요</b><br>시·군·구 지도는 통계청 2018 경계, 지역구 지도는 제22대 국회의원 선거구(2024년 4월 선거) 경계예요. 두 지도의 좌표를 시·군·구 상자로 맞춰 겹쳤고 평균 오차는 지도 폭의 '+(DM.meta.fitMedian/7).toFixed(3)+'% 수준이에요. 세금 등급은 같은 유형(구·시·군)끼리 매긴 등급이에요. '+esc(D.meta.notes.grade||'')+'</p>', '지도 경계 · 겹친 방법');
+    h += UI.src('<p class="ui-fine"><b>두 지도를 어떻게 겹쳤나요</b><br>시·군·구는 통계청 SGIS·vuski의 2024-04-01 행정동 경계를 합친 그림이며, 제22대 지역구는 오마이뉴스의 2024년 선거구 경계예요. 두 경계를 같은 한국 통합좌표계로 투영했습니다. 인천과 광주·전남은 이후 개편 전 경계예요. 세금 등급은 같은 유형(구·시·군)끼리 매긴 등급이에요. '+esc(D.meta.notes.grade||'')+'</p>', '지도 경계 · 겹친 방법');
     h += '</section>';
     APP.innerHTML = '<section class="pg" data-pg="map"><div class="pg-viz">'+h+'</div><aside class="pg-side"></aside><div class="pg-detail" data-empty="1"></div></section>';
-    unifiedMap(mode, zoomSido ? decodeURIComponent(zoomSido) : null, L, DM);
-  }).catch(function(){ APP.innerHTML = '<div class="skel">지도 데이터를 불러오지 못했어요.</div>'; });
+    unifiedMap(mode, zoomSido ? decodeURIComponent(zoomSido) : null,L,index,topic);
+  }).catch(function(){ if(APP.mapRequest!==request||location.hash!==here)return;APP.innerHTML='<p>지도 데이터를 불러오지 못했어요.</p><button type="button" class="ui-btn" id="geoRetry">다시 시도</button>';document.getElementById('geoRetry').onclick=()=>renderMap(mode,zoomSido); });
 }
 
-function unifiedMap(mode, zoomSido, L, DM){
-  var M = window.__MAP__, idx = buildMapIdx();
+function unifiedMap(mode, zoomSido, L, M, topic){
+  var DM=topic.f?topic:{f:[]}, idx=topic.mun?buildMapIdx(topic):[];
+  async function ensureLayers(which,compare){
+    if((which==='dist'||compare)&&!DM.f.length)DM=await MapRenderer.loadAtlas('district');
+    if((which==='tax'||compare)&&!idx.length)idx=buildMapIdx(await MapRenderer.loadAtlas('tax'));
+  }
   var svg = document.getElementById('map'), tip = document.getElementById('gtip'), panel = document.getElementById('upanel');
-  var VB0 = M.vb.slice(), curVB = VB0.slice(), over = true, sel = null;
+  var VB0 = M.vb.slice(), curVB = VB0.slice(), over = false, sel = null;
+  var gesture=false, pickedTimer=0, posWrite=0, stateTimer=0, pendingView;
+  var panes=document.querySelector(".geo-explorer"), search=document.getElementById("geoSearch"), results=document.getElementById("geoResults"), province=document.getElementById("geoProvince"), status=document.getElementById("geoStatus");
   var G2D = {};   /* 시군구 코드 → 지역구들 */
   Object.keys(L.index).forEach(function(cd){ L.index[cd].forEach(function(d){ (G2D[d.sg] = G2D[d.sg] || []).push({cd:cd, part: L.index[cd].length>1, n:d.n}); }); });
-  /* 문서 기준 위치로 계산해서 스크롤과 상관없이 '첫 화면에 지도 끝까지' 들어오게. 아래 탭바(모바일) 높이도 뺀다 */
-  function fitMap(){ var top = svg.getBoundingClientRect().top + window.scrollY, tb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tabbarH')) || 0, note = (window.UI && UI.mode()==='app' && panel) ? panel.offsetHeight + 8 : 30; svg.style.height = Math.max(320, window.innerHeight - top - tb - note)+'px'; }
   function draw(){
     var p = [];
-    p.push('<defs><pattern id="dg-vacant" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="var(--bg2)"/><path d="M0 0v5" stroke="var(--ink3)" stroke-width="1.5"/></pattern></defs><g id="mFill">');
+    p.push('<defs><pattern id="dg-vacant" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="var(--bg2)"/><path d="M0 0v5" stroke="var(--ink3)" stroke-width="1.5"/></pattern><pattern id="geo-unknown" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="var(--bg2)"/><circle cx="1" cy="1" r=".6" fill="var(--ink3)"/></pattern></defs><g id="mFill">');
     idx.forEach(function(x, i){
       var g = x.b && x.b.report && x.b.report.grade;
-      if (mode==='tax') p.push('<path class="mn" data-i="'+i+'" d="'+x.u.d+'" fill="'+(g?GRADE_FILL[g]:'#C4BFB8')+'" opacity="'+(g?0.92:0.5)+'" tabindex="0" role="button" aria-label="'+esc(x.u.s+' '+x.u.n+(g?' 세금 '+g+'등급':''))+'"></path>');
-      else p.push('<path class="mb" d="'+x.u.d+'"></path>');
+      if (mode==='tax') p.push('<path class="mn" data-i="'+i+'" d="'+x.u.d+'" fill="'+(g?GRADE_FILL[g]:'url(#geo-unknown)')+'" opacity="'+(g?0.92:0.5)+'" aria-hidden="true" aria-label="'+esc(x.u.s+' '+x.u.n+(g?' 세금 '+g+'등급':''))+'"></path>');
+      else if(!over) return;
     });
     p.push('</g><g id="dFill">');
     DM.f.forEach(function(f, i){
       var r = L.reps[f.c] || {};
-      if (mode==='dist') p.push('<path class="dn'+(r.vacant?' is-vacant':'')+'" data-k="'+i+'" d="'+f.d+'" fill-rule="evenodd" tabindex="0" role="button" aria-label="'+esc(f.n+' · '+(r.vacant?'공석':r.name+' · '+r.party))+'"></path>');
+      if (mode==='dist') p.push('<path class="dn'+(r.vacant?' is-vacant':'')+'" data-k="'+i+'" style="--geo-party:'+pcol(r.party)+'" d="'+f.d+'" fill-rule="evenodd" aria-hidden="true" aria-label="'+esc(f.n+' · '+(r.vacant?'공석':r.name+' · '+r.party))+'"></path>');
       else if (over) p.push('<path class="dl" d="'+f.d+'" fill-rule="evenodd"></path>');
     });
     p.push('</g>');
-    if (mode==='dist' && over){ p.push('<g id="gLine">'); idx.forEach(function(x){ p.push('<path class="gl" d="'+x.u.d+'"></path>'); }); p.push('</g>'); }
+    if (mode==='dist' && over){ p.push('<g id="gLine" aria-hidden="true">'); idx.forEach(function(x){ p.push('<path class="gl" d="'+x.u.d+'"></path>'); }); p.push('</g>'); }
     p.push('<g id="mLine">'); M.sido.forEach(function(s2){ p.push('<path class="sd" d="'+s2.d+'"></path>'); }); p.push('</g>');
     p.push('<g id="selL"></g><g id="mLbS">'); M.sido.forEach(function(s2){ p.push('<text x="'+s2.lb[0]+'" y="'+s2.lb[1]+'" text-anchor="middle">'+esc(s2.s)+'</text>'); }); p.push('</g><g id="mLbM"></g>');
     svg.innerHTML = p.join('');
     var lg = document.getElementById('ulegend');
     if (mode==='dist'){
-      var cnt = {}; DM.f.forEach(function(f){ var r=L.reps[f.c]||{}; var k=r.vacant?'공석':r.party; cnt[k]=(cnt[k]||0)+1; });
-      lg.innerHTML = '<b class="umlh">전국 지역구 254곳</b>' + Object.keys(cnt).sort(function(a,b){ return cnt[b]-cnt[a]; }).map(function(k){ return '<span>'+esc(k)+' '+cnt[k]+'</span>'; }).join('');
+      var cnt = {}; DM.f.forEach(function(f){ var r=L.reps[f.c]||{}; var k=r.vacant?'공석':r.party||'자료 없음'; cnt[k]=(cnt[k]||0)+1; });
+      lg.innerHTML = '<b class="umlh">전국 지역구 254곳</b>' + Object.keys(cnt).sort(function(a,b){ return cnt[b]-cnt[a]; }).map(function(k){ return '<span><i class="'+(k==='공석'?'vacancy':'')+'" style="--geo-party:'+pcol(k)+'"></i>'+esc(k)+' '+cnt[k]+'</span>'; }).join('');
       document.getElementById('unote').innerHTML = '<span class="vz-meta" style="margin:0">지역구 254곳 · 비례대표 46명은 지도에 없음</span>';
     } else {
       var gc = {A:0,B:0,C:0,D:0}; Object.keys(D.basic).forEach(function(cd){ var g = D.basic[cd].report && D.basic[cd].report.grade; if (g) gc[g]++; });
-      lg.innerHTML = '<b class="umlh">세금 성적표 등급 (전국)</b><span><i style="background:'+GRADE_FILL.A+'"></i>A (75+) '+gc.A+'곳</span><span><i style="background:'+GRADE_FILL.B+'"></i>B (50+) '+gc.B+'곳</span><span><i style="background:'+GRADE_FILL.C+'"></i>C (25+) '+gc.C+'곳</span><span><i style="background:'+GRADE_FILL.D+'"></i>D '+gc.D+'곳</span>'+(over?'<span class="umsep"><i class="dash"></i>지역구 경계</span>':'');
+      lg.innerHTML = '<b class="umlh">세금 성적표 등급 (전국)</b><span><i style="background:'+GRADE_FILL.A+'"></i>A (75+) '+gc.A+'곳</span><span><i style="background:'+GRADE_FILL.B+'"></i>B (50+) '+gc.B+'곳</span><span><i style="background:'+GRADE_FILL.C+'"></i>C (25+) '+gc.C+'곳</span><span><i style="background:'+GRADE_FILL.D+'"></i>D (25 미만) '+gc.D+'곳</span>'+(over?'<span class="umsep"><i class="dash"></i>지역구 경계</span>':'');
       document.getElementById('unote').innerHTML = '<span class="vz-meta" style="margin:0">시·군·구 226곳 · 같은 유형끼리 견준 등급</span>'+UI.infoBtn('taxGrade', '세금 성적표 등급');
     }
     if (sel) highlight(sel);
@@ -655,11 +662,26 @@ function unifiedMap(mode, zoomSido, L, DM){
   }
   function setVB(vb){
     curVB = vb; svg.setAttribute('viewBox', vb.join(' '));
+    clearTimeout(stateTimer);stateTimer=setTimeout(store,200);
     /* 지도는 상자 안에 가로·세로 중 좁은 쪽에 맞춰 들어가므로, 실제 화면 배율(getScreenCTM)로 글자 크기를 정한다 */
     var ctm = svg.getScreenCTM(), u = ctm && ctm.a ? 1/ctm.a : vb[2]/svg.clientWidth, k = vb[2]/VB0[2];
-    svg.querySelectorAll('#mLbS text').forEach(function(t){ t.style.fontSize=(15*u).toFixed(4)+'px'; t.style.strokeWidth=(3.4*u).toFixed(4)+'px'; t.style.opacity = Math.max(0, Math.min(1, (k-0.55)*4)).toFixed(3); }); /* 확대하면 구역 이름이 대신하므로 시·도 이름은 감춘다 */
+    var occupied=[];
+    function reserve(x,y,hw,hh){
+      var box=[x-hw,y-hh,x+hw,y+hh];
+      if(box[0]<vb[0]||box[1]<vb[1]||box[2]>vb[0]+vb[2]||box[3]>vb[1]+vb[3])return false;
+      if(occupied.some(b=>box[0]<b[2]&&box[2]>b[0]&&box[1]<b[3]&&box[3]>b[1]))return false;
+      occupied.push(box);return true;
+    }
+    var focus=sel&&(sel.t==='d'?DM.f[sel.i]:idx[sel.i]?.u);
+    var label=focus?.n?.replace(/^\S+\s/,'')||'';
+    var focusLabel='';
+    if(focus?.lb&&label&&reserve(focus.lb[0],focus.lb[1],(label.length*7+6)*u,10*u))focusLabel='<text class="rl geo-current-name" x="'+focus.lb[0]+'" y="'+focus.lb[1]+'" dominant-baseline="central" text-anchor="middle" style="font-size:'+(14*u)+'px;stroke-width:'+(4*u)+'px">'+esc(label)+'</text>';
+    svg.querySelectorAll('#mLbS text').forEach(function(t){
+      var shown=k>.62&&reserve(+t.getAttribute('x'),+t.getAttribute('y'),(t.textContent.length*6+3)*u,8*u);
+      t.style.fontSize=(12*u).toFixed(4)+'px';t.style.strokeWidth=(3*u).toFixed(4)+'px';t.style.opacity=shown?'1':'0';
+    });
     var legEl = document.getElementById('ulegend'), legR = legEl && legEl.offsetParent ? legEl.getBoundingClientRect() : null;
-    var frag = '', list = mode==='dist' ? DM.f.map(function(f){ return {lb:f.lb, w:f.bb[2], t:f.n.replace(/^\S+\s/,'')}; }) : idx.map(function(x){ return {lb:x.u.lb, w:x.u.bb[2], t:x.u.n}; });
+    var frag = focusLabel, list = mode==='dist' ? DM.f.map(function(f){ return {lb:f.lb, w:f.bb[2], t:f.n.replace(/^\S+\s/,'')}; }) : idx.map(function(x){ return {lb:x.u.lb, w:x.u.bb[2], t:x.u.n}; });
     list.forEach(function(x){
       var wpx = x.w/u, fs = Math.min(14, 12 + (wpx-60)/80); if (wpx < 56 || k > 0.6) return;
       /* 글자가 그 구역 폭 안에 들어갈 때만 이름을 단다 (넘치면 이웃 구역과 겹친다) */
@@ -667,6 +689,7 @@ function unifiedMap(mode, zoomSido, L, DM){
       var hw = (x.t.length*fs*0.95/2 + 4)*u, hh = (fs/2 + 3)*u;
       if (x.lb[0]-hw<vb[0]||x.lb[0]+hw>vb[0]+vb[2]||x.lb[1]-hh<vb[1]||x.lb[1]+hh>vb[1]+vb[3]) return;
       if (legR && ctm){ var sx = ctm.a*x.lb[0]+ctm.e, sy = ctm.d*x.lb[1]+ctm.f, hwp = hw/u, hhp = hh/u; if (sx+hwp > legR.left-4 && sx-hwp < legR.right+4 && sy+hhp > legR.top-4 && sy-hhp < legR.bottom+4) return; }
+      if(!reserve(x.lb[0],x.lb[1],hw,hh))return;
       frag += '<text class="rl" x="'+x.lb[0]+'" y="'+x.lb[1]+'" text-anchor="middle" dominant-baseline="central" style="font-size:'+(fs*u).toFixed(4)+'px; stroke-width:'+(3*u).toFixed(4)+'px">'+esc(x.t)+'</text>';
     });
     svg.querySelector('#mLbM').innerHTML = frag;
@@ -678,10 +701,7 @@ function unifiedMap(mode, zoomSido, L, DM){
     setVB(vb);
   }
   function sidoBBox(sd){
-    var xs=[],ys=[],xe=[],ye=[];
-    idx.forEach(function(x){ if (x.u.s!==sd) return; xs.push(x.u.bb[0]); ys.push(x.u.bb[1]); xe.push(x.u.bb[0]+x.u.bb[2]); ye.push(x.u.bb[1]+x.u.bb[3]); });
-    if (!xs.length) return null; var x0=Math.min.apply(null,xs), y0=Math.min.apply(null,ys);
-    return [x0, y0, Math.max.apply(null,xe)-x0, Math.max.apply(null,ye)-y0];
+    return M.sido.find(s=>s.s===sd)?.bb || null;
   }
   function highlight(s){
     var d = s.t==='d' ? DM.f[s.i].d : idx[s.i].u.d;
@@ -719,33 +739,63 @@ function unifiedMap(mode, zoomSido, L, DM){
     h += '<div class="rowset" style="margin-top:12px">'+(key?'<a class="rc" data-r="compact" href="'+myHref(key)+'">우리 동네 한 장</a>':'')+(cd?'<a class="rc" data-r="compact" href="#/gu/'+cd+'">세금·가게 자세히</a>':'<a class="rc" data-r="compact" href="#/sido/'+esc(x.govKey)+'">시·도 살림</a>')+'</div>';
     panel.innerHTML = h;
   }
-  /* 앱: 지도 아래 붙은 패널(높이 고정). 기본은 범례 요약, 누르면 그 지역 요약. 지도 위에는 카드를 겹치지 않아요 */
-  function appMode(){ return !!(window.UI && UI.mode()==='app'); }
-  panel.addEventListener('click', function(e){ if (!e.target.closest('.ump-x')) return; sel = null; var g0 = svg.querySelector('#selL'); if (g0) g0.innerHTML = ''; emptyPanel(); });
-  function emptyPanel(){ if (appMode()){ var lg0 = document.getElementById('ulegend'); panel.innerHTML = '<div class="ump-hd">'+(mode==='dist'?'지역구를 눌러 보세요':'시·군·구를 눌러 보세요')+'</div><div class="ump-leg tn">'+(lg0?lg0.innerHTML:'')+'</div>'; return; } panel.innerHTML = '<div class="muted" style="font-size:14px; line-height:1.7">'+(mode==='dist'?'지역구를 누르면 국회의원과 그 지역구에 속한 동네가 여기 나와요.':'시·군·구를 누르면 세금 등급과 국회의원·구청장이 여기 나와요.')+'<br><br>시·도 바로가기로 확대하면 이름이 보여요.</div>'; }
-  function pick(t){
-    if (t.classList.contains('dn')){ var i=+t.dataset.k; sel={t:'d',i:i}; highlight(sel); showDist(i); }
-    else if (t.classList.contains('mn')){ var j=+t.dataset.i; sel={t:'g',i:j}; highlight(sel); showGu(j); }
-    if (appMode()){ panel.insertAdjacentHTML('afterbegin', '<button class="ump-x" type="button" aria-label="선택 풀기"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>'); panel.scrollTop = 0; }
-    else if (window.innerWidth < 900) panel.scrollIntoView({behavior:'smooth', block:'nearest'});
+  const keyOf=()=>mode==='dist'?'district':'tax';
+  const getState=()=>history.state?.mapExplore?.[keyOf()];
+  function store(){if(!svg.isConnected)return;const old=history.state||{};history.replaceState({...old,mapExplore:{...old.mapExplore,[keyOf()]:{view:curVB,sel,q:search.value,province:province.value,over}}},'');}
+  function clear(){sel=null;svg.querySelector('#selL')?.replaceChildren();status.textContent='선택 해제';emptyPanel();setVB(curVB);store();}
+  panel.addEventListener('click',function(e){if(e.target.closest('.ump-x'))clear();if(e.target.closest('#geoList')){search.focus();searchItems(true);}});
+  function emptyPanel(){panel.innerHTML='<h2>선택 정보</h2><p class="muted">지도에서 지역을 누르거나 목록에서 선택하세요.</p><button type="button" class="ui-tbtn" id="geoList">목록에서 선택</button>';}
+  function select(s){
+    if(s.t==='d'&&!DM.f[s.i] || s.t==='g'&&!idx[s.i])return;
+    sel=s;highlight(s);if(s.t==='d')showDist(s.i);else showGu(s.i);
+    panel.insertAdjacentHTML('afterbegin','<button class="ump-x" type="button" aria-label="선택 해제">×</button>');
+    status.textContent=panel.querySelector('h3')?.textContent||'';setVB(curVB);store();
   }
-  draw(); emptyPanel(); fitMap();
-  /* 밝기 전환 시 정당색(밝은/어두운 팔레트)을 다시 칠한다 */
-  var mo = new MutationObserver(function(){ if (!svg.isConnected){ mo.disconnect(); return; } draw(); });
-  mo.observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
-  window.addEventListener('resize', function(){ if (!document.getElementById('map')) return; fitMap(); setVB(curVB); });
-  requestAnimationFrame(function(){ if (zoomSido){ var bb=sidoBBox(zoomSido); if (bb){ zoomTo(bb); return; } } setVB(VB0.slice()); });
-  document.getElementById('umode').addEventListener('click', function(e){
+  function pick(t){if(t?.classList.contains('dn'))select({t:'d',i:+t.dataset.k});else if(t?.classList.contains('mn'))select({t:'g',i:+t.dataset.i});}
+  function normalize(q){return q.normalize('NFC').trim().toLocaleLowerCase('ko');}
+  const districtDongs=new Map();Object.values(L.index).flat().forEach(d=>districtDongs.set(d.sg,(districtDongs.get(d.sg)||[]).concat(d.dongs)));
+  function inventory(){
+    return mode==='dist'?DM.f.map((f,i)=>{const r=L.reps[f.c]||{};return {t:'d',i,s:f.s,title:f.n,sub:r.vacant?'공석':[r.name,r.party].filter(Boolean).join(' · '),keys:(districtDongs.get(f.c)||[]).join(' '),bb:f.bb};}):idx.map((x,i)=>({t:'g',i,s:x.u.s,title:x.u.s+' '+x.u.n,sub:x.b?.report?.grade?'세금 '+x.b.report.grade+'등급':'자료 없음',keys:(L.index[x.cd]||[]).flatMap(d=>d.dongs).join(' '),bb:x.u.bb}));
+  }
+  function searchItems(all){
+    const terms=normalize(search.value).split(/\s+/).filter(Boolean);
+    results.hidden=!all&&!terms.length;if(results.hidden)return;
+    const entries=inventory().filter(x=>(terms.length||!province.value||province.value===x.s)&&terms.every(t=>normalize(x.title+' '+x.sub+' '+x.keys).includes(t))).sort((a,b)=>a.title.localeCompare(b.title,'ko'));
+    results.innerHTML=entries.length?'<p class="ui-fine">'+entries.length+'개 지역</p>'+entries.map(x=>'<button type="button" data-i="'+x.i+'" data-t="'+x.t+'"><b>'+esc(x.title)+'</b><span>'+esc(x.sub)+'</span></button>').join(''):'<p>찾는 지역이 없어요. 시·도 목록에서 골라 보세요.</p>';
+  }
+  search.addEventListener('input',()=>{searchItems(false);store();});
+  search.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='Enter'){const first=results.querySelector('button');if(first){e.preventDefault();e.key==='Enter'?first.click():first.focus();}}if(e.key==='Escape')results.hidden=true;});
+  results.addEventListener('keydown',e=>{if(e.key==='Escape'){results.hidden=true;search.focus();return;}if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const sibling=e.key==='ArrowDown'?e.target.nextElementSibling:e.target.previousElementSibling;if(sibling?.matches('button'))sibling.focus();else search.focus();}});
+  results.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,t=b.dataset.t;const x=t==='d'?DM.f[i]:idx[i].u;results.hidden=true;province.value=x.s;zoomTo(x.bb,.28);select({t,i});svg.focus({preventScroll:true});});
+  province.addEventListener('change',()=>{results.hidden=true;const bb=sidoBBox(province.value);bb?zoomTo(bb):setVB(VB0.slice());store();});
+  document.getElementById('geoInfo').onclick=function(){panel.scrollIntoView({block:'nearest'});panel.focus({preventScroll:true});};
+  const gestureBtn=document.getElementById('geoGesture');
+  function toggleGesture(on){gesture=on;svg.classList.toggle('geo-gestures',on);gestureBtn.setAttribute('aria-pressed',String(on));gestureBtn.textContent=on?'조작 끝내기':'지도 조작';}
+  gestureBtn.onclick=()=>toggleGesture(!gesture);
+  const restore=getState();if(restore){curVB=restore.view;sel=restore.sel;search.value=restore.q;province.value=restore.province;over=restore.over;document.getElementById('uover').checked=over;}
+  draw();emptyPanel();if(sel)select(sel);if(over)ensureLayers(mode,true).then(()=>{if(svg.isConnected)draw();}).catch(()=>{if(svg.isConnected){over=false;document.getElementById('uover').checked=false;}});
+  const mo=new MutationObserver(()=>svg.querySelectorAll('#dFill .dn').forEach(p=>p.style.setProperty('--geo-party',pcol(L.reps[DM.f[+p.dataset.k].c]?.party))));
+  mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  const ro=new ResizeObserver(()=>{if(svg.isConnected)setVB(curVB);});ro.observe(svg);
+  requestAnimationFrame(function(){if(!svg.isConnected)return;if(!restore&&zoomSido){province.value=zoomSido;const bb=sidoBBox(zoomSido);if(bb){zoomTo(bb);return;}}setVB(curVB);});
+  document.getElementById('umode').addEventListener('click', async function(e){
     var b = e.target.closest('button'); if (!b || b.dataset.m===mode) return;
-    mode = b.dataset.m; sel = null;
+    try{await ensureLayers(b.dataset.m,over);}catch(_){status.textContent='지도 자료를 불러오지 못했어요.';return;}
+    if(!svg.isConnected)return;
+    store();mode = b.dataset.m;sel = null;results.hidden=true;
     [].forEach.call(this.children, function(x){ x.setAttribute('aria-selected', x===b); });
-    document.getElementById('uoverT').textContent = mode==='dist'?'시·군·구 경계':'지역구 경계';
-    try{ history.replaceState(null,'', mode==='dist'?'#/지역구':'#/tax'); }catch(err){}
+    document.getElementById('uoverT').textContent = mode==='dist'?'시·군·구 경계 비교':'지역구 경계 비교';
+    try{ history.replaceState(history.state,'', (mode==='dist'?'#/지역구':'#/tax')+(province.value?'/'+encodeURIComponent(province.value):'')); }catch(err){}
     document.querySelectorAll('nav.tabs > .wrap:not(.subnav) > a[data-tab]').forEach(function(a){ var on = a.dataset.tab==='map'; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
-    draw(); emptyPanel();
+    draw();emptyPanel();store();
   });
-  document.getElementById('uover').addEventListener('change', function(){ over = this.checked; draw(); });
+  document.getElementById('uover').addEventListener('change', async function(){
+    if(this.checked)try{await ensureLayers(mode,true);}catch(_){this.checked=false;status.textContent='비교 경계를 불러오지 못했어요.';return;}
+    if(!svg.isConnected)return;
+    over=this.checked;draw();
+  });
   svg.addEventListener('pointermove', function(e){
+    if(e.pointerType!=='mouse')return;
     var t = e.target.closest && e.target.closest('path.dn,path.mn');
     if (!t){ tip.style.display='none'; return; }
     var html;
@@ -757,28 +807,23 @@ function unifiedMap(mode, zoomSido, L, DM){
     tip.style.left=lx+'px'; tip.style.top=ly+'px';
   });
   svg.addEventListener('pointerleave', function(){ tip.style.display='none'; });
-  var PZ = mapPinch(svg, {get:function(){ return curVB; }, set:setVB, base:VB0, min:0.03, max:1.6});
-  var drag = null;
-  svg.addEventListener('pointerdown', function(e){ if (PZ.active){ drag=null; return; } drag={x:e.clientX, y:e.clientY, vb:curVB.slice(), target:e.target.closest&&e.target.closest('path.dn,path.mn'), moved:false, id:e.pointerId}; });
-  svg.addEventListener('pointermove', function(e){
-    if (PZ.active){ drag=null; tip.style.display='none'; return; } if (!drag) return;
-    var dx=e.clientX-drag.x, dy=e.clientY-drag.y;
-    if (!drag.moved && Math.hypot(dx,dy)>4){ drag.moved=true; try{ svg.setPointerCapture(drag.id); }catch(err){} svg.style.cursor='grabbing'; }
-    if (drag.moved){ var u=drag.vb[2]/svg.clientWidth; setVB([drag.vb[0]-dx*u, drag.vb[1]-dy*u, drag.vb[2], drag.vb[3]]); }
+  function schedule(vb){pendingView=vb;if(!posWrite)posWrite=requestAnimationFrame(()=>{posWrite=0;setVB(pendingView);});}
+  var PZ = mapPinch(svg,{get:()=>curVB,set:schedule,base:VB0,min:.03,max:1.6,enabled:()=>gesture});
+  const out=new MutationObserver(()=>{if(svg.isConnected)return;out.disconnect();ro.disconnect();mo.disconnect();PZ.dispose();cancelAnimationFrame(posWrite);clearTimeout(stateTimer);clearTimeout(pickedTimer);});out.observe(APP,{childList:true});
+  function scaleBy(f,x,y){const v=curVB,n=v[2]*f;if(n<VB0[2]*.03||n>VB0[2]*1.6)return;const pt=Number.isFinite(x)?MapRenderer.screen(svg,x,y):null;const cx=pt?.x??v[0]+v[2]/2,cy=pt?.y??v[1]+v[3]/2;setVB([cx-(cx-v[0])*f,cy-(cy-v[1])*f,n,v[3]*f]);}
+  let drag=null,lastTap=null;
+  svg.addEventListener('pointerdown',e=>{if(PZ.active||!e.isPrimary){drag=null;clearTimeout(pickedTimer);return;}drag={x:e.clientX,y:e.clientY,view:curVB.slice(),target:e.target.closest?.('path.dn,path.mn'),id:e.pointerId,canMove:e.pointerType==='mouse'||gesture,moved:false,unit:1/(svg.getScreenCTM()?.a||1)};});
+  svg.addEventListener('pointermove',e=>{if(PZ.active){drag=null;return;}if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)>6){drag.moved=true;if(drag.canMove)try{svg.setPointerCapture(e.pointerId);}catch(_){}}if(drag.moved&&drag.canMove){const v=drag.view,u=drag.unit;schedule([v[0]-dx*u,v[1]-dy*u,v[2],v[3]]);}});
+  svg.addEventListener('pointerup',e=>{const d=drag;drag=null;if(PZ.active||!d||d.moved||e.pointerId!==d.id)return;if(!gesture||e.pointerType==='mouse'){pick(d.target);return;}
+    const now=performance.now();if(lastTap&&now-lastTap.time<280&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<24){clearTimeout(pickedTimer);lastTap=null;scaleBy(.5,e.clientX,e.clientY);return;}
+    lastTap={time:now,x:e.clientX,y:e.clientY};clearTimeout(pickedTimer);pickedTimer=setTimeout(()=>{lastTap=null;if(svg.isConnected)pick(d.target);},280);
   });
-  svg.addEventListener('pointerup', function(){ if (PZ.active){ drag=null; svg.style.cursor='grab'; return; } if (drag && !drag.moved && drag.target){ tip.style.display='none'; pick(drag.target); } svg.style.cursor='grab'; drag=null; });
-  svg.addEventListener('pointercancel', function(){ drag=null; svg.style.cursor='grab'; });
-  svg.addEventListener('wheel', function(e){
-    e.preventDefault(); var f = e.deltaY>0?1.18:1/1.18, nw=curVB[2]*f; if (nw<VB0[2]*0.03||nw>VB0[2]*1.6) return;
-    var r=svg.getBoundingClientRect(), mx=curVB[0]+(e.clientX-r.left)/r.width*curVB[2], my=curVB[1]+(e.clientY-r.top)/r.height*curVB[3];
-    setVB([mx-(mx-curVB[0])*f, my-(my-curVB[1])*f, nw, curVB[3]*f]);
-  }, {passive:false});
-  svg.addEventListener('keydown', function(e){ if (e.key!=='Enter'&&e.key!==' ') return; var t=e.target.closest&&e.target.closest('path.dn,path.mn'); if (!t) return; e.preventDefault(); pick(t); });
-  document.getElementById('mjump').addEventListener('click', function(e){
-    var b=e.target.closest('button'); if (!b) return;
-    if (b.dataset.zm){ var f=b.dataset.zm==='in'?1/1.35:1.35, nw=curVB[2]*f; if (nw<VB0[2]*0.03||nw>VB0[2]*1.6) return; var cx=curVB[0]+curVB[2]/2, cy=curVB[1]+curVB[3]/2; setVB([cx-nw/2, cy-curVB[3]*f/2, nw, curVB[3]*f]); return; }
-    if (b.dataset.z===''){ setVB(VB0.slice()); return; } var bb=sidoBBox(b.dataset.z); if (bb) zoomTo(bb);
+  svg.addEventListener('pointercancel',()=>{drag=null;});
+  svg.addEventListener('wheel',e=>{if(!gesture&&!e.ctrlKey&&!e.metaKey)return;e.preventDefault();scaleBy(e.deltaY>0?1.18:1/1.18,e.clientX,e.clientY);},{passive:false});
+  svg.addEventListener('keydown',e=>{const dy=curVB[3]*.1,dx=curVB[2]*.1,v=curVB.slice(), moves={ArrowDown:[0,dy],ArrowUp:[0,-dy],ArrowLeft:[-dx,0],ArrowRight:[dx,0]};
+    if(moves[e.key]){e.preventDefault();setVB([v[0]+moves[e.key][0],v[1]+moves[e.key][1],v[2],v[3]]);}else if(['+','=','-','Home','Escape'].includes(e.key)){e.preventDefault();if(e.key==='Home'){province.value='';setVB(VB0.slice());}else if(e.key==='Escape'){if(gesture){toggleGesture(false);gestureBtn.focus();}else clear();}else scaleBy(e.key==='-'?1.5:1/1.5);}
   });
+  document.getElementById('mjump').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.zm)scaleBy(b.dataset.zm==='in'?1/1.5:1.5);else if(b.dataset.z===''){province.value='';setVB(VB0.slice());}});
 }
 
 /* ---------- 표결 매칭: 실제 쟁점 법안에 투표하고 내 표결과 비교 찾기 ----------
@@ -1573,7 +1618,7 @@ function renderLeaderSummary(kind, key, idx, el, opt){
     var on = leaderStarOn(P.hk);
     var g = P.gone, status = g ? {tag:'권한대행 체제', meta:esc((g.since||'')+'부터'+(g.acting?' · '+g.acting:'')+(g.next?' · '+g.next:''))} : null;
     el.innerHTML = UI.person({kind:kind,tabs:true,external:P.namu,
-      head:{media:kind==='gov'?UI.factRegion(key,'person'):UI.factRegion(P.multi?'':key,'person'),photo:P.photo, name:P.name, party:P.party, line:UI.psq(P.party)+esc(P.role)+' · '+esc(P.party), sub:esc(P.duty), status:status},
+      head:{media:kind==='gov'?UI.factRegion(key,'person'):UI.factRegion(key,'person',P.multi?(key==='2811000'?'개편 전 인천 중구 기준':'개편 전 인천 서구 기준'):''),photo:P.photo, name:P.name, party:P.party, line:UI.psq(P.party)+esc(P.role)+' · '+esc(P.party), sub:esc(P.duty), status:status},
       viz:viz, stats:stats, minis:minis, rows:rows,
       acts:[{kind:'link', id:'lsShare', act:'lead-share', label:'링크 복사'}, {kind:'main', id:'lsFull', act:'lead-full', href:full(''), label:'전체 기록 보기'}],
       src:UI.acc('자료와 기준', '출처', '<p class="ui-fine">나이·학력·경력은 선관위 당선인명부, 공약은 선관위 정책·공약마당과 각 시·도 공약 원문, 살림 숫자는 지방재정365·행정안전부 자료, 언론 발언은 언론 기사 본문의 직접 인용이에요.</p><p class="ui-fine">출처: '+L.meta.sources.map(function(s2){ return '<a class="lk" href="'+esc(s2.u)+'" target="_blank" rel="noopener">'+esc(s2.t)+'</a>'; }).join(' · ')+(g && g.src ? ' · <a class="lk" href="'+esc(g.src)+'" target="_blank" rel="noopener">권한대행 보도</a>' : '')+'</p>')});
@@ -2188,7 +2233,7 @@ function drawMySum(L, cd, dong){
   h += '<section class="pg" data-pg="dn"><header class="pg-hd"><h1 class="ui-h1" style="margin-bottom:2px">'+esc(short)+' 담당자</h1>';
   h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span class="ui-fine" style="margin:0">'+esc(full)+'</span><a class="ui-tbtn" href="#/my">동네 바꾸기</a></div>';
   if (badDong) h += '<p class="ui-fine">주소의 동은 '+esc(place)+'에 없어서 '+esc(place)+' 전체로 보여 드려요.</p>';
-  h += incheonNote(b)+(pick?UI.factMedia({kind:'my',id:cd.replace(/^#/, '')+'-'+pick.sg,label:place+'와 '+(rep?.dn||'국회의원 선거구')+' 경계',size:'neighborhood',dong:dong||''}):UI.factMedia({kind:'gu',id:cd.replace(/^#/,''),label:place+' 관할 경계',size:'neighborhood'}))+'</header>';
+  h += incheonNote(b)+UI.factMedia({kind:dong&&pick?'area':'gu',id:cd.replace(/^#/,''),label:dong&&pick?(b?.name||place)+' 안의 '+dong:(b?.sido?b.sido+'에서 '+b.name+'의 위치':place+'의 위치'),size:'neighborhood',dong:dong||'',seat:pick?.sg||'',seatName:rep?.dn||'',area:b?.name||place})+'</header>';
   /* 사람은 행 3개로(약속 1번은 각 상세 첫 화면에) */
   var card = function(href, ph, nm, role, duty, extra, act){ var rec = extra && extra.indexOf('mysRep')>=0; return UI.row({href:href, ph:ph, t:nm, s:role, s2: rec ? extra : '맡는 일 · '+duty, attrs:act?' data-act="'+act+'"':''}); };
   h += '<div class="pg-list"><div class="ui-list rowset">';

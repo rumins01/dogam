@@ -278,56 +278,106 @@ function ph(src, name, party, big){
 function psq(){ return ''; }
 function metaLine(items){ return items.filter(x=>x!=null&&x!=='').map(e).join(' · '); }
 const factSido = new Set(['서울','부산','대구','인천','광주','대전','울산','세종','경기','강원','충북','충남','전북','전남','경북','경남','제주']);
-function factRegion(id,size='header'){
+function factRegion(id,size='header',historic=''){
   const key=String(id||'').replace(/^#/,''), b=window.__URI__?.basic?.[key];
-  if(factSido.has(key))return factMedia({kind:'sido',id:key,label:'전국에서 '+key+'의 위치',size});
-  return b ? factMedia({kind:'gu',id:key,label:b.sido+'에서 '+b.name+'의 위치',size}) : '';
+  if(factSido.has(key)||key==='전남광주')return factMedia({kind:'sido',id:key,label:key==='전남광주'?'통합 전 광주·전남의 위치':'전국에서 '+key+'의 위치',size,historic:key==='전남광주'?'통합 전 경계':historic});
+  return b ? factMedia({kind:'gu',id:key,label:b.sido+'에서 '+b.name+'의 위치',size,historic}) : '';
 }
-function factMedia({kind,id='',label='',size='header',dong=''}){
+function factMedia({kind,id='',label='',size='header',dong='',seat='',seatName='',area='',historic=''}){
   if(kind==='portrait')return ph(id,label,null,size==='header');
-  if(!['kr','gu','sido','district','my'].includes(kind)||!/^[\d가-힣-]*$/.test(id))return '';
-  const key=kind+(id?'-'+id:'');
-  const box='<span class="fact-shape" aria-hidden="true"></span>';
+  if(!['kr','gu','sido','district','area'].includes(kind)||!/^[\d가-힣-]*$/.test(id))return '';
+  const key=kind+(id?'-'+id:''), box='<span class="fact-shape" aria-hidden="true"></span>';
   if(size==='row')return '<span class="fact-locator" data-fact="'+e(key)+'" data-size="row" data-label="'+e(label)+'">'+box+'</span>';
-  return '<figure class="fact-locator" data-fact="'+e(key)+'" data-size="'+e(size)+'" data-dong="'+e(dong)+'" data-label="'+e(label)+'">'+box+'<figcaption></figcaption></figure>';
+  const attrs=' data-fact="'+e(key)+'" data-size="'+e(size)+'" data-dong="'+e(dong)+'" data-label="'+e(label)+'" data-seat="'+e(seat)+'" data-area="'+e(area)+'"';
+  if(size!=='neighborhood')return '<figure class="fact-locator"'+attrs+'>'+box+'<figcaption>'+e(historic)+'</figcaption></figure>';
+  return '<figure class="fact-locator geo-loc" data-preset="my"'+attrs+'><div class="geo-interior">'+box+'<div class="geo-copy"><strong>'+e(label)+'</strong><p class="geo-dot-label" hidden></p>'+(seatName?'<p>국회의원 선거구: '+e(seatName)+'</p>':'')+'<div class="geo-actions" hidden></div><p class="geo-state" role="status"></p></div></div><figcaption><details><summary>경계·출처</summary><p>2024-04-01 행정동 경계: 통계청 SGIS(공공누리 제1유형), vuski/admdongkor(CC BY 4.0). 제22대 선거구: 오마이뉴스(MIT). 투영과 단순화를 적용했어요. 대표점은 동 안쪽의 기준점이며 기기의 현재 위치가 아닙니다. <a href="local/media/credits.json">지도 출처 원장</a></p></details></figcaption></figure>';
 }
-const factBytes = new Map();
-let factAvailable;
-function fetchFact(file){return fetch('local/media/'+file).then(r=>{if(!r.ok)throw Error('map media');return r.json();});}
+const mapScenes=new Map();let mapAvailability, factUid=0;
+function mapJSON(url){return fetch(url).then(r=>{if(!r.ok)throw Error('map media');return r.json();});}
+function getManifest(){return (mapAvailability ||= mapJSON('local/media/geometry-v2/manifest.json').then(m=>({...m,ids:new Set(m.ids)})).catch(e=>{mapAvailability=null;throw e;}));}
+function getScene(key){
+  return getManifest().then(m=>{
+    if(m.v!==2||!m.ids.has(key))return null;
+    const keyVersion=m.version+'/'+key;
+    if(!mapScenes.has(keyVersion))mapScenes.set(keyVersion,mapJSON('local/media/geometry-v2/'+encodeURIComponent(key)+'.json?v='+m.version).then(data=>{if(data.v!==2||data.id!==key)throw Error('map version');return data;}).catch(e=>{mapScenes.delete(keyVersion);throw e;}));
+    return mapScenes.get(keyVersion);
+  });
+}
 function mediaPath(encoded){
-  const bytes=atob(encoded), n=v=>String(Math.round(v/1.9*10)/10);
-  let path='', head=true;
-  for(let i=0;i<bytes.length;i++){
-    const code=bytes.charCodeAt(i);
-    if(code===255){path+='Z';head=true;}
-    else if(code===254){path+='M'+n(bytes.charCodeAt(++i))+' '+n(bytes.charCodeAt(++i))+'h.2';head=true;}
-    else {path+=(head?'M':' ')+n(code)+' '+n(bytes.charCodeAt(++i));head=false;}
-  }
+  const bytes=atob(encoded);let i=0, path='';
+  function read(){let x=0,m=1,b;do{if(i>=bytes.length||m>2**28)throw Error('Invalid arc encoding');b=bytes.charCodeAt(i++);x+=(b&127)*m;m*=128;}while(b&128);return x%2?-(x+1)/2:x/2;}
+  while(i<bytes.length){const len=read();if(len<3||len>bytes.length)throw Error('Invalid ring');let x=0,y=0;for(let j=0;j<len;j++){x+=read();y+=read();path+=(j?' ':'M')+x/8+' '+y/8;}path+='Z';}
   return path;
 }
-let factUid=0;
-async function drawFact(el){
-  try{
-    const key=el.dataset.fact, list=await (factAvailable ||= fetchFact('available.json').then(a=>new Set(a)));
-    if(!list.has(key)){el.remove();return;}
-    if(!factBytes.has(key))factBytes.set(key,fetchFact('area/'+encodeURIComponent(key)+'.json'));
-    const data=await factBytes.get(key);if(!el.isConnected)return;
+const MapRenderer={
+  loadAtlas(layer){
+    if(!['index','district','tax'].includes(layer))return Promise.reject(Error('Unknown map layer'));
+    return getManifest().then(m=>{
+      const key=m.version+'/atlas-'+layer;
+      if(!mapScenes.has(key))mapScenes.set(key,mapJSON('local/media/geometry-v2/atlas-'+layer+'.json?v='+m.version).catch(e=>{mapScenes.delete(key);throw e;}));
+      return mapScenes.get(key);
+    });
+  },
+  screen(svg,x,y){const m=svg.getScreenCTM();return m?new DOMPoint(x,y).matrixTransform(m.inverse()):null;},
+  mount(el,{scene,marker,titleText,main,overview}){
     const ns='http://www.w3.org/2000/svg', make=tag=>document.createElementNS(ns,tag), svg=make('svg'), title=make('title');
-    const dot=el.dataset.dong && data.markers?.find(m=>m[0]===el.dataset.dong);
-    title.id='fact-map-'+(++factUid);
-    title.textContent=el.dataset.label+(dot?' · '+dot[0]+' 대표 위치 (현재 위치 아님)':'');
-    svg.setAttribute('viewBox','0 0 128 128');svg.setAttribute('preserveAspectRatio','xMidYMid meet');svg.setAttribute('role','img');svg.setAttribute('aria-labelledby',title.id);svg.append(title);
-    data.p.forEach((p,i)=>{if(!p)return;const path=make('path');path.setAttribute('class',['context','subject','district'][i]);path.setAttribute('d',mediaPath(p));path.setAttribute('fill-rule','evenodd');svg.append(path);});
-    if(dot){const c=make('circle');c.setAttribute('class','fact-dot');c.setAttribute('cx',dot[1]);c.setAttribute('cy',dot[2]);c.setAttribute('r','3.3');svg.append(c);}
-    el.querySelector('.fact-shape').replaceWith(svg);
-    const caption=el.querySelector('figcaption');if(caption)caption.textContent=data.caption+(dot?' · '+dot[0]+' 대표점':'');
-    else if(el.dataset.size==='row')svg.setAttribute('aria-hidden','true');
-  }catch(e){el.remove();}
+    title.id='geo-title-'+(++factUid);title.textContent=titleText;
+    svg.classList.add('geo-drawing');svg.setAttribute('viewBox',scene.view.join(' '));svg.setAttribute('role','img');svg.setAttribute('aria-labelledby',title.id);svg.append(title);
+    if(el.dataset.size==='row')svg.setAttribute('aria-hidden','true');
+    scene.layers.forEach(layer=>{const p=make('path');p.setAttribute('class',layer.role);p.setAttribute('d',mediaPath(layer.arcs));p.setAttribute('fill-rule','evenodd');svg.append(p);});
+    const point=marker?marker.slice(1,3):scene.pin;
+    if(point){const group=make('g'), dot=make('circle');group.classList.add('geo-marker');dot.setAttribute('r','4');group.append(dot);
+      if(marker){const text=make('text');text.textContent=marker[0];group.append(text);}
+      svg.append(group);
+      const place=()=>{if(!svg.isConnected)return;const m=svg.getScreenCTM();if(!m?.a)return;group.setAttribute('transform','translate('+point.join(' ')+') scale('+1/m.a+')');const text=group.querySelector('text');if(text){const room=(scene.view[2]-point[0])*m.a;const right=room>Math.min(marker[0].length*13+14,170);const bottom=(scene.view[3]-point[1])*m.a>=22;text.setAttribute('x',right?'9':'-9');text.setAttribute('y',bottom?'16':'-8');text.setAttribute('text-anchor',right?'start':'end');}};
+      const ro=new ResizeObserver(place);ro.observe(svg);svg.geoDispose=()=>ro.disconnect();requestAnimationFrame(place);
+    }
+    if(overview){const sm=make('svg');sm.setAttribute('viewBox',overview.view.join(' '));sm.setAttribute('x','155');sm.setAttribute('y','5');sm.setAttribute('width','56');sm.setAttribute('height','40');sm.classList.add('geo-inset');sm.setAttribute('aria-hidden','true');
+      const bg=make('rect');bg.setAttribute('width',overview.view[2]);bg.setAttribute('height',overview.view[3]);sm.append(bg);
+      overview.layers.forEach(l=>{const p=make('path');p.setAttribute('class',l.role);p.setAttribute('d',mediaPath(l.arcs));p.setAttribute('fill-rule','evenodd');sm.append(p);});
+      if(main){const pt=make('circle');pt.setAttribute('cx',main[1]);pt.setAttribute('cy',main[2]);pt.setAttribute('r','6');pt.setAttribute('class','geo-inset-dot');sm.append(pt);}svg.append(sm);
+    }
+    const prev=el.querySelector('.geo-drawing,.fact-shape');prev?.geoDispose?.();prev?.replaceWith(svg);
+  }
+};
+window.MapRenderer=MapRenderer;
+async function drawFact(el,mode='default',again){
+  const ticket=(el.geoToken||0)+1;el.geoToken=ticket;
+  const fresh=()=>el.isConnected&&el.geoToken===ticket, geo=el.matches('.geo-loc'), state=el.querySelector('.geo-state');
+  if(state)state.textContent='';
+  try{
+    const base=await getScene(el.dataset.fact);if(!fresh())return;
+    if(!base)throw Error('Missing geographic coverage');
+    const baseMark=base.markers.find(m=>m[0]===el.dataset.dong);
+    const near=baseMark?.[3];const selecting=mode==='seat'?'seat-'+el.dataset.seat:mode==='default'?near:'';
+    const active=selecting ? await getScene(selecting) : base;if(!fresh())return;
+    if(!active)throw Error('Missing geographic scene');
+    const dot=mode==='seat'?null:active.markers.find(m=>m[0]===el.dataset.dong);
+    const title=mode==='seat'?'제22대 국회의원 선거구 윤곽':el.dataset.label+(dot?' · 읍·면·동 대표점, 기기의 현재 위치가 아닙니다.':'');
+    MapRenderer.mount(el,{scene:active,marker:dot,titleText:title,overview:near&&selecting===near?base:null,main:baseMark});
+    if(geo){
+      const line=el.querySelector('.geo-dot-label');line.hidden=false;
+      line.textContent=mode==='seat'?'제22대 선거구 전체 윤곽':dot?'● 읍·면·동 대표점'+(near&&selecting===near?' · 우측 전체도는 별도 축척':''):el.dataset.dong?'확인된 대표점 자료 없음':'2024년 행정구역 경계';
+      const actions=el.querySelector('.geo-actions');actions.hidden=false;actions.replaceChildren();
+      const button=(label,target,pressed)=>{const b=document.createElement('button');b.type='button';b.className='ui-tbtn';b.textContent=label;b.setAttribute('aria-pressed',String(pressed));b.addEventListener('click',()=>drawFact(el,target,true));actions.append(b);};
+      if(el.dataset.seat)button(mode==='seat'?(el.dataset.area||'동네')+' 보기':'선거구 보기',mode==='seat'?'default':'seat',mode==='seat');
+      if(near&&mode!=='seat')button(mode==='all'?'대표점 일대 확대':'전체 관할 보기',mode==='all'?'default':'all',mode==='all');
+      if(again)actions.querySelector('button')?.focus({preventScroll:true});
+    }else{
+      const cap=el.querySelector('figcaption');if(cap&&!cap.textContent)cap.textContent=el.dataset.fact.startsWith('district-')?'제22대 선거구':active.pin?'2024년 기준 위치':'2024년 경계';
+    }
+  }catch(e){
+    if(!fresh())return;
+    const placeholder=el.querySelector('.fact-shape');if(placeholder)placeholder.classList.add('geo-unavailable');
+    if(state){state.textContent='지도 자료를 표시할 수 없어요. ';const b=document.createElement('button');b.type='button';b.className='ui-tbtn';b.textContent='다시 시도';b.onclick=()=>drawFact(el,mode,true);state.append(b);}
+    else if(el.dataset.size==='row')el.remove();
+    else {const cap=el.querySelector('figcaption');if(cap&&!cap.textContent)cap.textContent='지도 자료 없음';}
+  }
 }
 const factObserver=new IntersectionObserver(entries=>entries.forEach(({target,isIntersecting})=>{if(isIntersecting){factObserver.unobserve(target);drawFact(target);}}),{rootMargin:'100px'});
 new MutationObserver(records=>records.forEach(record=>{
   for(const n of record.addedNodes){if(n.nodeType!==1)continue;if(n.matches('.fact-locator'))factObserver.observe(n);n.querySelectorAll('.fact-locator').forEach(x=>factObserver.observe(x));}
-  for(const n of record.removedNodes){if(n.nodeType!==1)continue;if(n.matches('.fact-locator')&&!n.isConnected)factObserver.unobserve(n);n.querySelectorAll('.fact-locator').forEach(x=>{if(!x.isConnected)factObserver.unobserve(x);});}
+  for(const n of record.removedNodes){if(n.nodeType!==1)continue;if(n.matches('.fact-locator')&&!n.isConnected)factObserver.unobserve(n);n.querySelectorAll('.fact-locator').forEach(x=>{if(!x.isConnected){factObserver.unobserve(x);x.querySelector('.geo-drawing')?.geoDispose?.();}});if(!n.isConnected&&n.matches('.fact-locator'))n.querySelector('.geo-drawing')?.geoDispose?.();}
 })).observe(document.body,{childList:true,subtree:true});
 
 /* F-1 리스트 행. o: {href|btn, ph(html), t, s, s2, v, attrs, cls, num, static} */

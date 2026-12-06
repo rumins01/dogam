@@ -164,12 +164,13 @@ function mapPinch(svg, opt){
   }
   function span(t){ return Math.max(1, Math.hypot(t[0].x-t[1].x, t[0].y-t[1].y)); }
   function down(e){
-    if (e.pointerType === 'mouse') return;
+    if (e.pointerType === 'mouse' || opt.enabled && !opt.enabled()) return;
     P[e.pointerId] = {x:e.clientX, y:e.clientY};
     var t = pair(); if (!t) return;
     var r = svg.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    g = {d:span(t), r:r, vb:opt.get().slice(), cx:(t[0].x+t[1].x)/2, cy:(t[0].y+t[1].y)/2};
+    var cx=(t[0].x+t[1].x)/2,cy=(t[0].y+t[1].y)/2;
+    g = {d:span(t), r:r, vb:opt.get().slice(), cx:cx, cy:cy, anchor:window.MapRenderer?.screen(svg,cx,cy), unit:1/(svg.getScreenCTM()?.a||1)};
     st.active = true;
     try { svg.setPointerCapture(e.pointerId); } catch(err){}
   }
@@ -189,7 +190,8 @@ function mapPinch(svg, opt){
     var ax = g.vb[0] + (g.cx-g.r.left)/g.r.width*g.vb[2];
     var ay = g.vb[1] + (g.cy-g.r.top)/g.r.height*g.vb[3];
     var mx = (t[0].x+t[1].x)/2, my = (t[0].y+t[1].y)/2;
-    opt.set([ax - (mx-g.r.left)/g.r.width*nw, ay - (my-g.r.top)/g.r.height*nh, nw, nh]);
+    if(g.anchor){ax=g.anchor.x;ay=g.anchor.y;opt.set([ax-(ax-g.vb[0]+(mx-g.cx)*g.unit)*f,ay-(ay-g.vb[1]+(my-g.cy)*g.unit)*f,nw,nh]);}
+    else opt.set([ax - (mx-g.r.left)/g.r.width*nw, ay - (my-g.r.top)/g.r.height*nh, nw, nh]);
   }
   function up(e){
     if (!svg.isConnected){ detach(); return; } /* 화면이 바뀜 뒤 남은 창 리스너 정리 */
@@ -210,8 +212,18 @@ function mapPinch(svg, opt){
      lostpointercapture는 쓰지 않는다 — 터치는 path에 암묵적 캐프처가 걸려 제스처 중간에 터진다. */
   window.addEventListener('pointerup', up, true);
   window.addEventListener('pointercancel', up, true);
-  svg.addEventListener('touchmove', function(e){ if (e.touches && e.touches.length > 1 && e.cancelable) e.preventDefault(); }, {passive:false});
+  st.dispose=detach;
+  svg.addEventListener('touchmove', function(e){ if ((!opt.enabled||opt.enabled()) && e.touches && e.touches.length > 1 && e.cancelable) e.preventDefault(); }, {passive:false});
   return st;
+}
+var legacyMapLoad;
+function ensureLegacyMap(){
+  if(window.__MAP__)return Promise.resolve(window.__MAP__);
+  return legacyMapLoad ||= new Promise(function(resolve,reject){
+    var script=document.createElement('script');script.src='map.js?v=84';
+    script.onload=function(){if(window.__MAP__)resolve(window.__MAP__);else reject(Error('지도 자료 없음'));};
+    script.onerror=function(){script.remove();reject(Error('지도 자료를 불러오지 못했어요'));};document.head.append(script);
+  }).catch(function(e){legacyMapLoad=null;throw e;});
 }
 function miniMap(){
   if (!window.__MAP__) return '';
@@ -551,6 +563,10 @@ function renderEcon(){
   if (typeof homeInsights==='function') homeInsights('insights', 'econ');
   /* 미니맵 클릭 */
   bindHomeMap();
+  if(!window.__MAP__){
+    var holder=APP.querySelector('.taxright');
+    if(holder)ensureLegacyMap().then(function(){if(holder.isConnected&&!holder.querySelector('#homeMap')){holder.insertAdjacentHTML('beforeend',miniMap());bindHomeMap();}}).catch(function(){if(holder.isConnected)holder.insertAdjacentHTML('beforeend','<p class="ui-fine">지도를 불러오지 못했어요.</p>');});
+  }
   loadNation().then(function(N){
     var units = Object.keys(N.units).map(function(k){ return Object.assign({k:k}, N.units[k]); });
     var net = units.map(function(u){ var f=u.cats['일반음식점']; return f?{k:u.k, net:(+f.ob['2025']||0)-(+f.cb['2025']||0)}:null; }).filter(Boolean).sort(function(a,b){return b.net-a.net;});
@@ -589,7 +605,7 @@ function renderSido(key){
   var lks = gov.lofinKeys || [key];
   document.title = gov.region + ' · 정치인 도감';
   var h = '<div class="crumb"><a href="#">홈</a> › 광역 › '+esc(gov.region)+' · <a href="#/tax/'+(gov.lofinKeys?gov.lofinKeys[0]:gov.key)+'" style="color:var(--accent)">지도에서 보기</a></div>';
-  h += '<section style="margin-top:8px"><div class="fact-head"><h1>'+esc(gov.region)+'</h1>'+(lks.length===1?UI.factRegion(lks[0]):'')+'</div>';
+  h += '<section style="margin-top:8px"><div class="fact-head"><h1>'+esc(gov.region)+'</h1>'+(lks.length===1?UI.factRegion(lks[0]):UI.factRegion(key))+'</div>';
   h += '<div class="rule-card" style="margin-top:14px; display:flex; gap:24px; flex-wrap:wrap; align-items:center">';
   h += '<div style="display:flex; gap:14px; align-items:center">'+avatar(gov,64)+'<div><div style="font-size:12.5px; color:var(--ink3)">민선 9기 단체장</div><div style="font-size:22px; font-weight:800">'+esc(gov.name)+' '+partyTag(gov.party)+'</div>';
   h += '<div class="muted tn">2026-06-03 당선 (득표 '+pct(gov.vote,1)+') · 2026-07-01 취임'+(gov.note?' · '+esc(gov.note):'')+'</div></div></div>';
@@ -1120,12 +1136,12 @@ function renderSpot(param){
 /* ---------- 세금 성적표 · 지도 (도감 지도 스펙 이식) ---------- */
 var GRADE_FILL = {A:'var(--grade-a)', B:'var(--grade-b)', C:'var(--grade-c)', D:'var(--grade-d)'}; /* 등급은 같은 색상의 명도로 구별 */
 var MAPIDX = null;
-function buildMapIdx(){
-  if (MAPIDX) return MAPIDX;
+function buildMapIdx(map=window.__MAP__){
+  if (map===window.__MAP__ && MAPIDX) return MAPIDX;
   var ALIAS = {'인천|남구':'인천|미추홀구'}; // 2018 지도의 옛 이름 (2018년 미추홀구로 바뀜)
   var byKey = {};
   Object.keys(D.basic).forEach(function(cd){ var b=D.basic[cd]; byKey[b.sido+'|'+b.name]=cd; });
-  MAPIDX = window.__MAP__.mun.map(function(u){
+  const list = map.mun.map(function(u){
     var key = ALIAS[u.s+'|'+u.n] || (u.s+'|'+u.n);
     var cd = byKey[key] || null;
     var govKey = (u.s==='광주'||u.s==='전남') ? '전남광주' : u.s;
@@ -1137,9 +1153,11 @@ function buildMapIdx(){
     }
     return {u:u, cd:cd, b:b, govKey:govKey, wide:wide};
   });
-  return MAPIDX;
+  if(map===window.__MAP__)MAPIDX=list;
+  return list;
 }
 function renderTax(zoomSido){
+  if(!window.__MAP__){var here=location.hash;ensureLegacyMap().then(function(){if(location.hash===here)renderTax(zoomSido);}).catch(function(){if(location.hash===here)APP.innerHTML='<p>지도를 불러오지 못했어요.</p>';});return;}
   document.title = '세금 성적표 지도 · 정치인 도감';
   var idx = buildMapIdx();
   var h = '<section style="margin-top:18px"><h1>전국 세금 지도</h1>';

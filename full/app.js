@@ -44,7 +44,7 @@ const PC_DARK = {'더불어민주당':'#5B79E8','국민의힘':'#FF6470','조국
 const isDarkNow = () => { const t=document.documentElement.dataset.theme;
   return t ? t==='dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 // 막대·도형용(원색 유지) / 글자용(다크 대비 보정)
-const pcFill = () => 'var(--ink3)';
+const pcFill = p => PC[p] || '#8b8d93';
 const REELE_N={'초선':1,'재선':2,'3선':3,'4선':4,'5선':5,'6선':6,'7선':7,'8선':8,'9선':9};
 function reeleNum(r){ return REELE_N[String(r||'').trim()] || 0; }
 const pc = () => 'var(--ink2)';
@@ -1145,7 +1145,7 @@ function buildMap(){
       if(a<minX)minX=a; if(a>maxX)maxX=a; if(b<minY)minY=b; if(b>maxY)maxY=b; return ''; });
     const m=byCode[f.properties.c];
     return `<path d="${d}" data-c="${f.properties.c}" data-n="${esc(f.properties.n)}"
-      fill="${m?pcFill(m.party):'var(--absent)'}" ${m?'':'opacity=".38"'}
+      fill="${m?pcFill(m.party):'url(#engine-vacancy)'}"
       data-tip="${esc(f.properties.n)}${m?' · '+esc(m.name)+' · '+esc(m.party)+' · 참여 '+(m.vote&&m.vote.part!=null?m.vote.part:'–')+'%':' · 공석'}"></path>`;
   }).join('');
   const w=maxX-minX, h=maxY-minY, pad=Math.max(w,h)*0.03;
@@ -1160,7 +1160,7 @@ function buildMap(){
     `<text class="lbl-sido" x="${o.p[0]}" y="${o.p[1]}" text-anchor="middle">${esc(o.s)}</text>`).join('');
   const lblD = (L.dist||[]).map(o=>
     `<text class="lbl-dist" x="${o.p[0]}" y="${o.p[1]}" text-anchor="middle" data-c="${o.c}">${esc(o.n.split(' ').pop())}</text>`).join('');
-  svg.innerHTML = `<g id="mZoom"><g id="mFill">${paths}</g><g id="mLine">${outl}</g><g id="mLbl"><g id="gSido">${lblS}</g><g id="gDist">${lblD}</g></g></g>`;
+  svg.innerHTML = `<defs><pattern id="engine-vacancy" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="var(--bg)"/><path d="M0 0v5" stroke="var(--ink3)" stroke-width="1.2"/></pattern></defs><g id="mZoom"><g id="mFill">${paths}</g><g id="mLine">${outl}</g><g id="mLbl"><g id="gSido">${lblS}</g><g id="gDist">${lblD}</g></g></g>`;
   mapBuilt=true;
 
   const tip=document.getElementById('maptip');

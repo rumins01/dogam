@@ -118,7 +118,7 @@ html[data-ui="web"] #app .pg[data-pg="map"] .umwrap{grid-template-columns:minmax
 html[data-ui="web"] #app .pg[data-pg="map"] :is(#map-wrap,#upanel){border-radius:var(--web-radius);border:1px solid var(--rule);background:var(--web-surface)}
 html[data-ui="web"] #app .pg[data-pg="map"] #upanel{padding:var(--web-pad)}
 html[data-ui="web"] #app .pg[data-pg="map"] .web-map-clear{position:static;float:right;width:auto;height:28px;padding:0 6px}
-html[data-ui="web"] .pg[data-pg="map"] #map{height:clamp(420px,calc(100dvh - 210px),650px)!important}
+html[data-ui="web"] .pg[data-pg="map"] #map:not(.geo-explorer #map){height:clamp(420px,calc(100dvh - 210px),650px)!important}
 html[data-ui="web"] #app .pg[data-pg="map"] .map-jump{flex-wrap:wrap}
 html[data-ui="web"] .pg[data-pg="match"]>.mxwrap{display:contents}
 html[data-ui="web"] .pg[data-pg="match"] .mxreshd{display:contents}
