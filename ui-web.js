@@ -5,7 +5,7 @@
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const web = () => UI.mode() === 'web';
   const root = document.documentElement;
-  const hash = (value = location.hash) => { try { return decodeURIComponent(value); } catch { return value; } };
+  const hash = (value = location.hash) => { try { const path=decodeURIComponent(UI.personUrl(value).path); return /^#\/(의원|단체장)\//.test(path) ? path : decodeURIComponent(value); } catch { return value; } };
   const memberRoute = /^#\/의원\/([^/?]+)$/;
   const leaderRoute = /^#\/단체장\/(?:시도\/([^/?]+)|([^/?]+)(?:\/(\d+))?)(\/전체(?:\/([^/?]+))?)?$/;
   const leaderSummaryRoute = route => route.replace(/\/전체(?:\/[^/?]+)?$/,'');
@@ -85,6 +85,14 @@ html[data-ui="web"] .web-detail-body>#memSum{position:static;overflow:visible;ba
 html[data-ui="web"] .web-detail-body>#memSum .ms-in{margin:0;padding:0;min-height:0;max-width:none;border:0;background:transparent}
 html[data-ui="web"] .web-detail-body>#memSum .ms-top{display:none}
 html[data-ui="web"] .web-detail-body{container-type:inline-size}
+html[data-ui="web"] #app .web-detail-body .pg[data-pg="person"]:has(>.ps-records){grid-template-areas:"hd hd hd hd hd hd hd act act act act act" "records records records records records records records records records records records records"}
+html[data-ui="web"] .web-detail-body [data-pg="person"]>.ps-records{grid-area:records}
+html[data-ui="web"] .ps-summary{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:12px;align-items:start}
+html[data-ui="web"] .ps-summary>.pg-src{grid-column:1/-1}
+html[data-ui="web"] .ps-summary>.pg-stat>.ui-3{grid-template-columns:minmax(0,1fr);margin:0}
+html[data-ui="web"] .ps-summary>.pg-viz>.vz-card{margin:0}
+html[data-ui="web"] .ps-summary>.pg-stat>.ui-3>div{min-width:0;border-inline:0;border-bottom:1px solid var(--rule2);text-align:start}
+@container(max-width:540px){html[data-ui="web"] #app .web-detail-body .pg[data-pg="person"]:has(>.ps-records){grid-template-areas:"hd" "act" "records"}html[data-ui="web"] .ps-summary{grid-template-columns:minmax(0,1fr)}}
 html[data-ui="web"] #app .web-detail-body .pg[data-pg="person"]{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-areas:'hd hd hd hd hd hd hd act act act act act' 'list list list list list list list list list list list list' 'viz viz viz viz viz viz viz stat stat stat stat stat' 'src src src src src src src src src src src src';gap:14px 12px}
 html[data-ui="web"] #app .web-detail-body .pg[data-pg="person"]>.pg-act{position:static;inset:auto;justify-self:end;align-self:start;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;padding:0;margin:0;background:none;border:0}
 html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-act .ui-btn{min-height:36px;white-space:nowrap;padding-inline:10px}
@@ -333,7 +341,7 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
         onFull(cd,tab,button) {
           if (active?.stage !== stage) return;
           const opener = button || (stage.contains(sheetAnchor) ? sheetAnchor : stage.contains(document.activeElement) ? document.activeElement : $('#msFull',stage));
-          ENG.retSum = {name,ret:active.base,via:false,focusId:opener?.id,tab,opener};
+          ENG.retSum = {name,ret:active.base,via:false,focusId:opener?.id,tab,opener,detailUrl:location.hash,scrollTop:active.el.scrollTop};
           openSheet(cd,tab,{replace:false,ret:active.base});
         },
       });
@@ -342,6 +350,7 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
     const id = focus.focusId && document.getElementById(focus.focusId);
     const tab = $$('[data-mtab]',stage).find(a => a.dataset.mtab === focus.focusTab);
     (stage.contains(focus.focusEl) ? focus.focusEl : stage.contains(id) ? id : tab || $('#msFull',stage))?.focus({preventScroll:true});
+    if(focus.scrollTop)active.el.scrollTop=focus.scrollTop;
   }
   async function renderLeader(route, stage) {
     const m = route.match(leaderRoute);
@@ -592,6 +601,7 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
     if (h === lastHash && (active?.route === h || (returnList?.pg?.isConnected && h === returnList.base)) && previous !== h) {
       e.stopImmediatePropagation(); UI.header(); return;
     }
+    if (active?.route===h && previous===h) { $('.ps-records',active.stage)?.closest('[data-pg=person]')?.personTabs?.select(UI.personUrl().key); e.stopImmediatePropagation(); return; }
     if (switchLeaderDetail(h)) { e.stopImmediatePropagation(); return; }
     if (active && active.route !== h) { clearDetail(); returnList = null; }
     if (pendingLeader?.route !== h) pendingLeader = null;
@@ -926,7 +936,7 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
     if (e.key === 'Tab' && !e.shiftKey && pg && active?.pg===pg && target.closest(rowQ)?.getAttribute('aria-current')==='true') {
       e.preventDefault(); $('.web-detail-bar button',active.el)?.focus();
     }
-    if ((e.key==='ArrowLeft'||e.key==='ArrowRight') && target.matches('.ui-seg button,[role="tab"]') && target.parentElement) {
+    if ((e.key==='ArrowLeft'||e.key==='ArrowRight') && target.matches('.ui-seg button,[role="tab"]') && !target.closest('.ps-chips') && target.parentElement) {
       const buttons = $$('button',target.parentElement);
       if (buttons.length>1) {
         const index = (buttons.indexOf(target)+buttons.length+(e.key==='ArrowRight'?1:-1))%buttons.length;

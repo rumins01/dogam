@@ -1936,7 +1936,9 @@ function route(e){
 }
 function route0(e){
   if (ENG.skipRoute){ ENG.skipRoute = false; return; }
+  var rawDetail = UI.personUrl();
   var hsh = decodeURIComponent(location.hash||'');
+  var personPath = decodeURIComponent(rawDetail.path);
   /* 의원 요약이 열린 채 뒤로 가기: 요약만 닫고 보던 화면은 그대로 */
   if (typeof MEMSUM!=='undefined' && MEMSUM && !/^#\/의원\//.test(hsh)){
     var nr0 = function(x){ x = decodeURIComponent(x||''); return (x==='#'||x==='#/') ? '' : x; };
@@ -1952,7 +1954,7 @@ function route0(e){
     if (same && !APP.hidden && APP.dataset.native==='1') return;
   }
   /* 의원 상세는 지금 화면 위에 원본 상세 창을 겹쳐 띄운다 (닫으면 보던 화면 그대로) */
-  var mm0 = hsh.match(/^#\/의원\/([^\/?]+)(?:\/([^\/?]+))?/);
+  var mm0 = personPath.match(/^#\/의원\/([^\/?]+)(?:\/([^\/?]+))?/);
   if (mm0 && typeof openSheet==='function'){
     if (ENG.sheet) return;
     var ret = (e && e.oldURL) ? '#' : '#/의원'; try{ if (e && e.oldURL){ var oh = new URL(e.oldURL).hash; if (oh && !/^#\/의원\//.test(decodeURIComponent(oh))) ret = oh; } }catch(x){}

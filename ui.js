@@ -229,6 +229,7 @@ var CSS = [
 ".ps-chips{display:flex;gap:8px;margin:14px 0 2px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px;scroll-padding-inline:2px}.ps-chips::-webkit-scrollbar{display:none}",
 ".ps-chip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid var(--rule);border-radius:999px;background:var(--panel);color:var(--ink);font:inherit;font-size:15px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:border-color .12s,background-color .12s}",
 ".ps-chip b{font-weight:650}.ps-chip em{font-style:normal;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}.ps-chip span{font-size:13px;color:var(--ink3)}",
+".ps-records{grid-column:1/-1;min-width:0}.ps-records .ps-chip{min-height:44px}.ps-records .ps-chip[aria-selected=true]{color:var(--accent);border-color:var(--accent);box-shadow:inset 0 -2px var(--accent);font-weight:700}.ps-panel{min-width:0;margin-top:12px}.ps-panel[hidden]{display:none!important}.ps-panel iframe{width:100%;border:0;display:block}.ps-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.ps-external{display:inline-flex;align-items:center;min-height:44px}.ps-tab-error{padding:12px 0}.ps-panel:focus-visible{outline:2px solid var(--accent);outline-offset:2px}@media(forced-colors:active){.ps-chip[aria-selected=true]{border-bottom:3px solid Highlight}}",
 ".ps-chip:active{background:var(--bg2)}.ps-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}@media (hover:hover) and (pointer:fine){.ps-chip:hover{border-color:var(--accent);color:var(--accent)}}",
 "@media (pointer:coarse){.ps-chip{min-height:44px}}",
 "html[data-ui=\"web\"] .ps-chips{flex-wrap:wrap;overflow:visible}",
@@ -446,6 +447,94 @@ function inertBg(on){ ["app","foot"].forEach(function(id){ var el = document.get
    동작은 붙이지 않아요. 누름은 data-act(행·행동)와 id로 부르는 쪽이 연결해요. */
 var STAR_SVG = function(on){ return '<svg viewBox="0 0 20 20" width="22" height="22" fill="'+(on?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m10 2.8 2.3 4.7 5.2.8-3.8 3.6.9 5.1L10 14.6l-4.6 2.4.9-5.1L2.5 8.3l5.2-.8z"/></svg>'; };
 var LINK_SVG = '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 12a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1 1"/><path d="M12 8a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1-1"/></svg>';
+let personMountId = 0;
+const personTabs = {
+  mem:[['votes','표결 기록'],['bills','대표발의 법안'],['speech','발언'],['assets','재산'],['news','뉴스'],['report','의정 활동표']],
+  leader:[['pledges','약속'],['quotes','실린 말'],['budget','살림'],['council','의회'],['people','다른 정치인'],['sources','자료와 기준']],
+};
+function personUrl(raw = location.hash) {
+  const split = raw.indexOf('?');
+  const path = split < 0 ? raw : raw.slice(0,split);
+  const query = new URLSearchParams(split < 0 ? '' : raw.slice(split+1));
+  return {path,query,key:query.get('panel') || 'summary'};
+}
+function personRecords(o) {
+  const id = 'pst'+ ++personMountId, mem = o.kind === 'mem';
+  const specs = [['summary','요약'], ...personTabs[mem?'mem':'leader']];
+  const pid = k => id+'-p-'+(mem && !['summary','report'].includes(k) ? 'engine' : k);
+  const tabs = specs.map(([key,label],i) => {
+    const hint = i && (mem || key!=='sources') ? String((o.rows||[])[i-1]?.s||'').replace(/<[^>]*>/g,'').trim() : '';
+    return `<button class="ps-chip" role="tab" type="button" id="${id}-t-${key}" data-panel="${key}" aria-controls="${pid(key)}" aria-selected="${!i}" tabindex="${i?-1:0}"${hint?' title="'+e(hint)+'" aria-label="'+e(label+' · '+hint)+'"':''}><b>${label}</b>${hint&&hint.length<=16?'<em>'+e(hint)+'</em>':''}</button>`;
+  }).join('');
+  const shells = specs.slice(1).filter(([k]) => !mem || k==='votes' || k==='report').map(([key])=>`<section class="ps-panel" role="tabpanel" id="${pid(key)}" aria-labelledby="${id}-t-${key}" tabindex="0" hidden></section>`).join('');
+  return [`<div class="ps-records"><div class="ps-strip"><div class="ps-chips" role="tablist" aria-label="${e(o.head.name)} 기록">${tabs}</div></div><section class="ps-panel ps-summary" role="tabpanel" id="${pid('summary')}" aria-labelledby="${id}-t-summary" tabindex="0">`,`</section>${shells}<span class="ps-live" role="status"></span></div>`];
+}
+function mountPersonTabs(root, opts) {
+  const records = root.querySelector('.ps-records'), strip = records.querySelector('[role=tablist]');
+  const tabs = [...strip.querySelectorAll('[role=tab]')], panels = [...records.querySelectorAll(':scope > [role=tabpanel]')];
+  const cache = new Map(), live = records.querySelector('.ps-live'), events = new AbortController();
+  let selected, generation = 0, disposed = false;
+  function showButton(tab) {
+    const r=tab.getBoundingClientRect(), s=strip.getBoundingClientRect();
+    if(r.left<s.left) strip.scrollLeft += r.left-s.left-3;
+    else if(r.right>s.right) strip.scrollLeft += r.right-s.right+3;
+  }
+  function rove(tab,focus) {tabs.forEach(t=>t.tabIndex=t===tab?0:-1); if(focus)tab.focus({preventScroll:true}); showButton(tab);}
+  function replace(key) {
+    const {path,query}=personUrl();
+    if(key==='summary')query.delete('panel');else query.set('panel',key);
+    const next=path+(query.size?'?'+query:'');
+    if(next!==location.hash)history.replaceState(history.state,'',next);
+  }
+  async function select(key,reason) {
+    const tab=tabs.find(t=>t.dataset.panel===key)||tabs[0];
+    key=tab.dataset.panel;
+    if (disposed || !root.isConnected || (selected===key && reason!=='retry')) return;
+    const seq=++generation, panel=document.getElementById(tab.getAttribute('aria-controls'));
+    selected=key; replace(key);
+    tabs.forEach(t=>t.setAttribute('aria-selected',String(t===tab))); rove(tab,false);
+    panels.forEach(p=>p.hidden=p!==panel); panel.setAttribute('aria-labelledby',tab.id);
+    if(key==='summary')return;
+    const isCurrent=()=>!disposed && root.isConnected && seq===generation;
+    const engine=opts.engine?.(key,panel);
+    if(!engine && cache.has(key) && reason!=='retry')return;
+    const busy=document.createElement('p'); busy.className='ui-fine ps-loading'; busy.textContent='기록을 불러오는 중이에요…';
+    if(engine){panel.querySelector('.ps-tab-error')?.remove();panel.querySelector('.ps-loading')?.remove();panel.prepend(busy);}
+    else panel.replaceChildren(busy);
+    panel.setAttribute('aria-busy','true'); live.textContent=busy.textContent;
+    try {
+      if(engine)await engine;
+      else {
+        const content=document.createElement('div');
+        // 기존 슬롯은 연결된 루트를 요구한다. 준비된 활성 패널에만 넣는다.
+        panel.append(content);
+        await opts.render(content,key,isCurrent);
+        if(root.isConnected && !disposed && panel.contains(content))cache.set(key,content);
+      }
+      busy.remove(); if(isCurrent()){panel.setAttribute('aria-busy','false');live.textContent='기록을 불러왔어요';}
+    }catch(err){
+      busy.remove(); if(!isCurrent())return;
+      panel.setAttribute('aria-busy','false');live.textContent='기록을 불러오지 못했어요';
+      const error=document.createElement('div');error.className='ps-tab-error';error.innerHTML='<p class="ui-fine">기록을 불러오지 못했어요.</p><button type="button" class="ui-btn">다시 시도</button>';
+      error.querySelector('button').onclick=()=>{opts.retry?.();select(key,'retry');};
+      if(engine){const full=document.createElement('button');full.type='button';full.className='ui-btn';full.textContent='기존 전체 기록 열기';full.onclick=()=>root.querySelector('#msFull')?.click();error.append(full);panel.prepend(error);}else panel.replaceChildren(error);
+    }
+  }
+  strip.addEventListener('click',ev=>{const tab=ev.target.closest('[role=tab]');if(tab)select(tab.dataset.panel);},{signal:events.signal});
+  strip.addEventListener('keydown',ev=>{
+    const i=tabs.indexOf(ev.target);if(i<0)return;
+    const n=ev.key==='Home'?0:ev.key==='End'?tabs.length-1:ev.key==='ArrowLeft'?(i+tabs.length-1)%tabs.length:ev.key==='ArrowRight'?(i+1)%tabs.length:-1;
+    if(n>=0){ev.preventDefault();rove(tabs[n],true);}
+  },{signal:events.signal});
+  strip.addEventListener('focusout',ev=>{if(!strip.contains(ev.relatedTarget))rove(tabs.find(t=>t.dataset.panel===selected)||tabs[0],false);},{signal:events.signal});
+  const observer=new MutationObserver(()=>{if(!root.isConnected)api.dispose();});
+  observer.observe(document.body,{childList:true,subtree:true});
+  const api={select,dispose(){if(disposed)return;disposed=true;events.abort();observer.disconnect();opts.dispose?.();cache.clear();}};
+  root.personTabs=api;
+  select(opts.initialKey || personUrl().key);
+  return api;
+}
+
 function person(o){
   o = o||{}; var h = o.head||{};
   var tags = [].concat(h.tags||[]).filter(Boolean);
@@ -454,10 +543,13 @@ function person(o){
   if (h.sub) s += '<p class="ui-fine ps-sub">'+h.sub+'</p>';
   if (tags.length || h.status) s += '<div class="ui-tags">'+tags.map(tag).join('')+(h.status&&h.status.tag?tag(h.status.tag):'')+'</div>';
   if (h.status && h.status.meta) s += '<p class="vz-meta">'+h.status.meta+'</p>';
+  if(o.tabs && o.external) s += '<a class="ps-external ui-tbtn" href="'+e(o.external)+'" target="_blank" rel="noopener noreferrer" aria-label="나무위키 (새 창)">나무위키 ↗</a>';
   s += '</header>';
   /* 구역 바로가기: 머리 바로 아래 칩 줄 (2026-12-06 소유자 지시). 짧은 보조 글(16자 이하)은 칩 안에, 긴 것은 aria-label·title로 */
   var rs = o.rows||[];
-  if (rs.length) s += '<nav class="pg-list ps-chips" aria-label="기록 바로가기">'+rs.map(function(r){ var sub = String(r.s||'').replace(/<[^>]*>/g,'').trim(), tt = String(r.t||'').replace(/<[^>]*>/g,'').trim(), ext = /target="_blank"/.test(r.attrs||''); var inner = '<b>'+r.t+'</b>'+(sub && sub.length<=16 && sub!=='새 창' ? '<em>'+e(sub)+'</em>' : '')+(ext ? '<span aria-hidden="true">↗</span>' : ''); var lab = ' aria-label="'+e(tt+(sub?' · '+sub:''))+'" title="'+e(sub)+'"'; var da = (r.act?' data-act="'+e(r.act)+'"':'')+(r.attrs||''); return r.href ? '<a class="ps-chip" href="'+e(r.href)+'"'+lab+da+'>'+inner+'</a>' : '<button class="ps-chip" type="button"'+lab+da+'>'+inner+'</button>'; }).join('')+'</nav>';
+  const records = o.tabs && personRecords(o);
+  if(records)s += records[0];
+  if (!records && rs.length) s += '<nav class="pg-list ps-chips" aria-label="기록 바로가기">'+rs.map(function(r){ var sub = String(r.s||'').replace(/<[^>]*>/g,'').trim(), tt = String(r.t||'').replace(/<[^>]*>/g,'').trim(), ext = /target="_blank"/.test(r.attrs||''); var inner = '<b>'+r.t+'</b>'+(sub && sub.length<=16 && sub!=='새 창' ? '<em>'+e(sub)+'</em>' : '')+(ext ? '<span aria-hidden="true">↗</span>' : ''); var lab = ' aria-label="'+e(tt+(sub?' · '+sub:''))+'" title="'+e(sub)+'"'; var da = (r.act?' data-act="'+e(r.act)+'"':'')+(r.attrs||''); return r.href ? '<a class="ps-chip" href="'+e(r.href)+'"'+lab+da+'>'+inner+'</a>' : '<button class="ps-chip" type="button"'+lab+da+'>'+inner+'</button>'; }).join('')+'</nav>';
   if (o.viz) s += '<div class="pg-viz">'+o.viz+'</div>';
   var st = o.stats||[], mn = o.minis||[];
   if (st.length || mn.length){
@@ -466,14 +558,15 @@ function person(o){
     if (mn.length) s += '<p class="ui-minis">'+mn.map(function(m){ return '<span>'+m.label+' '+m.html+'</span>'; }).join('')+'</p>';
     s += '</div>';
   }
+  if(records) s += (o.src?'<div class="pg-src">'+o.src+'</div>':'')+records[1];
   var ac = o.acts||[];
   if (ac.length) s += '<div class="pg-act ps-act">'+ac.map(function(a){ var id = a.id ? ' id="'+e(a.id)+'"' : '', da = a.act ? ' data-act="'+e(a.act)+'"' : '';
     if (a.kind==='star') return '<button class="ui-btn sq'+(a.on?' on':'')+'" type="button"'+id+da+' aria-pressed="'+(!!a.on)+'" aria-label="'+e(a.label||('관심 '+(a.on?'해제':'담기')))+'">'+STAR_SVG(a.on)+'</button>';
     if (a.kind==='link') return a.href ? '<a class="ui-btn sq" href="'+e(a.href)+'"'+id+da+' aria-label="'+e(a.label||'링크')+'">'+LINK_SVG+'</a>' : '<button class="ui-btn sq" type="button"'+id+da+' aria-label="'+e(a.label||'링크 복사')+'">'+LINK_SVG+'</button>';
     if (a.kind==='cmp') return '<button class="ui-btn sm" type="button"'+id+da+' aria-pressed="'+(!!a.on)+'" style="flex:none">'+e(a.label||(a.on?'비교 담김':'비교 담기'))+'</button>';
     return a.href ? '<a class="ui-btn pri" href="'+e(a.href)+'"'+id+da+'>'+e(a.label)+'</a>' : '<button class="ui-btn pri" type="button"'+id+da+'>'+e(a.label)+'</button>'; }).join('')+'</div>';
-  if (o.src) s += '<div class="pg-src">'+o.src+'</div>';
+  if (!records && o.src) s += '<div class="pg-src">'+o.src+'</div>';
   return s+'</section>';
 }
-window.UI = {j:j, e:e, ph:ph, psq:psq, row:row, rowIcon:rowIcon, rowLead:rowLead, big:big, three:three, chip:chip, seg:seg, empty:empty, acc:acc, sheet:sheet, close:close, info:info, note:note, infoBtn:infoBtn, tag:tag, src:src, foot:foot, toast:toast, header:header, placeMore:placeMore, moreHtml:moreHtml, allHtml:allHtml, CHEV:CHEV, DOWN:DOWN, INFO:INFO, isSheet:function(){ return !!CUR; }, person:person, STAR_SVG:STAR_SVG, LINK_SVG:LINK_SVG, mode:mode, stage:stage, vizSize:vizSize, openDetail:openDetail, detailRenderers:detailRenderers, detailPane:detailPane, inertBg:inertBg};
+window.UI = {j:j, e:e, ph:ph, psq:psq, row:row, rowIcon:rowIcon, rowLead:rowLead, big:big, three:three, chip:chip, seg:seg, empty:empty, acc:acc, sheet:sheet, close:close, info:info, note:note, infoBtn:infoBtn, tag:tag, src:src, foot:foot, toast:toast, header:header, placeMore:placeMore, moreHtml:moreHtml, allHtml:allHtml, CHEV:CHEV, DOWN:DOWN, INFO:INFO, isSheet:function(){ return !!CUR; }, person:person, mountPersonTabs:mountPersonTabs, personUrl:personUrl, STAR_SVG:STAR_SVG, LINK_SVG:LINK_SVG, mode:mode, stage:stage, vizSize:vizSize, openDetail:openDetail, detailRenderers:detailRenderers, detailPane:detailPane, inertBg:inertBg};
 })();

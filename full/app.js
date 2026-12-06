@@ -1890,8 +1890,8 @@ function open(x){
       </details>
     </section>
     <section class="sec" data-p="b" hidden>
-      ${billCharts(x)}
-      ${voteCharts(x)}
+      <div data-inline-group="bills">${billCharts(x)}</div>
+      <div data-inline-group="votes">${voteCharts(x)}</div>
       <div class="note">발의와 표결을 시간순으로 합쳤어요 · 제목을 누르면 쉬운 설명이 열려요 · 발의는 <b>최근 25건까지</b>만 실려요(총 건수는 위 숫자)</div>
       <div class="sesf" id="actf">
         <button data-f="">전체</button>
@@ -3335,6 +3335,7 @@ function renderActs(x){
 function showActs(){
   const sh2=document.getElementById('sheet'), af2=document.getElementById('actf');
   if(!sh2||!af2) return;
+  if(window.dgInlineReveal){window.dgInlineReveal(af2);return;}
   const hd=sh2.querySelector('.sh-hd'), tb=sh2.querySelector('.tabs');
   const eff = innerWidth<=640 ? (tb?tb.getBoundingClientRect().height:0)
                               : (hd?hd.getBoundingClientRect().height:0);
@@ -3494,7 +3495,7 @@ function currentRoute(){
   return h;
 }
 function pushRoute(replace){
-  if(ROUTE_LOCK) return;
+  if(ROUTE_LOCK || document.documentElement.classList.contains('dg-inline')) return;
   const h=currentRoute();
   if(location.hash===h) return;
   try{ history[replace?'replaceState':'pushState']({r:h}, '', h); }catch(e){}
@@ -3553,7 +3554,7 @@ function applyRoute(){
 /* 모바일 의원 상세 — 아래로 끌어내려 닫기.
    시트가 맨 위에 있을 때만 시작한다(내용 스크롤과 충돌 방지). */
 (function(){
-  const sh=document.getElementById('sheet'); if(!sh) return;
+  const sh=document.getElementById('sheet'); if(!sh || document.documentElement.classList.contains('dg-inline')) return;
   let sy=0, dy=0, on=false;
   const TH=90;                                   // 이 이상 끌면 닫는다
   const reset=snap=>{
@@ -3770,6 +3771,7 @@ function updateTitle(){
    딤 배경으로 닫으면 inert가 그대로 남아 이후 모든 카드 클릭이 막혔다.
    그래서 시트의 class 변화를 감시해 열림/닫힘 한 곳에서만 처리한다. */
 (function(){
+  if(document.documentElement.classList.contains('dg-inline'))return;
   let lastFocus=null;
   const bgEls=()=>[document.querySelector('main'),document.querySelector('.mast'),
     document.querySelector('.navbar'),document.getElementById('toolbar'),
@@ -4341,4 +4343,87 @@ function a11yTips(){
       }catch(e){}
     };
   }
+})();
+
+(() => {
+  if (!document.documentElement.classList.contains('dg-inline')) return;
+  const q = new URLSearchParams(location.search), iid = q.get('instance');
+  const allowed = {votes:'b',bills:'b',speech:'s',assets:'w',news:'n'};
+  const filters = new Map();
+  let pending, applied, raf=0, last=0, measuredSeq=0;
+  const send = (type,data={}) => parent.postMessage({v:1,instanceId:iid,seq:pending?.seq||0,type,...data},location.origin);
+  let ro = new ResizeObserver(()=>tick());
+  let body;
+  function tick(){ if(!raf)raf=requestAnimationFrame(commit); }
+  function commit(){
+    raf=0;
+    if(!pending || !CURM || CURM.cd!==q.get('m') || !sheet.classList.contains('on'))return;
+    if(applied?.seq!==pending.seq){
+      if(applied && ['votes','bills'].includes(applied.key)) filters.set(applied.key,ACT_F);
+      const tab = sheet.querySelector('.tab[data-t="'+allowed[pending.key]+'"]');
+      if(!tab)return;
+      if(tab.getAttribute('aria-selected')!=='true')tab.click();
+      const votes=sheet.querySelector('[data-inline-group=votes]');
+      const contested=sheet.querySelector('.sec[data-p="p"] #vfSum')?.closest('.chart');
+      if(votes&&contested)votes.append(contested);
+      sheet.querySelectorAll('[data-inline-group]').forEach(n=>n.hidden=n.dataset.inlineGroup!==pending.key);
+      if(allowed[pending.key]==='b'){
+        ACT_F=filters.has(pending.key)?filters.get(pending.key):pending.key==='bills'?'발의':null;
+        renderActs(CURM);
+      }
+      applied=pending;
+      sheet.setAttribute('role','region');sheet.removeAttribute('aria-modal');sheet.removeAttribute('tabindex');
+      document.body.style.overflow='';
+      send('ready');
+    }
+    const next=sheet.querySelector('.sh-bd');
+    if(body!==next){ro.disconnect();body=next;if(body)ro.observe(body);}
+    const px=Math.ceil(body?.getBoundingClientRect().height||0);
+    if(px>0&&(Math.abs(px-last)>=1 || measuredSeq!==pending.seq)){last=px;measuredSeq=pending.seq;send('height',{px});}
+  }
+  const nativeOpen=open;
+  gotoQuoteOne=function(value){const text=String(value).split('|')[1];if(text)send('navigate',{route:'#/발언?'+new URLSearchParams({q:text})});};
+  gotoQuotes=function(opt){const query=new URLSearchParams();if(opt?.tag)query.set('tag',opt.tag);if(opt?.q)query.set('q',opt.q);send('navigate',{route:'#/발언'+(query.size?'?'+query:'')});};
+  gotoBill=function(id){if(id)send('navigate',{route:'#/법안/의안/'+encodeURIComponent(id)});};
+  gotoBillsByTag=function(i){const tag=D.tags?.[i];if(tag)send('navigate',{route:'#/법안/주제/'+encodeURIComponent(tag)});};
+  open=function(member){if(member?.cd && member.cd!==q.get('m')){send('navigate',{route:'#/의원/'+encodeURIComponent(member.cd)});return;}return nativeOpen(member);};
+  window.dgInlineReveal = el => {if(el?.isConnected)send('reveal',{y:el.getBoundingClientRect().top});};
+  addEventListener('message',e=>{
+    const m=e.data;
+    if(e.origin!==location.origin||e.source!==parent||m?.v!==1||m.instanceId!==iid||!Number.isSafeInteger(m.seq))return;
+    if(m.type==='select' && Object.hasOwn(allowed,m.key) && (!pending || m.seq>=pending.seq)){pending=m;tick();}
+    if(m.type==='theme'){
+      if(['dark','light'].includes(m.theme))document.documentElement.dataset.theme=m.theme;
+      else document.documentElement.removeAttribute('data-theme');
+    }
+    if(m.type==='viewport'&& m.seq===pending?.seq && Number.isFinite(m.y)&&Number.isFinite(m.height)){
+      document.documentElement.style.setProperty('--inline-visible-top',Math.max(0,m.y)+'px');
+      document.documentElement.style.setProperty('--inline-visible-height',Math.max(100,m.height)+'px');
+    }
+  });
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a[href]');if(!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)return;
+    if(a.dataset.gb && a.closest('#actsbox')){
+      const id=a.dataset.gb;
+      if(!/^[a-z0-9_-]+$/i.test(id))return;
+      e.preventDefault();e.stopImmediatePropagation();
+      let record=document.getElementById('vp-'+id);
+      if(!record){record=document.createElement('div');record.className='vpanel';record.id='vp-'+id;a.closest('.expand').append(record);}
+      toggleVotes(id);return;
+    }
+    const h=a.getAttribute('href');if(!h.startsWith('#/')&&!h.startsWith('../#/'))return;
+    e.preventDefault();e.stopImmediatePropagation();send('navigate',{route:h.replace(/^\.\.\//,'')});
+  },true);
+  document.addEventListener('keydown',e=>{
+    const modal=document.querySelector('#cmpModal.on');
+    if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(modal){cmpClose();}else send('escape');}
+    if(modal && e.key==='Tab'){
+      const f=[...modal.querySelectorAll('button:not(:disabled),a[href],input,select,summary,[tabindex="0"]')].filter(x=>x.getClientRects().length);
+      if(f.length && (!f.includes(document.activeElement)||(e.shiftKey?document.activeElement===f[0]:document.activeElement===f.at(-1)))){e.preventDefault();(e.shiftKey?f.at(-1):f[0]).focus();}
+    }
+  },true);
+  new MutationObserver(tick).observe(sheet,{attributes:true,attributeFilter:['class'],childList:true});
+  document.fonts?.ready.then(tick);
+  addEventListener('resize',tick);
+  send('hello');
 })();
