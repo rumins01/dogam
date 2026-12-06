@@ -219,20 +219,44 @@ section.pg[data-pg="person"][data-pa] .vz-leg i.lg-dia{background:var(--vz-me)}
 .pg[data-pg=person] .pg-stat .ui-3 em{white-space:normal;line-height:1.5}
 .pg[data-pg=person] .pt-stat-tag {display:block;margin-block:4px 0}
 .pg[data-pg=person] .pt-stat-tag .ui-tag{white-space:normal;margin:0;line-height:1.4}
-.person-trends{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,288px),1fr));gap:12px 24px;min-inline-size:0;margin-block:12px}
-.pt-trend{min-inline-size:0;display:flex;flex-direction:column;border-block-start:1px solid var(--rule2);color:var(--ink2)}
-.pt-trend details{display:contents}
-.pt-trend summary{order:-2;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;cursor:pointer;list-style:none;overflow-wrap:anywhere;font-size:15px;color:var(--ink)}
-.pt-trend summary::-webkit-details-marker{display:none}
-.pt-trend summary span{font-size:13px;text-decoration:underline;text-underline-offset:3px}
-.pt-trend figure{order:-1;margin:0;min-inline-size:0}
-.pt-trend table{width:100%;font-size:13px;border-collapse:collapse;margin-block:8px}
-.pt-trend caption,.pt-trend th{text-align:start}.pt-trend th,.pt-trend td{padding:4px;border-bottom:1px solid var(--rule2)}
-.pt-plot{height:36px;padding-inline:4px;display:grid;align-items:center;font-size:13px}
-html[data-ui=web] .pt-plot{height:44px}
-.pt-plot svg{width:100%;height:100%;fill:currentColor}.pt-plot line,.pt-plot .last{stroke:currentColor;stroke-width:1.5;vector-effect:non-scaling-stroke}.pt-plot .last{fill:var(--panel)}
-.pt-trend figcaption{display:flex;justify-content:space-between;font-size:13px;gap:8px}
-.pt-caption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.person-trends{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-inline-size:0;margin-block:0 12px}
+html[data-ui=web] .person-trends{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+html[data-ui] .ps-summary :is(.pg-viz,.person-trends)>.vz-card{border:1px solid var(--rule);border-radius:8px;background:var(--panel);padding:14px 16px 10px}
+.person-trends>.vz-card{margin:0;display:flex;flex-direction:column;align-items:stretch;min-width:0}
+.person-trends .vz-cap{flex-wrap:wrap;gap:4px 10px;margin-bottom:0}
+.person-trends .vz-title,.person-trends .vz-bignum{white-space:normal;overflow-wrap:anywhere}
+.person-trends .ui-tags{margin:5px 0 0}
+.person-trends .vz-barsh{margin-top:10px;min-width:0}
+.person-trends .vz-bhk{white-space:normal;overflow-wrap:anywhere}
+.person-trends .vz-tbl{margin-top:auto;padding-top:8px}
+.person-trends .vz-tbl>summary{min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.person-trends :is(summary,.pt-hit):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pt-empty{min-height:44px;margin:12px 0}
+.pt-columns{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 9px;margin-top:32px;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.pt-axis{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;line-height:1;margin:-6px 0 -5px}
+.pt-bars{position:relative;display:grid;grid-template-columns:repeat(var(--pt-bins),minmax(0,1fr));height:108px;border-block-end:1px solid var(--ink3);isolation:isolate}
+.pt-gridline,.pt-median{position:absolute;pointer-events:none;inset-inline:0;height:0}
+.pt-gridline{top:50%;border-block-start:1px solid var(--rule2)}
+.pt-median{border-block-start:1px dashed var(--ink);z-index:2}
+.pt-bin{position:relative;min-width:0}
+.pt-hit{appearance:none;display:flex;align-items:flex-end;justify-content:center;position:absolute;inset:0;width:100%;border:0;background:transparent;color:var(--ink);padding:0 2px;cursor:default}
+.pt-hit:hover,.pt-hit:focus-visible{background:var(--bg2);z-index:3}
+.pt-hit i{display:block;inline-size:min(100%,28px);height:var(--pt-height);background:var(--vz-all);border-radius:3px 3px 0 0}
+.pt-hit.latest i{background:var(--vz-me)}
+.pt-hit.zero i{height:0;border-block-start:2px solid var(--vz-all);border-radius:0}.pt-hit.latest.zero i{border-block-start-color:var(--vz-me)}
+.pt-direct{position:absolute;z-index:4;pointer-events:none;left:50%;transform:translateX(-50%);bottom:calc(var(--pt-height) + 4px);white-space:nowrap;background:var(--panel);padding-inline:2px;color:var(--ink);font-size:13px;font-variant-numeric:tabular-nums;line-height:1.2}
+.pt-direct.first{left:0;transform:none}.pt-direct.last{left:auto;right:0;transform:none}.pt-direct.lift{bottom:calc(var(--pt-height) + 20px)}
+.pt-unit{text-align:end}.pt-time-labels{display:flex;justify-content:space-between;gap:4px;min-width:0}.pt-time-labels span{white-space:nowrap}.pt-time-labels span:not(:first-child):not(:last-child){display:none}
+.pt-legend,.pt-tooltip{font-size:13px;color:var(--ink2);margin:6px 0 0;line-height:1.45}
+.pt-legend i{display:inline-block;width:17px;margin-inline-end:6px;border-block-start:1px dashed var(--ink);vertical-align:middle}
+.pt-tooltip:not([hidden]){background:var(--bg2);border-radius:4px;padding:4px 6px;color:var(--ink)}
+html[data-ui=web] .ps-summary>.pg-stat{align-self:stretch}
+html[data-ui=web] .ps-summary>.pg-viz{display:flex;align-self:stretch;min-inline-size:0}
+html[data-ui=web] .ps-summary>.pg-viz>.vz-card{width:100%;display:flex;flex-direction:column;box-sizing:border-box}
+html[data-ui=web] .ps-summary>.pg-viz>.vz-card>.vz-tbl{margin-top:auto;padding-top:4px}
+html[data-ui=web] .ps-summary>.pg-stat>.ui-3{height:100%;grid-auto-rows:minmax(min-content,1fr);box-sizing:border-box}
+html[data-ui=web] .ps-summary>.pg-stat>.ui-3>div{display:flex;flex-direction:column;justify-content:center}
+html[data-ui=web] .ps-summary>.pg-stat>.ui-3>div:last-child{border-block-end:0}
 html[data-ui=app] .ps-summary{container:person-summary / inline-size}
 @container person-summary (max-width:359px){html[data-ui=app] .ps-summary>.pg-stat>.ui-3{grid-template-columns:minmax(0,1fr)}html[data-ui=app] .ps-summary>.pg-stat>.ui-3>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;text-align:start;border-inline:0;border-block-end:1px solid var(--rule2);gap:4px 8px}html[data-ui=app] .ps-summary>.pg-stat>.ui-3>div>:not(em){grid-column:2}}
 
@@ -279,8 +303,6 @@ button.fr-hbin{cursor:pointer}button.fr-hbin:hover,button.fr-hbin:focus-visible{
   :root.fr-on #iaPath{display:none!important}
 }
 .pg[data-kind=mem] .vz-hist .vz-dia{fill:var(--accent)}
-.pt-trend details[open]::details-content{display:contents}
-.pt-trend details:not([open]) table{display:none}
 
 /* Keep focused trend tables clear of both sticky edges of the person sheet. */
 html[data-ui=app] #memSum{scroll-padding-block:64px calc(72px + env(safe-area-inset-bottom,0px))}

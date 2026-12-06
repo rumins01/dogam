@@ -771,19 +771,52 @@ function partyAccent(party){ if (!party) return null; if (PA_CACHE[party]) retur
 (function(){ var K = ['l','lt','lon','d','dt','don'], q = 0; function sync(){ q = 0; var s = document.querySelector('section.pg[data-pg="person"][data-pa]'), r = document.documentElement; if (s){ K.forEach(function(k){ r.style.setProperty('--hpa-'+k, s.style.getPropertyValue('--pa-'+k)); }); r.setAttribute('data-hub-pa',''); } else if (r.hasAttribute('data-hub-pa')){ r.removeAttribute('data-hub-pa'); K.forEach(function(k){ r.style.removeProperty('--hpa-'+k); }); } } function kick(){ if (!q) q = requestAnimationFrame(sync); } function boot(){ var a = document.getElementById('app') || document.body; if (typeof MutationObserver!=='undefined') new MutationObserver(kick).observe(a, {childList:true, subtree:true}); kick(); } if (document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot); else boot(); addEventListener('hashchange', kick); })();
 /* 같은 출처 iframe(엔진) 문서에 정당 포인트 색을 넣어요. scope: ':root'(인라인 패널) 또는 '#sheet'(전체 기록) */
 function partyAccentInto(doc, party, scope){ try{ if (!doc || !doc.head) return; var s = doc.getElementById('dg-pa'); var pa = partyAccent(party); if (!pa){ if (s) s.remove(); return; } if (!s){ s = doc.createElement('style'); s.id = 'dg-pa'; doc.head.appendChild(s); } var sc = scope||':root'; s.textContent = sc+'{--accent:'+pa.lightText+';--accent2:'+pa.lightText+';--on:'+pa.light+'} :root[data-theme=dark] '+sc+',html.dark '+sc+'{--accent:'+pa.darkText+';--accent2:'+pa.darkText+';--on:'+pa.dark+'} @media (prefers-color-scheme: dark){ :root:not([data-theme=light]) '+(sc===':root'?'':sc)+'{--accent:'+pa.darkText+';--accent2:'+pa.darkText+';--on:'+pa.dark+'} }'; }catch(x){} }
-function trend(t){
-  var vals=t.periods.map((_,i)=>Number.isFinite(t.values[i])?t.values[i]:null);
-  var obs=vals.filter(Number.isFinite), fmt=v=>v===null?'자료 없음':t.unit==='원'?fmtWon(v):v.toLocaleString('ko-KR')+t.unit;
-  var sub=t.sourceState==='loading'?'불러오는 중':!obs.length?'자료 없음':t.kind==='bars'&&obs.every(v=>v===0)?'해당 기간 0'+t.unit:'';
-  var lo=t.kind==='line'&&obs.length?Math.min(...obs):0, hi=obs.length?Math.max(...obs):0;
-  var x=i=>4+(i+.5)*312/Math.max(1,vals.length), y=v=>hi===lo? (v===0&&t.kind==='bars'?40:22):40-(v-lo)/(hi-lo)*36;
-  var shape='';
-  if(t.kind==='line'){
-    vals.forEach((v,i)=>{if(v===null)return;if(i&&vals[i-1]!==null)shape+='<line x1="'+x(i-1)+'" y1="'+y(vals[i-1])+'" x2="'+x(i)+'" y2="'+y(v)+'"/>';shape+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="2.8"><title>'+e(t.periods[i]+' '+fmt(v))+'</title></circle>';});
-  }else{const w=Math.min(16,232/Math.max(1,vals.length));vals.forEach((v,i)=>{if(v!==null&&v>0)shape+='<rect x="'+(x(i)-w/2)+'" y="'+y(v)+'" width="'+w+'" height="'+(40-y(v))+'"'+(i===vals.length-1?' class="last"':'')+'><title>'+e(t.periods[i]+' '+fmt(v))+'</title></rect>';});}
-  const first=t.periods[0]||'', last=t.periods.at(-1)||'', bounds=t.kind==='line'&&obs.length?' · 값 범위 '+fmt(lo)+' ~ '+fmt(hi):' · 단위 '+t.unit;
-  return '<article class="pt-trend" data-trend="'+e(t.id)+'"><details><summary><b>'+e(t.label)+'</b><span>표로 보기</span></summary><table><caption>'+e(t.label+bounds+(t.note?' · '+t.note:''))+'</caption><thead><tr><th scope="col">기간</th><th scope="col">값</th></tr></thead><tbody>'+t.periods.map((p,i)=>'<tr><th scope="row">'+e(p)+'</th><td>'+e(fmt(vals[i]))+'</td></tr>').join('')+'</tbody></table></details><figure><div class="pt-plot">'+(sub?'<span>'+e(sub)+'</span>':'<svg viewBox="0 0 320 44" preserveAspectRatio="none" aria-hidden="true">'+shape+'</svg>')+'</div><figcaption><span>'+e(first)+'</span><span>'+e(last===first?'':last)+'</span><span class="pt-caption">'+e(t.label+bounds+(obs.length?' · 첫 관측 '+fmt(obs[0])+' · 마지막 관측 '+fmt(obs.at(-1)):'')+(t.note?' · '+t.note:''))+'</span></figcaption></figure></article>';
+function trendColumns(t, vals, fmt){
+  const positive=vals.filter(Number.isFinite);
+  const max=Math.max(...positive), peak=vals.indexOf(max), last=vals.findLastIndex(Number.isFinite);
+  const latest=t.highlight ?? last, md=Number.isFinite(t.median)?t.median:null;
+  const top=Math.max(1,max,md??0), steps=10**Math.floor(Math.log10(top));
+  const step=t.unit==='원'?steps/2:Math.max(1,steps/2), limit=Math.ceil(top/(step*2))*step*2;
+  const asPct=v=>v/limit*100;
+  const first=vals.findIndex(Number.isFinite), middle=Math.floor((last-first)/2)+first;
+  const ticks=new Set([first,middle,last]);
+  const short=(v)=>t.unit==='원'&&limit>=1e12?Number((v/1e12).toFixed(2)).toLocaleString('ko-KR')+'조':fmt(v);
+  const axisUnit=t.unit==='원'&&limit>=1e12?'조원':t.unit==='원'&&limit>=1e8?'억원':t.unit;
+  const axis=v=>t.unit==='원'&&limit>=1e12?Number((v/1e12).toFixed(2)).toLocaleString('ko-KR'):t.unit==='원'&&limit>=1e8?Number((v/1e8).toFixed(1)).toLocaleString('ko-KR'):Number(v.toFixed(1)).toLocaleString('ko-KR');
+  const html=vals.slice(first,last+1).map((v,offset)=>{
+    const i=offset+first, label=t.periods[i];
+    if(!Number.isFinite(v))return '<span class="pt-gap" aria-hidden="true"></span>';
+    const mark=i===peak||i===last;
+    const hit=label+' '+fmt(v);
+    const crowded=i===peak&&peak!==last&&Math.abs(last-peak)<3&&Math.abs(asPct(max)-asPct(vals[last]))<22;
+    return '<div class="pt-bin" style="--pt-height:'+asPct(v)+'%"><button class="pt-hit'+(i===latest?' latest':'')+(v===0?' zero':'')+'" type="button" data-trend-value="'+e(hit)+'" aria-label="'+e(hit)+'"><i aria-hidden="true"></i></button>'+(mark?'<b aria-hidden="true" class="pt-direct'+(i===first?' first':'')+(i===last?' last':'')+(crowded?' lift':'')+'">'+e(short(v))+'</b>':'')+'</div>';
+  }).join('');
+  return '<div class="pt-columns"><div class="pt-axis" aria-hidden="true"><span>'+e(axis(limit))+'</span><span>'+e(axis(limit/2))+'</span><span>0</span></div><div class="pt-bars" style="--pt-bins:'+(last-first+1)+'" role="group" aria-label="'+e(t.label+' · 가로축 기간 · 세로축 '+axisUnit)+'"><i class="pt-gridline" aria-hidden="true"></i>'+html+(md===null?'':'<i class="pt-median" style="bottom:'+asPct(md)+'%" aria-hidden="true"></i>')+'</div><span class="pt-unit">'+e(axisUnit)+'</span><div class="pt-time-labels" aria-hidden="true">'+[...ticks].map(i=>'<span>'+e(t.periods[i])+'</span>').join('')+'</div></div>'+(md===null?'':'<p class="pt-legend"><i aria-hidden="true"></i>전체 의원 분기 중앙값 '+e(fmt(md))+'</p>');
 }
+function trend(t){
+  const vals=t.periods.map((_,i)=>Number.isFinite(t.values[i])?t.values[i]:null), obs=vals.filter(Number.isFinite);
+  const fmt=v=>v===null?'자료 없음':t.unit==='원'?fmtWon(v):v.toLocaleString('ko-KR')+t.unit;
+  const parts=t.parts||[], byTopic=t.kind==='topics';
+  const state=t.sourceState||'ready';
+  let body=t.meta?'<p class="vz-meta pt-meta">'+e(t.meta)+'</p>':'';
+  if(t.note)body+='<p class="vz-meta pt-note">'+e(t.note)+'</p>';
+  if(state==='loading')body+='<p class="vz-na pt-empty" role="status">자료를 불러오는 중이에요</p>';
+  else if(byTopic&&parts.length)body+=vzBarsH(parts.map(p=>({...p,c:'var(--vz-me)'})),{suf:t.unit,label:parts.map(p=>p.k+' '+fmt(p.v)).join(', ')});
+  else if(!byTopic&&obs.length)body+=trendColumns(t,vals,fmt);
+  else body+='<p class="vz-na pt-empty">'+(t.total===0?'수록된 발언이 없어요':'자료 없음')+'</p>';
+  const monthRows=t.periods.map((p,i)=>[p,vals[i]===null&&t.from&&p<t.from?'수집 전':fmt(vals[i])]);
+  if(byTopic&&parts.length)monthRows.unshift(...parts.map(p=>[p.k,fmt(p.v)]));
+  const table=state==='loading'?'':vzTable(t.label+(byTopic&&t.periods.length?' · 분야와 달별 기록':''),[byTopic?'분야·기간':'기간','값'],monthRows.length?monthRows:[['합계',t.total===0?fmt(0):'자료 없음']]);
+  const n=t.total ?? null;
+  const tool=!byTopic&&obs.length?'<p class="pt-tooltip" role="tooltip" hidden></p>':'';
+  return vzCard({title:e(t.label),big:n!==null?e(fmt(n)):'',tag:t.tag?e(t.tag):null,body:body+tool,table,attrs:' data-trend="'+e(t.id)+'" data-trend-state="'+e(state)+'"'});
+}
+function showTrendValue(ev){
+  const hit=ev.target.closest?.('[data-trend-value]');if(!hit)return;
+  const tip=hit.closest('[data-trend]')?.querySelector('.pt-tooltip');if(!tip)return;
+  tip.textContent=hit.dataset.trendValue;tip.hidden=false;
+}
+['pointermove','focusin','click'].forEach(type=>document.addEventListener(type,showTrendValue));
 function person(o){
   o = o||{}; var h = o.head||{};
   var tags = [].concat(h.tags||[]).filter(Boolean);
