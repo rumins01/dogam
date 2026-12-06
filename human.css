@@ -284,3 +284,18 @@ button.fr-hbin{cursor:pointer}button.fr-hbin:hover,button.fr-hbin:focus-visible{
 
 /* Keep focused trend tables clear of both sticky edges of the person sheet. */
 html[data-ui=app] #memSum{scroll-padding-block:64px calc(72px + env(safe-area-inset-bottom,0px))}
+
+/* 2026-12-06 소유자 지시: 명부 위 기록 입구와 '전체 기록 보기'를 정당색으로, 누를 수 있게 보이도록(hover·press·초점). 웹에서는 지금 열린 사람의 정당색, 사람이 없으면 기본 강조색 */
+html[data-hub-pa] #app .hub-rec{--hub:var(--hpa-lt);--hub-on:var(--hpa-lon)}
+:root[data-theme="dark"][data-hub-pa] #app .hub-rec{--hub:var(--hpa-dt);--hub-on:var(--hpa-don)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"])[data-hub-pa] #app .hub-rec{--hub:var(--hpa-dt);--hub-on:var(--hpa-don)}}
+html[data-ui] #app .hub-rec>.rc{color:var(--hub,var(--accent));border-color:color-mix(in srgb,var(--hub,var(--accent)) 40%,var(--rule));background:color-mix(in srgb,var(--hub,var(--accent)) 6%,var(--panel));transition:background-color .15s,border-color .15s,color .15s,transform .1s,box-shadow .15s;cursor:pointer}
+html[data-ui] #app .hub-rec>.rc .ui-t{color:inherit;font-weight:700}
+@media (hover:hover) and (pointer:fine){html[data-ui] #app .hub-rec>.rc:hover{background:var(--hub,var(--accent));border-color:var(--hub,var(--accent));color:var(--hub-on,#fff)}}
+html[data-ui] #app .hub-rec>.rc:active{transform:translateY(1px) scale(.99);background:color-mix(in srgb,var(--hub,var(--accent)) 22%,var(--panel))}
+html[data-ui] #app .hub-rec>.rc:focus-visible{outline:2px solid var(--hub,var(--accent));outline-offset:2px}
+section.pg[data-pg="person"] .ps-act .ui-btn.pri{transition:background-color .15s,transform .1s,box-shadow .15s,filter .15s}
+@media (hover:hover) and (pointer:fine){section.pg[data-pg="person"] .ps-act .ui-btn.pri:hover{filter:brightness(.92);box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 30%,transparent)}}
+section.pg[data-pg="person"] .ps-act .ui-btn.pri:active{transform:translateY(1px) scale(.98);filter:brightness(.86)}
+section.pg[data-pg="person"] .ps-act .ui-btn.pri:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){html[data-ui] #app .hub-rec>.rc,section.pg[data-pg="person"] .ps-act .ui-btn.pri{transition:none}html[data-ui] #app .hub-rec>.rc:active,section.pg[data-pg="person"] .ps-act .ui-btn.pri:active{transform:none}}
