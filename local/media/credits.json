@@ -9,9 +9,9 @@
     "licenseUrl": "https://github.com/vuski/admdongkor/blob/078ef4ac13b8bfeb215d2eabace49f4fdea71d5e/LICENSE-DATA",
     "asOf": "2024-04-01",
     "derivedFrom": "https://sgis.kostat.go.kr",
-    "changes": "시도·시군구 경계 합침, 경위도 투영 및 단순화, 검증된 행정동 대표점만 표기",
+    "changes": "행정경계 합침, 한국 통합좌표계(EPSG:5179) 투영·단순화, 검증된 행정동 대표점 및 별도 축척 도면",
     "sha256": "4cc4366c3065784fad5f494f1259bc75f3ce4419e2aab97ffb65490c3ad9f2fd",
-    "scope": "새 위치도 전국·시도·시군구·동네",
+    "scope": "전국·시도·시군구 위치도와 탐색 지도 행정 경계 (2024-04-01)",
     "approved": true
   },
   {
@@ -24,9 +24,9 @@
     "licenseUrl": "https://github.com/OhmyNews/2024_22_elec_map/blob/a51784b86e1fa58cc7691e533da1e72589b35b31/LICENSE",
     "asOf": "2024",
     "derivedFrom": "제22대 국회의원선거 선거구",
-    "changes": "경위도 투영 및 단순화, 해당 지역구 윤곽만 표기",
+    "changes": "한국 통합좌표계(EPSG:5179) 투영·단순화, 독립 선거구 카메라",
     "sha256": "ee37be315091a80bac6b3bebf1109bd8a1030f6176bebec26df2d6cce1de7a5f",
-    "scope": "의원·동네 위치도",
+    "scope": "의원·동네 위치도와 탐색 지도 제22대 선거구",
     "approved": true
   },
   {

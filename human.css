@@ -149,3 +149,48 @@ html[data-ui] #app .dg-home .rc-lead small{display:inline;margin:0 0 0 2px;font-
 @media(max-width:359px){html[data-ui] #app .dg-home .rc-lead{font-size:20px;width:56px;flex-basis:56px}}
 .dg-home .vz-cap .vz-tt{flex-wrap:nowrap}.dg-home .vz-cap .vz-tt .ui-info{flex:none}
 @media(max-width:359px){html[data-ui] #app .dg-home .h-money{font-size:14px}html[data-ui] #app .dg-home .vz-cap .vz-title{font-size:20px;line-height:28px}}
+
+/* Location maps use neutral tones independently of the thematic map layers. */
+:root{--map-land:#e5e5df;--map-edge:#94998f;--map-focus-fill:#bdd0ea}
+:root[data-theme=dark]{--map-land:#363b38;--map-edge:#828b83;--map-focus-fill:#3f5878}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--map-land:#363b38;--map-edge:#828b83;--map-focus-fill:#3f5878}}
+.fact-locator .geo-drawing .context{fill:var(--map-land);stroke:var(--map-edge);stroke-width:.7;vector-effect:non-scaling-stroke}
+.fact-locator .geo-drawing .subject{fill:var(--map-focus-fill);stroke:var(--accent);stroke-width:1.25;vector-effect:non-scaling-stroke}
+.fact-locator .geo-drawing .islet{stroke:none}
+.geo-marker circle,.geo-inset-dot{fill:var(--accent);stroke:var(--panel);stroke-width:2}
+.geo-marker text{font:600 13px system-ui,sans-serif;fill:var(--ink);stroke:var(--bg);stroke-width:3px;paint-order:stroke fill;stroke-linejoin:round}
+.geo-inset>rect{fill:var(--bg);stroke:var(--map-edge);stroke-width:1;vector-effect:non-scaling-stroke}
+.geo-inset .subject{stroke-width:.5!important}
+html[data-ui] .fact-locator[data-size=neighborhood]{display:grid;width:100%;grid-template-columns:minmax(0,1fr);gap:8px;margin:8px 0 16px;container-type:inline-size;--fact-height:clamp(144px,32vw,176px)}
+html[data-ui] .geo-loc[data-size=neighborhood] .geo-drawing{display:block;width:100%;height:var(--fact-height);background:var(--bg);border:1px solid var(--rule2);border-radius:8px}
+.geo-interior{display:grid;gap:12px;align-items:center;min-width:0}.geo-copy{min-width:0;font-size:13px;line-height:20px;color:var(--ink2);word-break:keep-all;overflow-wrap:anywhere}
+.geo-copy strong{color:var(--ink);font-size:15px}.geo-copy p{margin:4px 0}.geo-copy button,.geo-loc summary{min-height:44px}.geo-copy button+button{margin-inline-start:12px}
+.geo-loc figcaption{text-align:start}.geo-loc figcaption p{margin:4px 0}.geo-loc summary{display:list-item;align-content:center;cursor:pointer}.geo-unavailable{display:none!important}
+.fact-locator[data-size=row]{--fact-height:48px}html[data-ui=web] .fact-locator[data-size=row]{--fact-height:56px}
+@container(min-width:420px){html[data-ui=web] .geo-interior{grid-template-columns:minmax(200px,3fr) minmax(160px,2fr);gap:16px}}
+@media(forced-colors:active){.geo-drawing .subject,.geo-marker circle{stroke:Highlight}}
+
+.geo-explorer{min-width:0}.geo-explorer .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.geo-controls{position:relative;display:grid;gap:8px;margin:12px 0;min-width:0}.geo-controls input[type=search],.geo-tools select{min-height:44px;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:8px 12px;font:inherit;min-width:0}
+.geo-controls #geoSearch{width:100%;font-size:17px}.geo-tools{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap}.geo-tools label{min-height:44px;display:inline-flex;align-items:center;gap:6px}.geo-tools input[type=checkbox]{accent-color:var(--accent)}
+#geoResults:not([hidden]){position:absolute;inset-inline:0;top:48px;z-index:10;max-height:min(320px,50dvh);overflow:auto;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:4px 8px}
+#geoResults p{margin:4px 8px}#geoResults button{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;width:100%;min-height:44px;text-align:start;padding:8px;color:var(--ink);background:transparent;border:0;border-top:1px solid var(--rule2);font:inherit;cursor:pointer}#geoResults button:hover{background:var(--bg2)}#geoResults button span{font-size:13px;color:var(--ink2)}
+.geo-explorer #mjump{display:flex;flex-wrap:wrap;gap:8px;overflow:visible}.geo-explorer #mjump button,.geo-tools button,.geo-explorer .ump-x{min-width:44px;min-height:44px}
+html[data-ui] #app .geo-explorer .umwrap{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start;margin-top:12px}
+html[data-ui=web] #app .geo-explorer .umwrap{gap:24px}
+@media(min-width:900px){html[data-ui=web] #app .geo-explorer .umwrap{grid-template-columns:minmax(0,1fr) minmax(280px,360px)}}
+html[data-ui] #app .geo-explorer #map-wrap{background:transparent;border:1px solid var(--rule2);border-radius:10px;min-width:0;max-width:100%;padding:0}
+html[data-ui] .geo-explorer #map{width:100%;height:clamp(260px,46dvh,420px);touch-action:pan-y pinch-zoom;cursor:grab}
+html[data-ui=web] .geo-explorer #map{height:clamp(360px,62dvh,680px)}
+html[data-ui] .geo-explorer #map.geo-gestures{touch-action:none}
+html[data-ui] .geo-explorer #map:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+html[data-ui] #app .geo-explorer #upanel{position:static;min-height:0;max-height:none;z-index:auto;overflow:visible;margin:0;padding:12px 0;background:transparent;border:0;border-top:1px solid var(--rule);border-radius:0;min-width:0;overflow-wrap:anywhere}
+.geo-explorer #upanel h2{font-size:17px;margin:0}.geo-explorer #upanel .ump-x{position:static;float:right;margin:0;background:none}
+html[data-ui] #app .geo-explorer #ulegend.umleg{position:static;display:flex;flex-flow:row wrap;gap:4px 12px;width:auto;max-width:none;padding:10px 12px;background:none;border:0;border-top:1px solid var(--rule2);pointer-events:auto;opacity:1}
+html[data-ui] #app .geo-explorer #ulegend.umleg .umlh{flex-basis:100%;color:var(--ink);font-size:13px}
+.geo-explorer #ulegend i{background:var(--geo-party,transparent)}
+.geo-explorer #ulegend i.vacancy{background:repeating-linear-gradient(135deg,var(--bg2) 0 2px,var(--ink3) 2px 3px)}
+.geo-explorer #map path.dn{fill:var(--geo-party,var(--bg2));stroke:var(--panel);stroke-width:.55}.geo-explorer #map path.dn.is-vacant{fill:url(#dg-vacant)}
+.geo-explorer #map path.sel{stroke:var(--accent);stroke-width:2;paint-order:stroke}.geo-explorer #map :is(path.dl,path.gl){stroke:var(--ink2);stroke-width:.75;stroke-dasharray:4 3;opacity:.65}
+.geo-explorer #map .sd{stroke:var(--map-edge);stroke-width:.65}.geo-explorer #geoHelp{margin-top:8px}
+@media(prefers-reduced-motion:reduce){.geo-loc *,.geo-explorer *{scroll-behavior:auto;transition:none}}
