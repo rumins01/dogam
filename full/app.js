@@ -2123,16 +2123,32 @@ function voteCharts(x){
   </div>`;
 }
 // 상세 요약 차트: 핵심 2개만
-profileCharts=function(x){
+function contestedBars(x,C,total){
+    if(!total)return '<div class="empty">'+(x.cvote?'쟁점 표결 기록이 없어요':'쟁점 표결 자료가 없어요')+'</div>';
+    const rows=[['찬성',C.y],['반대',C.n],['기권',C.a],['불참',C.x]].map(([k,n])=>({k,n,p:n/total*100}));
+    let s='<div class="vf-bars" data-vf-cd="'+esc(x.cd)+'"><div class="vf-total"><b>쟁점 '+nf(total)+'건</b><details><summary aria-label="쟁점 표결 기준">기준 ⓘ</summary><p>반대가 10표 이상 나온 의안의 집계예요. 전체 본회의 표결 건수와 달라요.</p></details></div>';
+    s+=rows.map(({k,n,p})=>'<button type="button" class="vf-row" data-vf="'+k+'" aria-pressed="false" aria-label="'+k+' '+nf(n)+'건, '+p.toFixed(1)+'%, '+(k==='불참'?'안내 보기':'해당 표결 보기')+'"><b>'+k+'</b><span class="vf-track" aria-hidden="true"><i style="width:'+p+'%"></i></span><span>'+nf(n)+'건</span><span>'+p.toFixed(1)+'%</span></button>').join('');
+    return s+'<details class="vf-table"><summary>표로 보기</summary><table><caption>쟁점 표결 '+nf(total)+'건</caption><thead><tr><th scope="col">구분</th><th scope="col">건수</th><th scope="col">비율</th></tr></thead><tbody>'+rows.map(({k,n,p})=>'<tr><th scope="row">'+k+'</th><td>'+nf(n)+'건</td><td>'+p.toFixed(1)+'%</td></tr>').join('')+'</tbody></table></details><span class="vf-status" role="status"></span><div class="vfsum" id="vfSum" hidden></div></div>';
+  }
+  function vfSelect(root,seg){
+    const box=root.querySelector('.vfsum'), status=root.querySelector('.vf-status');
+    const m=(D.members||[]).find(x=>x.cd===root.dataset.vfCd); if(!m)return;
+    const vf=seg?.dataset.vf||seg?.dataset.vfx;
+    root.querySelectorAll('button[data-vf],button[data-vfx]').forEach(b=>b.setAttribute('aria-pressed',String(b===seg)));
+    if(!seg){box.hidden=true;box.replaceChildren();status.textContent='표결 선택을 해제했어요.';return;}
+    const n={찬성:'y',반대:'n',기권:'a',불참:'x'}[vf], count=m.cvote?.[n]||0;
+    const code={찬성:'1',반대:'2',기권:'3'}[vf], pos=(D.midx||[]).indexOf(m.cd);
+    const hits=code?(D.bills||[]).filter(b=>b.c&&((D.vfull||{})[b.id]||'')[pos]===code).sort((a,b)=>(b.dt||'').localeCompare(a.dt||'')):[];
+    box.hidden=false;
+    status.textContent=vf+' '+nf(count)+'건을 선택했어요.';
+    box.innerHTML='<div class="vfh">'+vf+' <b>'+nf(count)+'건</b><button type="button" class="vfx2" data-vf-close aria-label="표결 결과 닫기">닫기</button></div>'+(vf==='불참'?'<p class="vfp">표결에 참여하지 않은 건이라 개별 안건 기록이 없어요.</p>':hits.length?'<ul class="vfl">'+hits.slice(0,5).map(b=>'<li data-vfb="'+esc(b.id)+'" data-vfno="'+esc(String(b.no||''))+'"><button type="button" class="vfr" aria-expanded="false"><span class="vfn">'+esc(b.name.replace(/\(.*$/,'').slice(0,40))+'</span><em>'+esc(b.dt||'')+'</em></button><div class="vfxp" hidden></div></li>').join('')+'</ul>'+(hits.length>5?'<div class="vfmore">외 '+nf(hits.length-5)+'건 · 의정활동 탭에서 전부 볼 수 있어요</div>':''):'<p class="vfp">해당하는 쟁점 표결이 없어요.</p>');
+  }
+  profileCharts=function(x){
   const C=x.cvote||{y:0,n:0,a:0,x:0}, RA=x.rankAll||{}, RP=x.rankParty||{};
   const totC=C.y+C.n+C.a+C.x;
   return `<div class="chartgrid">
     <div class="chart"><h5><svg class="ic" aria-hidden="true"><use href="#i-scale"/></svg>의견이 갈린 법안에서는</h5>
-      <div class="cs">쟁점 ${nf(totC)}건에서의 선택 · <b>찬성·반대·기권을 누르면</b> 그 표결만 아래에 모아 봐요</div>
-      ${totC? donut([{k:'찬성',v:C.y,c:'var(--pos)'},{k:'반대',v:C.n,c:'var(--neg)'},
-               {k:'기권',v:C.a,c:'var(--neu)'},{k:'불참',v:C.x,c:'var(--absent)'}],52,'vf')
-            : '<div class="empty">쟁점 표결 기록이 없어요</div>'}
-      <div class="vfsum" id="vfSum" hidden></div></div>
+      ${contestedBars(x,C,totC)}</div>
     <div class="chart"><h5><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>299명 중 어디쯤일까</h5>
       <div class="pctlg">
         <span><i class="f"></i>채워진 만큼이 <b>이 의원</b>의 위치예요</span>
@@ -3402,55 +3418,31 @@ document.addEventListener('click',e=>{
     renderActs(CURM); setTimeout(showActs,60); return; }
   /* 예외(사용자 요청): '의견이 갈린 법안에서는' 도넛만 클릭 시 바로 아래에
      그 의원의 찬성/반대/기권/불참 법안을 펼쳐 보여준다. */
-  const seg=e.target.closest('[data-vf]');
-  if(seg && CURM){
-    const vf=seg.dataset.vf;
-    const box=document.getElementById('vfSum');
-    if(!box) return;
-    if(vf==='불참'){
-      box.hidden=false;
-      box.innerHTML='<div class="vfh">불참 <b>'+nf((CURM.cvote||{}).x||0)+'건</b></div>'
-        +'<p class="vfp">표결에 참여하지 않은 건이라 개별 안건 기록이 없어요.</p>';
-      return;
-    }
-    const NM={'찬성':'1','반대':'2','기권':'3'};
-    const pos=(D.midx||[]).indexOf(CURM.cd);
-    const hits=[];
-    (D.bills||[]).forEach(b=>{ if(!b.c) return;
-      const v=((D.vfull||{})[b.id]||'')[pos];
-      if(v===NM[vf]) hits.push(b); });
-    hits.sort((a,b)=>(b.dt||'').localeCompare(a.dt||''));
-    box.hidden=false;
-    box.innerHTML =
-      '<div class="vfh"><span class="vfd vf-'+NM[vf]+'"></span>'+esc(vf)+' <b>'+nf(hits.length)+'건</b>'
-      + '<button class="vfx2" id="vfClose" aria-label="닫기"><svg class="ic-sm" aria-hidden="true"><use href="#i-x"/></svg></button></div>'
-      + (hits.length? '<ul class="vfl">'+hits.slice(0,5).map(b=>
-          '<li data-vfb="'+esc(b.id)+'" data-vfno="'+esc(String(b.no||''))+'" style="cursor:pointer">'
-          + '<div class="vfr"><span class="vfn">'+esc(b.name.replace(/\(.*$/,'').slice(0,40))+'</span>'
-          + '<em>'+esc(b.dt||'')+'</em></div>'
-          + '<div class="vfxp" hidden></div></li>').join('')+'</ul>'
-          + (hits.length>5? '<div class="vfmore">외 '+nf(hits.length-5)+'건 · 의정활동 탭에서 전부 볼 수 있어요</div>':'')
-        : '<p class="vfp">해당하는 쟁점 표결이 없어요.</p>');
-    return;
+  const vfRoot=e.target.closest('.vf-bars');
+  const seg=e.target.closest('button[data-vf],button[data-vfx]');
+  if(seg&&vfRoot){vfSelect(vfRoot,seg);return;}
+  if(vfRoot&&e.target.closest('[data-vf-close]')){
+    const selected=vfRoot.querySelector('[aria-pressed="true"]');vfSelect(vfRoot,null);selected?.focus();return;
   }
   /* vfSum 목록의 법안 클릭 → 그 의원의 표결 + 핵심 3줄 요약 펼침 */
   const vb=e.target.closest('[data-vfb]');
-  if(vb && CURM){
+  const vfMember=vfRoot&&(D.members||[]).find(x=>x.cd===vfRoot.dataset.vfCd);
+  if(vb && vfMember && e.target.closest('.vfr')){
     const d2=vb.querySelector('.vfxp');
     if(d2){
       if(!d2.dataset.done){
         const bid=vb.dataset.vfb;
-        const pos=(D.midx||[]).indexOf(CURM.cd);
+        const pos=(D.midx||[]).indexOf(vfMember.cd);
         const NM2={'1':'찬성','2':'반대','3':'기권','0':'불참'};
         const v=((D.vfull||{})[bid]||'')[pos];
         const verdict=NM2[v]||'기록 없음';
-        const col=v==='1'?'var(--pos)':v==='2'?'var(--neg)':'var(--neu)';
+        const col='inherit';
         const sum=(D.vsums||{})[bid]||(D.sums||{})[vb.dataset.vfno];
-        d2.innerHTML='<div style="margin:8px 0 6px;font-weight:700">'+esc(CURM.name)+' 의원은 <b style="color:'+col+'">'+esc(verdict)+'</b>했어요</div>'
+        d2.innerHTML='<div style="margin:8px 0 6px;font-weight:700">'+esc(vfMember.name)+' 의원은 <b style="color:'+col+'">'+esc(verdict)+'</b>했어요</div>'
           + (sum? easyize(sum,{}) : '<p class="vfp">등록된 요약이 없어요.</p>');
         d2.dataset.done='1';
       }
-      d2.hidden=!d2.hidden;
+      d2.hidden=!d2.hidden;vb.querySelector('.vfr').setAttribute('aria-expanded',String(!d2.hidden));
     }
     return;
   }
@@ -3952,7 +3944,7 @@ function cmpMemberCol(m3, tab){
     </div>`;
   let body='';
   try{
-    if(tab==='p') body = kpis + profileCharts(m3);
+    if(tab==='p') body = kpis + profileCharts(m3).replace(/id="vfSum"/g,'data-vfsum="1"').replace(/data-vf="/g,'data-vfx="');
     else if(tab==='b') body = billCharts(m3) + voteCharts(m3).replace(/id="vfSum"/g,'data-vfsum="1"').replace(/data-vf="/g,'data-vfx="');
     else if(tab==='w') body = renderAssets(m3)
       .replace(/ id="afilter"/g,'').replace(/ id="alist"/g,'').replace(/data-af="/g,'data-afx="')
@@ -4435,3 +4427,8 @@ function a11yTips(){
   addEventListener('resize',tick);
   send('hello');tick();
 })();
+{
+    const css=document.createElement('style');
+    css.textContent='.vf-bars{container-type:inline-size;--vf-ink:#586575;--vf-track:var(--bg2);min-width:0}.dark .vf-bars,[data-theme=dark] .vf-bars{--vf-ink:#B7C4D0;--vf-track:var(--bg2)}.vf-total{display:flex;align-items:start;justify-content:space-between;gap:8px}.vf-total summary,.vf-table summary{min-height:44px;cursor:pointer;align-content:center;text-decoration:underline;text-underline-offset:3px}.vf-row{display:grid;grid-template-columns:2.5em minmax(32px,1fr) max-content 4em;align-items:center;gap:6px;min-height:44px;width:100%;padding:5px 6px;border:1px solid transparent;border-radius:6px;color:var(--ink);background:transparent;font:inherit;text-align:start;cursor:pointer;font-variant-numeric:tabular-nums}.vf-row>span:nth-last-child(-n+2){text-align:end;white-space:nowrap}.vf-row[aria-pressed=true]{border-color:var(--vf-ink)}.vf-row[aria-pressed=true] b::after{content:"✓";font-size:.7em;margin-inline-start:.15em}.vf-row:focus-visible,.vf-bars summary:focus-visible,.vf-bars button:focus-visible{outline:2px solid var(--vf-ink);outline-offset:2px}.vf-track{height:8px;background:var(--vf-track);border-radius:2px}.vf-track i{display:block;height:100%;background:var(--vf-ink);border-radius:2px}.vf-table table{width:100%;font-variant-numeric:tabular-nums;text-align:start}.vf-table th,.vf-table td{padding:5px}.vf-table caption{text-align:start}.vf-bars .vfr{width:100%;min-height:44px;text-align:start;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}.vf-bars .vfx2{min-height:44px;min-width:44px}.vf-status{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}@container (max-width:269px){.vf-row{grid-template-columns:minmax(0,1fr) auto auto;gap:4px 6px}.vf-track{grid-row:2;grid-column:1/-1}}@media print{.vf-bars .vfsum,.vf-bars details,.vf-track{display:none!important}.vf-row{border:0!important;grid-template-columns:1fr auto 4em;min-height:0;break-inside:avoid}.vf-row b::after{display:none}}';
+    document.head.append(css);
+  }
