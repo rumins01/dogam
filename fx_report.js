@@ -282,7 +282,7 @@ function perLine(P){ var a = [P.vote.from, P.bill.termFrom, P.sp.from].sort()[0]
 var RUB_NM = {dp:'민주당 현역 평가(21대)', cc:'경실련 공천배제 기준(2024)', gl:'법률소비자연맹 헌정대상(22대 전반기)'};
 function aboutNote(j){
   nt('frAbout', '의정 활동표', {
-    how:['같은 정당·같은 상임위·같은 시·도와 견줄 수 있어요.', '비교할 의원 1명을 더하면 같은 그림에 주황색으로 함께 보여요.', '한 장으로 인쇄할 수 있어요.'],
+    how:['같은 정당·같은 상임위·같은 시·도와 견줄 수 있어요.', '비교할 의원 1명을 더하면 같은 그림에 빈 마름모로 함께 보여요.', '한 장으로 인쇄할 수 있어요.'],
     basis:['국회의원 '+j.m.length+'명의 표결·발의·발언 기록 분포예요.', '같은 기간과 계산 기준으로 국회의원 '+j.m.length+'명의 기록을 비교해요.'],
     caution:['점수와 순위는 매기지 않아요.']});
 }
@@ -313,7 +313,7 @@ function mets(j){
     {k:'pass', t:'대표발의 중 가결·대안반영', ik:'frPass', key:function(v){ return Math.round(v*10); }, get:function(m){ return m.pn >= 10 ? (m.pg+m.pa)/m.pn*100 : null; }, fmt:pc,
       dom:function(vals){ var mx = Math.max.apply(null, vals.map(function(o){ return o.v; })); return {lo:0, hi:Math.ceil(mx/10)*10}; },
       num:function(m){ return '가결 '+nf(m.pg)+'건 · 대안반영 '+nf(m.pa)+'건 / 대표발의 '+nf(m.pn)+'건'; },
-      meta:function(){ return '대표발의 10건 이상만 견줌'; },
+      meta:function(){ return '대표발의 10건 이상 · '+span2(P.bill.termFrom,P.bill.to); },
       na:function(m){ return '대표발의 '+nf(m.pn)+'건 · 10건 미만 · 가결 '+m.pg+' · 대안반영 '+m.pa; },
       note:function(m){ return {
         basis:['대표발의 법안 중 본회의에서 원안·수정 가결됐거나 위원회 대안에 내용이 들어간(대안반영폐기) 비율이에요.', '대표발의 10건 이상인 의원만 견줘요.']
@@ -331,7 +331,7 @@ function mets(j){
     {k:'cdef', t:'같은 당 다수와 다르게 투표', ik:'frCdef', tag:['참고 지표', '도감 계산값'], key:function(v){ return Math.round(v*10); }, get:function(m){ return m.cdn >= 20 ? m.cdd/m.cdn*100 : null; }, fmt:pc,
       dom:function(vals){ var mx = Math.max.apply(null, vals.map(function(o){ return o.v; })); return {lo:0, hi:Math.ceil(mx/5)*5}; },
       num:function(m){ return '쟁점 표결 '+nf(m.cdn)+'건 중 '+nf(m.cdd)+'건'; },
-      meta:function(){ return '쟁점 표결 20건 이상만'; },
+      meta:function(){ return '쟁점 표결 20건 이상 · '+span2(P.vote.from,P.vote.to); },
       na:function(m){ return '쟁점 표결 '+nf(m.cdn)+'건 · 20건 미만'; },
       note:function(m){ return {
         basis:['반대가 10표 이상 나온 쟁점 의안에서 같은 당 의원 다수와 찬반을 달리한 비율이에요.', '견줄 쟁점 표결이 20건 이상인 의원만 셌어요.']
@@ -363,77 +363,58 @@ function glabel(j, m, g){
 function validG(j, m, g){ return groups(j, m).some(function(x){ return x.k===g && !x.off; }) ? g : 'all'; }
 function ceil10(p){ return Math.min(100, Math.max(10, Math.ceil(p*10-1e-9)*10)); }
 /* 무리 안 위치: 더 큰 값·같은 값·더 작은 값 의원 수 (분모 명시). 순위는 만들지 않는다 */
-function posText(j, met, m, inG, label){
-  var me = met.get(m); if (me==null) return '';
-  if (m.gap) return '<div class="fr-pos muted">분포 비교에서 뺌 · 표결 수집 공백</div>';
-  var vals = j.pool.filter(inG).map(function(x){ return met.get(x); }).filter(function(v){ return v!=null; });
-  var N = vals.length; if (N < 3) return '<div class="fr-pos muted">'+esc(label)+' '+N+'명뿐 · 견주지 않음</div>';
-  var k = met.key(me), a = 0, s = 0;
-  vals.forEach(function(v){ var kv = met.key(v); if (kv > k) a++; else if (kv === k) s++; });
-  s -= 1; var b = N - 1 - a - s;
-  var top = (a+s+1)/N, bot = (b+s+1)/N;
-  var where2 = top <= bot ? '큰 쪽에서 '+ceil10(top)+'% 안' : '작은 쪽에서 '+ceil10(bot)+'% 안';
-  var md = med(vals), km = met.key(md);
-  var cmpMd = k > km ? '중앙값 '+met.fmt(md)+'보다 큼' : k < km ? '중앙값 '+met.fmt(md)+'보다 작음' : '중앙값('+met.fmt(md)+')과 같음';
-  return '<div class="fr-pos"><span>'+esc(label)+' <span class="tn">'+N+'명</span> 중 이 의원보다 큼 <span class="tn">'+a+'</span> · 같음 <span class="tn">'+s+'</span> · 작음 <span class="tn">'+b+'명</span></span><span class="fr-pos2">'+cmpMd+' · '+where2+'</span></div>';
+/* Fixed national value axis; only the selected population and its midpoint change. */
+function histModel(j, met, m, g){
+  const all=j.pool.map(x=>({x,v:met.get(x)})).filter(o=>Number.isFinite(o.v));
+  const group=validG(j,m,g), inG=gfn(m,group), rows=all.filter(o=>inG(o.x));
+  const pct=['part','pass','cdef'].includes(met.k), dom=all.length&&!pct?met.dom(all):{hi:100};
+  const unit=pct?'%':met.k==='pn'?'건':'구간', fmt=n=>nf(n)+unit;
+  const zero=all.length>0&&all.every(o=>o.v===0), cap=!zero&&!pct&&!!dom.cap;
+  const rough=pct?10:Math.max(1,dom.hi/10), magnitude=10**Math.floor(Math.log10(rough));
+  const step=pct?10:([1,2,5,10].find(n=>n*magnitude>=rough)||10)*magnitude;
+  const hi=zero?0:cap?dom.hi:Math.ceil(dom.hi/step)*step;
+  const edges=hi?Array.from({length:Math.ceil(hi/step)},(_,i)=>[i*step,Math.min((i+1)*step,hi)]):[];
+  const cuts=zero?[{label:fmt(0),test:v=>v===0}]:edges.map(([lo,r],i)=>({label:fmt(lo)+' 이상 ~ '+fmt(r)+(!cap&&i===edges.length-1?' 이하':' 미만'),test:v=>v>=lo&&(v<r||!cap&&i===edges.length-1&&v===r)}));
+  if(cap)cuts.push({label:fmt(hi)+' 이상',test:v=>v>=hi});
+  const bins=cuts.map(d=>({...d,count:rows.filter(o=>d.test(o.v)).length}));
+  const axis=cap?hi+step:hi, coord=v=>zero?50:cap&&v>=hi?100*(hi+step/2)/axis:Math.max(0,Math.min(100,v/axis*100));
+  const mv=met.get(m), eligible=all.some(o=>o.x.cd===m.cd), md=rows.length>=3?med(rows.map(o=>o.v)):null;
+  const peers={lt:0,eq:0,gt:0};
+  if(Number.isFinite(mv))rows.forEach(o=>{if(o.x.cd!==m.cd){const d=met.key(o.v)-met.key(mv);peers[d<0?'lt':d>0?'gt':'eq']++;}});
+  return {all,rows,group,bins,cap,hi,axis,step,zero,coord,mv,eligible,md,label:glabel(j,m,group),peers,fmt,pct};
 }
-
-/* ---------- 분포 띠 (점 하나 = 의원 한 명) ---------- */
-function strip(j, met, m, c2, g, small){
-  var inG = gfn(m, g);
-  var vals = j.pool.map(function(x){ return {x:x, v:met.get(x)}; }).filter(function(o){ return o.v!=null; });
-  if (!vals.length) return '';
-  var D = met.dom(vals), span = (D.hi - D.lo) || 1;
-  var X = function(v){ return Math.max(0, Math.min(100, (Math.min(v, D.hi) - D.lo)/span*100)); };
-  /* 칸 수와 점 크기는 화면 폭에 맞춘다: 점이 옆으로 겹치지 않게, 쌓인 높이는 띠 높이에 맞게 */
-  var vw = Math.min(window.innerWidth, 1180), cw = small ? (vw < 640 ? vw-72 : Math.min(vw-140, 1100)) : (vw < 640 ? vw-76 : (vw-100)/2-40);
-  var DOT = vw < 640 ? 4 : 5, NB = Math.max(30, Math.min(110, Math.floor(cw/(DOT+0.6)))), bins = [];
-  for (var i=0;i<NB;i++) bins.push([]);
-  vals.forEach(function(o){ var b = Math.max(0, Math.min(NB-1, Math.floor((Math.min(o.v, D.hi)-D.lo)/span*NB))); if (o.v >= D.hi) b = NB-1; bins[b].push(o); });
-  var maxS = Math.max.apply(null, bins.map(function(b){ return b.length; })) || 1, HMAX = small ? 52 : 92, dy = DOT+0.8;
-  var H = Math.max(small ? 30 : 44, Math.min(HMAX, Math.ceil(maxS*dy+4))); if (maxS*dy+4 > HMAX) dy = (HMAX-4)/maxS;
-  var h = '<div class="fr-strip'+(small?' sm':'')+'" style="height:'+H+'px; --d:'+DOT+'px" role="img" aria-label="'+esc(met.t+' 분포: 기록이 있는 의원 '+vals.length+'명, 전체 중앙값 '+met.fmt(med(vals.map(function(o){ return o.v; })))+(met.get(m)!=null ? ', 이 의원 '+met.fmt(met.get(m)) : ''))+'">';
-  bins.forEach(function(b, bi){
-    b.sort(function(p, q){ return (inG(q.x)?1:0) - (inG(p.x)?1:0) || p.v - q.v; });
-    b.forEach(function(o, k){ h += '<i'+(g==='all' || inG(o.x) ? ' class="g"' : '')+' style="left:'+((bi+0.5)/NB*100).toFixed(2)+'%; bottom:'+((1+k*dy)/H*100).toFixed(2)+'%" data-cd="'+o.x.cd+'" data-tip="'+esc(o.x.nm+' · '+o.x.pt+' · '+met.fmt(o.v))+'"></i>'; });
-  });
-  /* 중앙값 선: 전체 · 같은 정당 · 상임위(고른 위원회 또는 첫 위원회) · 시·도(고른 경우) */
-  var mk = mkLines(j, met, m, g, small);
-  mk.forEach(function(x){ h += '<u class="'+x.c+'" style="left:'+X(x.v).toFixed(2)+'%"></u>'; });
-  var c2v = c2 ? met.get(c2) : null; if (c2v!=null) h += '<b class="c2" style="left:'+X(c2v).toFixed(2)+'%"></b>';
-  var mv = met.get(m); if (mv!=null) h += '<b style="left:'+X(mv).toFixed(2)+'%"></b>';
-  h += '</div><div class="fr-ax"><span>'+met.fmt(D.lo)+'</span><span>'+met.fmt(D.hi)+(D.cap?' 이상':'')+'</span></div>';
-  if (!small){
-    h += '<div class="fr-leg">';
-    if (mv!=null) h += '<span><em class="me"></em>이 의원</span>';
-    if (c2v!=null) h += '<span><em class="c2"></em>'+esc(c2.nm)+'</span>';
-    mk.forEach(function(x){ h += '<span><em class="'+x.c+'"></em>'+esc(x.l)+' 중앙값 <b class="tn">'+met.fmt(x.v)+'</b></span>'; });
-    h += '</div>';
+function histReadout(a, met, m, c2){
+  let h='<div class="fr-read"><div class="fr-me">'+(a.eligible&&a.md!==null?'<span class="fr-shape" aria-hidden="true">◆</span>':'')+'<span>'+esc(m.nm)+'</span><b>'+ (Number.isFinite(a.mv)?met.fmt(a.mv):'자료 없음')+'</b></div>';
+  if(a.md!==null){
+    const diff=Number.isFinite(a.mv)&&a.eligible?met.key(a.mv)-met.key(a.md):null;
+    const delta=diff===null?'':diff===0?'중앙값과 같음':'중앙값보다 '+(a.pct?(Math.abs(diff)/10).toFixed(1)+'%p':a.fmt(Math.abs(diff)))+(diff>0?' 높음':' 낮음');
+    h+='<div class="fr-mid"><span aria-hidden="true">│</span> '+esc(a.label)+' '+nf(a.rows.length)+'명 중앙값 <b>'+met.fmt(a.md)+'</b>'+(delta?'<small>'+esc(delta)+'</small>':'')+'</div>';
   }
-  return h;
+  if(c2){const v=met.get(c2);h+='<div class="fr-other"><span aria-hidden="true">◇</span> '+esc(c2.nm)+' <b>'+(Number.isFinite(v)?met.fmt(v):'자료 없음')+'</b>'+(!a.rows.some(o=>o.x.cd===c2.cd)?' <small>비교 의원 · 무리 밖</small>':'')+'</div>';}
+  return h+'</div>';
 }
-function mkLines(j, met, m, g, small){
-  var out = [], md = function(f){ var v = j.pool.filter(f).map(function(x){ return met.get(x); }).filter(function(v){ return v!=null; }); return v.length >= 3 ? med(v) : null; };
-  var a = md(function(){ return true; }); if (a!=null) out.push({c:'a', l:'전체', v:a});
-  var p = md(function(x){ return x.pt===m.pt; }); if (p!=null) out.push({c:'p', l:m.pt==='무소속'?'무소속':m.pt, v:p});
-  if (small) return out;
-  var cm = g && g.indexOf('c:')===0 ? g.slice(2) : m.gc[0];
-  if (cm){ var c = md(function(x){ return x.gc.indexOf(cm)>=0; }); if (c!=null) out.push({c:'c', l:cm, v:c}); }
-  if (g==='sido' && m.sd){ var s = md(function(x){ return x.sd===m.sd; }); if (s!=null) out.push({c:'s', l:m.sd+' 지역구', v:s}); }
-  return out;
+function histogram(a, met, c2, compact){
+  if(a.md===null)return '<p class="fr-vm">'+(a.all.length?'견줄 수 있는 의원이 '+a.rows.length+'명이라 분포를 표시하지 않아요.':'자료 없음')+'</p>';
+  const peak=Math.max(1,...a.bins.map(b=>b.count));
+  const widths=a.bins.map((_,i)=>a.zero?'1fr':a.cap&&i===a.bins.length-1?a.step+'fr':Math.min(a.step,a.hi-i*a.step)+'fr');
+  const cv=c2?met.get(c2):null, control=!compact;
+  const mark=(kind,v)=>'<i class="fr-hmark '+kind+'" style="left:'+a.coord(v)+'%" aria-hidden="true"></i>';
+  const bins=a.bins.map((b,i)=>{
+    const tag=control?'button':'span', cls='fr-hbin'+(a.cap&&i===a.bins.length-1?' cap':'');
+    const attrs=control?' type="button" data-fr-bin="'+i+'" aria-label="'+esc(b.label+' · '+b.count+'명 목록 보기')+'"':' aria-hidden="true"';
+    return '<'+tag+' class="'+cls+'"'+attrs+' title="'+esc(b.label+' · '+b.count+'명')+'"><i style="height:'+(b.count/peak*100)+'%" aria-hidden="true"></i></'+tag+'>';
+  }).join('');
+  return '<figure class="fr-hist'+(compact?' compact':'')+'"><div class="fr-hplot" aria-label="'+esc(a.label+' '+a.rows.length+'명 · '+met.t)+'"><div class="fr-hbins" style="grid-template-columns:'+widths.join(' ')+'">'+bins+'</div>'+mark('median',a.md)+(a.eligible&&Number.isFinite(a.mv)?mark('self',a.mv):'')+(c2&&Number.isFinite(cv)&&a.all.some(o=>o.x.cd===c2.cd)?mark('other',cv):'')+'</div><figcaption class="fr-haxis"><span>'+a.fmt(0)+'</span><span>'+ (a.zero?'모두 0':a.cap?'≥ '+a.fmt(a.hi):a.fmt(a.hi))+'</span></figcaption><p class="fr-hhint">막대 높이: 의원 수'+(a.cap?' · 오른쪽 끝은 별도 구간':'')+'</p></figure>';
 }
 function metCard(j, met, m, c2, g){
-  var v = met.get(m), v2 = c2 ? met.get(c2) : null;
-  var h = '<div class="fr-card" data-surface="editorial" data-k="'+met.k+'"><h3><span>'+esc(met.t)+'</span>'+ib(met.ik, met.t)+'</h3>'+tagRow(met.tag);
-  h += '<div class="fr-val">'+(v!=null ? '<b class="tn">'+met.fmt(v)+'</b>' : '<b class="na">자료 없음</b>')+(c2 ? '<span class="c2 tn" title="'+esc(c2.nm)+'">'+esc(c2.nm)+' '+(v2!=null ? met.fmt(v2) : '자료 없음')+'</span>' : '')+'</div>';
-  h += '<div class="fr-num">'+esc(v!=null ? met.num(m) : met.na(m))+'</div>';
-  h += strip(j, met, m, c2, g);
-  h += '<p class="fr-vm">'+esc(met.meta())+'</p>';
-  if (v!=null) h += posText(j, met, m, gfn(m, g), glabel(j, m, g));
-  h += '<div class="fr-pick" aria-live="polite"></div>';
-  h += '<details class="fr-tbl fr-dl rc-acc"><summary class="rc" data-r="compact">표로 보기 (이름과 값)</summary><div class="fr-dlbox"></div></details>';
-  h += ft(met.ik);
-  return h+'</div>';
+  const a=histModel(j,met,m,g), v=a.mv;
+  const pa=typeof UI!=='undefined'?UI.partyAccent?.(m.pt):null, pc=c2&&typeof UI!=='undefined'?UI.partyAccent?.(c2.pt):null;
+  const colors=(pa?pa.style:'')+(pc?';--fr-alt-l:'+pc.lightText+';--fr-alt-d:'+pc.darkText:'');
+  let h='<div class="fr-card" data-surface="editorial" data-k="'+met.k+'"'+(colors?' style="'+esc(colors)+'"':'')+'><h3><span>'+esc(met.t)+'</span>'+ib(met.ik,met.t)+'</h3>'+tagRow(met.tag);
+  h+=histReadout(a,met,m,c2)+histogram(a,met,c2,false);
+  h+='<div class="fr-num">'+esc(Number.isFinite(v)?met.num(m):met.na(m))+'</div><p class="fr-vm">'+esc(met.meta())+'</p>';
+  if(!a.eligible&&Number.isFinite(v))h+='<p class="fr-vm">수집 공백으로 비교 제외</p>';
+  return h+'<div class="fr-pick" role="status"></div><details class="fr-tbl fr-dl rc-acc"><summary class="rc" data-r="compact">표로 보기 (이름과 값)</summary><div class="fr-dlbox"></div></details>'+ft(met.ik)+'</div>';
 }
 
 /* ---------- 시간에 따른 변화 ---------- */
@@ -495,21 +476,27 @@ function summaryRow(j, m, c2){
   return h + '</div><p class="fr-sumcap">중앙값 = '+j.pool.length+'명 기준'+ib('frSum', '핵심 지표 중앙값')+'</p>';
 }
 /* ---------- 분포의 표 대안: 이름·값 목록 (검색 · 가나다순/값 순) ---------- */
-function dlRender(box, j, met, m, c2, g, st){
-  var inG = gfn(m, g), q = (st.q||'').trim();
-  var rows = j.pool.filter(inG).map(function(x){ return {x:x, v:met.get(x)}; }).filter(function(o){ return o.v!=null; });
-  var N = rows.length;
-  if (q) rows = rows.filter(function(o){ return o.x.nm.indexOf(q)>=0 || o.x.pt.indexOf(q)>=0 || (o.x.ds||'').indexOf(q)>=0 || (/^[ㄱ-ㅎ]+$/.test(q) && o.x.cho.indexOf(q)>=0); });
-  rows.sort(st.sort==='v' ? function(a, b){ return b.v - a.v || a.x.nm.localeCompare(b.x.nm, 'ko'); } : function(a, b){ return a.x.nm.localeCompare(b.x.nm, 'ko'); });
-  var lb = glabel(j, m, g);
-  var h = '<div class="fr-dlbar"><input type="search" class="fr-dlq" value="'+esc(st.q||'')+'" placeholder="이름·정당·지역구로 찾기" aria-label="'+esc(met.t)+' 목록에서 찾기"><div class="fr-seg" role="group" aria-label="정렬"><button type="button" data-sort="nm" aria-pressed="'+(st.sort!=='v')+'">가나다순</button><button type="button" data-sort="v" aria-pressed="'+(st.sort==='v')+'">값 순</button></div></div>';
-  h += '<div class="fr-dlwrap" tabindex="0" role="region" aria-label="'+esc(met.t)+' 의원 목록"><table><caption>'+esc(lb)+' '+N+'명의 '+esc(met.t)+(q ? ' · 찾은 의원 '+rows.length+'명' : '')+'</caption><thead><tr><th scope="col">의원</th><th scope="col">정당 · 지역</th><th scope="col">'+esc(met.t)+'</th></tr></thead><tbody>';
-  h += rows.length ? rows.map(function(o){ var me = o.x.cd===m.cd, cc = c2 && o.x.cd===c2.cd; return '<tr'+(me ? ' class="me"' : cc ? ' class="c2"' : '')+'><th scope="row"><a class="fr-lnk" href="'+sheetHref(o.x.cd)+'">'+esc(o.x.nm)+'</a>'+(me ? ' <em>이 의원</em>' : cc ? ' <em>비교</em>' : '')+'</th><td>'+esc(o.x.pt)+' · '+esc(o.x.sd || '비례')+'</td><td class="tn">'+met.fmt(o.v)+'</td></tr>'; }).join('') : '<tr><td colspan="3">맞는 의원이 없어요.</td></tr>';
-  h += '</tbody></table></div>';
-  box.innerHTML = h;
-  var inp = box.querySelector('.fr-dlq');
-  inp.addEventListener('input', function(){ st.q = inp.value; var pos = inp.selectionStart; dlRender(box, j, met, m, c2, g, st); var ni = box.querySelector('.fr-dlq'); ni.focus(); try{ ni.setSelectionRange(pos, pos); }catch(e){} });
-  box.querySelectorAll('[data-sort]').forEach(function(b){ b.addEventListener('click', function(){ st.sort = b.dataset.sort; dlRender(box, j, met, m, c2, g, st); var nb = box.querySelector('[data-sort="'+st.sort+'"]'); if (nb) nb.focus(); }); });
+function dlRender(box,j,met,m,c2,g,st){
+  const a=st.model, q=(st.q||'').trim(), scope=st.scope==='all'?a.all:a.rows, bin=a.bins[st.bin];
+  const xs=bin?scope.filter(o=>bin.test(o.v)):scope;
+  const rows=xs.filter(({x})=>!q||[x.nm,x.pt,x.ds,x.cd,x.cho].some(v=>String(v||'').includes(q))).sort(st.sort==='v'?(a,b)=>b.v-a.v||a.x.nm.localeCompare(b.x.nm,'ko'):(a,b)=>a.x.nm.localeCompare(b.x.nm,'ko'));
+  let h='<p class="fr-vm">'+(a.eligible&&Number.isFinite(a.mv)?'작음 '+nf(a.peers.lt)+'명 · 같음 '+nf(a.peers.eq)+'명 · 큼 '+nf(a.peers.gt)+'명 (본인 제외) · ':'')+'막대 높이는 선택 무리 안에서 비교해요.</p>';
+  h+='<div class="fr-dlbar"><label>범위 <select data-dl="scope"><option value="group">선택 무리</option><option value="all"'+(st.scope==='all'?' selected':'')+'>전체 의원</option></select></label><label>구간 <select data-dl="bin"><option value="">모든 구간</option>'+a.bins.map((b,i)=>'<option value="'+i+'"'+(st.bin===i?' selected':'')+'>'+esc(b.label)+'</option>').join('')+'</select></label>'+(bin?'<button type="button" class="fr-btn" data-dl="clear">구간 해제</button>':'')+'</div>';
+  h+='<div class="fr-dlbar"><input type="search" class="fr-dlq" value="'+esc(q)+'" placeholder="이름·정당·지역구로 찾기" aria-label="'+esc(met.t)+' 목록에서 찾기"><div class="fr-seg" role="group" aria-label="정렬"><button type="button" data-sort="nm" aria-pressed="'+(st.sort!=='v')+'">가나다순</button><button type="button" data-sort="v" aria-pressed="'+(st.sort==='v')+'">값 순</button></div></div>';
+  h+='<div class="fr-dlwrap" tabindex="0" role="region" aria-label="의원 목록"><table><caption>'+esc((st.scope==='all'?'전체 의원':a.label)+(bin?' · '+bin.label:''))+' · '+nf(xs.length)+'명'+(q?' 중 검색 '+nf(rows.length)+'명':'')+'</caption><thead><tr><th scope="col">의원</th><th scope="col">'+esc(met.t)+'</th></tr></thead><tbody>';
+  h+=rows.length?rows.map(({x,v})=>{
+    const me=x.cd===m.cd, cc=c2&&x.cd===c2.cd;
+    return '<tr'+(me?' class="me"':cc?' class="c2"':'')+'><th scope="row"><b>'+esc(x.nm)+'</b> <small>'+esc(x.pt+' · '+where(x)+(x.same?' · '+x.cd:''))+'</small><div class="fr-dla"><a class="fr-lnk" href="'+sheetHref(x.cd)+'">활동표 보기</a>'+(!me?'<button type="button" class="fr-btn" data-vs="'+esc(x.cd)+'">비교에 넣기</button>':'')+'</div></th><td class="tn">'+met.fmt(v)+'</td></tr>';
+  }).join(''):'<tr><td colspan="2">맞는 의원이 없어요.</td></tr>';
+  box.innerHTML=h+'</tbody></table></div>';
+  const again=(sel)=>{dlRender(box,j,met,m,c2,g,st);box.querySelector(sel)?.focus({preventScroll:true});};
+  const inp=box.querySelector('.fr-dlq');
+  inp.addEventListener('input',()=>{st.q=inp.value;const pos=inp.selectionStart;again('.fr-dlq');try{box.querySelector('.fr-dlq').setSelectionRange(pos,pos);}catch(_){}});
+  box.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{st.sort=b.dataset.sort;again('[data-sort="'+st.sort+'"]');});
+  box.querySelector('[data-dl=scope]').onchange=e=>{st.scope=e.target.value;st.announce();again('[data-dl=scope]');};
+  box.querySelector('[data-dl=bin]').onchange=e=>{st.bin=e.target.value===''?null:Number(e.target.value);st.announce();again('[data-dl=bin]');};
+  const reset=box.querySelector('[data-dl=clear]');if(reset)reset.onclick=()=>{st.bin=null;st.announce();again('[data-dl=bin]');};
+  box.querySelectorAll('[data-vs]').forEach(b=>b.onclick=()=>st.compare(b.dataset.vs));
 }
 
 /* ---------- 공개 평가에 쓰이는 지표 ---------- */
@@ -570,7 +557,7 @@ function regNotes(j, m, c2, g){
       '기관별 배점 원문과 기사 링크는 맨 아래 「자료와 기준」에 있어요.'],
     caution:['이 사이트는 점수를 매기지 않아요.']});
   nt('frDots', '분포 그림', {
-    how:['점 하나가 의원 한 명이에요. 파란 세로선이 이 의원'+(c2 ? ', 주황 세로선이 '+esc(c2.nm)+' 의원' : '')+'이고, 검은 선들은 무리별 중앙값(줄 세웠을 때 가운데 값)이에요.', '무리를 고르면 그 의원들 점이 진해지고, 카드 아래 위치 줄이 그 무리 기준으로 바뀌어요.', '카드 아래 위치 줄은 고른 무리에서 이 의원보다 값이 큰·같은·작은 의원 수예요.', '점을 누르면 그 의원이 누구인지 보여요.'],
+    how:['막대 하나는 값 구간에 속한 의원 수예요. ◆는 이 의원, ◇는 비교 의원, 세로선 하나는 선택한 무리의 중앙값이에요.','범위가 같은 막대끼리 모양을 비교하고, 막대를 누르면 해당 구간의 의원 목록을 볼 수 있어요.'],
     basis:[j.gapN ? '2026년 재보궐선거·비례대표 승계로 들어와 표결 기록을 아직 모으지 못한 '+j.gapN+'명은 모든 분포와 중앙값의 분모에서 뺐어요(기준 '+j.pool.length+'명).' : '임기 중간에 들어온 의원(2026년 6월 재보궐 14명, 1월 비례대표 승계 1명)은 들어온 뒤의 표결만 세요.', '지금 견주는 무리: '+esc(gl)+'.'],
     caution:['위치는 점수나 순위가 아니라 분포 속 자리예요.'].concat(j.gapN ? [] : ['임기 중간에 들어온 의원(2026년 6월 재보궐 14명, 1월 비례대표 승계 1명)은 들어온 뒤의 표결만 세요.'])});
   nt('frTime', '시간에 따른 변화', {
@@ -613,7 +600,6 @@ function sheetHTML(j, m, embed){
   /* 분포 */
   var GS = groups(j, m), gl = glabel(j, m, g);
   h += '<section class="fr-sec"><h2>국회의원 '+j.m.length+'명 가운데 어디쯤일까'+ib('frDots', '분포 그림')+'</h2>';
-  h += '<div class="fr-leg fr-sleg"><span><i class="fr-ldot"></i>의원 한 명</span><span><em class="me"></em>이 의원</span>'+(c2 ? '<span><em class="c2"></em>'+esc(c2.nm)+'</span>' : '')+'<span><em class="a"></em>무리 중앙값</span>'+(g!=='all' ? '<span>진한 점 · '+esc(gl)+'</span>' : '')+'</div>';
   h += '<div class="fr-seg fr-noprint" role="group" aria-label="견줄 무리">'+GS.map(function(x){ return '<button type="button" data-g="'+esc(x.k)+'" aria-pressed="'+(x.k===g)+'"'+(x.off ? ' disabled title="'+esc(x.why)+'"' : '')+'>'+esc(x.l)+(x.sub && x.l!==x.sub ? ' <small>'+esc(x.sub)+'</small>' : '')+(x.off ? '' : ' <small>'+x.n+'명</small>')+'</button>'; }).join('')+'</div>';
   h += '<p class="fr-ponly fr-sub">견준 무리: '+esc(gl)+'</p>';
   h += '<div class="fr-grid">'+M.map(function(met){ return metCard(j, met, m, c2, g); }).join('')+'</div>'+ft('frDots')+'</section>';
@@ -640,18 +626,17 @@ function bindSheet(root, j, m, embed){
     else if (a==='copy'){ var u = location.origin+location.pathname+sheetHref(m.cd, ST.g, ST.vs); copy(u); }
     else if (a==='unvs'){ ST.vs = null; redraw('#frCmpQ'); }
   }); });
-  /* 점 누르기: 그 의원이 누구인지 + 활동표 링크 + 비교에 넣기 */
-  root.querySelectorAll('.fr-card[data-k]').forEach(function(card){
-    var met = mets(j).filter(function(x){ return x.k===card.dataset.k; })[0], line = card.querySelector('.fr-pick');
-    card.querySelector('.fr-strip') && card.querySelector('.fr-strip').addEventListener('click', function(e){
-      var d = e.target.closest('i[data-cd]'); if (!d) return; var x = j.by[d.dataset.cd]; if (!x || !line) return;
-      line.innerHTML = '<span>고른 점: <b>'+esc(x.nm)+'</b> '+esc(x.pt)+' · '+esc(where(x))+' · '+met.fmt(met.get(x))+'</span>'+(x.cd!==m.cd ? '<a class="fr-lnk" href="'+sheetHref(x.cd)+'">활동표 보기</a><button type="button" data-vs="'+x.cd+'">비교에 넣기</button>' : '<span class="muted">이 의원이에요</span>');
-      var vb = line.querySelector('[data-vs]'); if (vb) vb.addEventListener('click', function(){ ST.vs = vb.dataset.vs; redraw('[data-act="unvs"]'); });
-    });
-  });
-  root.querySelectorAll('.fr-card[data-k] .fr-dl').forEach(function(d){
-    var k = d.closest('.fr-card').dataset.k, met = mets(j).filter(function(x){ return x.k===k; })[0], c2 = ST.vs && ST.vs!==m.cd ? j.by[ST.vs] : null, st = {q:'', sort:'nm'};
-    d.addEventListener('toggle', function(){ if (d.open && !d._r){ d._r = 1; dlRender(d.querySelector('.fr-dlbox'), j, met, m, c2, ST.g, st); } });
+  root.querySelectorAll('.fr-card[data-k]').forEach(card=>{
+    const met=mets(j).find(x=>x.k===card.dataset.k), c2=ST.vs&&ST.vs!==m.cd?j.by[ST.vs]:null;
+    const d=card.querySelector('.fr-dl'), box=d.querySelector('.fr-dlbox'), line=card.querySelector('.fr-pick');
+    const st={q:'',sort:'nm',bin:null,scope:'group',model:histModel(j,met,m,ST.g),announce(){line.textContent='';},compare(cd){ST.vs=cd;redraw('[data-act="unvs"]');}};
+    const paint=()=>dlRender(box,j,met,m,c2,ST.g,st);
+    d.addEventListener('toggle',()=>{if(d.open&&!box.firstChild)paint();});
+    card.querySelectorAll('[data-fr-bin]').forEach(b=>b.addEventListener('click',()=>{
+      st.scope='group';st.bin=Number(b.dataset.frBin);st.q='';d.open=true;paint();
+      const bin=st.model.bins[st.bin];line.textContent=bin.label+' · '+bin.count+'명';
+      box.querySelector('[data-dl=bin]').focus({preventScroll:true});
+    }));
   });
   var q = root.querySelector('#frCmpQ'), res = root.querySelector('#frCmpRes');
   if (q && res) searchBox(q, res, j, function(x){ return x.cd!==m.cd; }, function(x){ ST.vs = x.cd; redraw('[data-act="unvs"]'); });
@@ -773,20 +758,10 @@ FX.slot.report = function(el, d){
   var cd = d && d.mcd; if (!cd){ el.remove(); return; }
   load().then(function(j){
     var m = j.by[cd]; if (!el.isConnected) return; if (!m){ el.remove(); return; }
-    var M = mets(j).filter(function(x){ return x.k==='part' || x.k==='pn' || x.k==='sp'; }), pn = m.pt==='무소속' ? '무소속' : m.pt;
-    nt('frSlot', '국회의원 속 위치', {
-      how:['점 하나가 의원 한 명, 파란 선이 '+esc(m.nm)+' 의원, 검은 선이 전체 중앙값, 점선이 '+esc(pn)+' 중앙값이에요.', '그림 아래 줄은 이 의원보다 값이 큰·같은·작은 의원 수예요.'],
-      basis:M.map(function(x){ return '<b>'+esc(x.t)+'</b>: '+x.note(m).basis.join(' '); }),
-      caution:['출석률이 아니라 표를 던진 비율이에요.', '점수나 순위는 매기지 않아요.'], src:false});
-    var h = '<div class="fr-slot"><h4>국회의원 '+j.pool.length+'명 속 위치를 분포로 보면'+ib('frSlot', '국회의원 속 위치')+'</h4>';
-    h += '<div class="fr-leg"><span><i class="fr-ldot"></i>의원 한 명</span><span><em class="me"></em>'+esc(m.nm)+'</span><span><em class="a"></em>전체 중앙값</span><span><em class="p"></em>'+esc(pn)+' 중앙값</span></div>';
-    M.forEach(function(met){
-      var v = met.get(m);
-      h += '<div class="fr-row"><div class="fr-rt"><span>'+esc(met.t)+(met.tag ? ' '+met.tag.map(tg).join(' ') : '')+'</span><b class="tn">'+(v!=null ? met.fmt(v) : '자료 없음')+'</b></div>';
-      h += v!=null ? strip(j, met, m, null, 'all', true) : '<p class="fr-vm">'+esc(met.na(m))+'</p>';
-      if (v!=null) h += posText(j, met, m, function(){ return true; }, '국회의원 전체');
-      h += '</div>';
-    });
+    const M=mets(j).filter(x=>['part','pn','sp'].includes(x.k)), pa=UI.partyAccent?.(m.pt);
+    nt('frSlot','국회의원 속 위치',{how:['막대 높이는 각 구간의 의원 수예요. 마름모는 이 의원, 세로선은 전체 중앙값이에요.'],basis:M.map(x=>'<b>'+esc(x.t)+'</b>: '+x.note(m).basis.join(' ')),caution:['출석률이 아니라 표를 던진 비율이에요. 점수나 순위는 매기지 않아요.'],src:false});
+    let h='<div class="fr-slot"'+(pa?' style="'+esc(pa.style)+'"':'')+'><h4>국회의원 기록 분포'+ib('frSlot','국회의원 기록 분포')+'</h4>';
+    M.forEach(met=>{const a=histModel(j,met,m,'all');h+='<div class="fr-row"><div class="fr-rt">'+esc(met.t)+'</div>'+histReadout(a,met,m,null)+histogram(a,met,null,true)+'</div>';});
     h += '<a class="fr-more" href="'+sheetHref(m.cd)+'">의정 활동표 자세히</a></div>';
     el.innerHTML = h;
     if (typeof bindTips==='function') bindTips(el);

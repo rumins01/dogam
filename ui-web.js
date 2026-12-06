@@ -91,8 +91,6 @@ html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-stat{grid-area:stat;
 html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-stat>.ui-3{grid-template-columns:minmax(0,1fr);margin:0}
 html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-stat>.ui-3>div{border-inline:0;min-width:0;text-align:start;padding:9px 13px}
 html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-stat>.ui-3>div+div{border-top:1px solid var(--rule2)}
-html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-stat>.ui-minis{display:grid;gap:5px;margin:8px 0 0}
-html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-stat>.ui-minis>span{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
 html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-viz{margin-top:0}
 html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-viz>.vz-card:not([data-surface=editorial]){margin:0;padding:16px}
 html[data-ui="web"] .web-detail-body [data-pg="person"]>.pg-list>.ui-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border:0}

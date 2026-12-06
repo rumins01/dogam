@@ -36,7 +36,7 @@ function vzHist(vals, o){
   var s = svgOpen(W, H, o.label || ('분포 '+n+'개'), 'vz-hist');
   for (var j=0;j<nb;j++){
     var x = j*(bw+gap), c = bins[j], hh = c ? Math.max(2, c/mx*ph) : 0, y = TOP + ph - hh;
-    var cls = j===mineBin ? 'vz-me' : (sub ? 'vz-all dim' : 'vz-all');
+    var cls = j===mineBin&&!o.markOnly ? 'vz-me' : (sub ? 'vz-all dim' : 'vz-all');
     s += '<g data-bin="'+j+'"><rect class="'+cls+'" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hh.toFixed(1)+'" rx="1"/>';
     if (sub && sub[j] && j!==mineBin){ var sh = Math.max(2, sub[j]/mx*ph); s += '<rect class="vz-sub" x="'+x.toFixed(1)+'" y="'+(TOP+ph-sh).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+sh.toFixed(1)+'" rx="1"/>'; }
     s += '<title>'+e(binLab(j))+' · '+c+(o.unitN||'명')+(sub?' (조건에 맞는 '+sub[j]+(o.unitN||'명')+')':'')+'</title></g>';

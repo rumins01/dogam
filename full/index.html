@@ -2331,7 +2331,7 @@ html.dg-summary-sheet.dg-sheet-staged #scrim{opacity:0;transition:none}
     getData().then(function(D0){
       window.__DOGAM__=D0;
       bar.style.width='100%'; txt.textContent='화면을 그리고 있어요…';
-      var s=document.createElement('script'); s.src='app.js?v='+V+'&p=cd1';   // 데이터와 같은 버전 — 빼면 구 코드가 새 데이터를 렌더한다
+      var s=document.createElement('script'); s.src='app.js?v='+V+'&p=cd2';   // 데이터와 같은 버전 — 빼면 구 코드가 새 데이터를 렌더한다
       s.onload=function(){ var b=document.getElementById('boot'); if(b) b.remove(); if(window.__SLICE_AFTER__ && SM) window.__SLICE_AFTER__(); sliceRewatch(); if(!SM) sliceResume(); };
       s.onerror=function(){ txt.textContent='화면 코드를 불러오지 못했어요.'; rb.hidden=false; };
       document.body.appendChild(s);
