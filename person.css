@@ -1,0 +1,94 @@
+/* 인물 요약. 이름과 지역, 소속은 사진 옆에서 함께 읽는다. */
+html[data-ui] .pg[data-pg=person]>.pg-hd { container:persona / inline-size; min-width:0 }
+html[data-ui] .pg[data-pg=person] .fact-head { align-items:center; gap:10px }
+html[data-ui] .pg[data-pg=person] .fact-head>.ui-phd { gap:14px; margin:0 }
+html[data-ui] .pg[data-pg=person] .fact-head .ui-q { font-size:26px; line-height:1.25; letter-spacing:-.04em; font-weight:750 }
+html[data-ui] .pg[data-pg=person] .fact-head .ui-s { font-size:15px; color:var(--ink2); word-break:keep-all; overflow-wrap:anywhere; line-height:1.5; overflow:visible; text-overflow:clip }
+html[data-ui] .pg[data-pg=person] .ps-sub { margin:10px 0 0; color:var(--ink2); font-size:14px; line-height:1.55; word-break:keep-all; overflow-wrap:anywhere }
+html[data-ui] .pg[data-pg=person] .ps-external { font-size:14px; padding:0; min-height:44px }
+html[data-ui=app] .pg[data-pg=person]>.pg-hd { padding-top:16px }
+html[data-ui=app] #memSum .ms-in { padding-inline:16px }
+html[data-ui=app] #memSum .ms-top { gap:8px }
+html[data-ui=app] #memSum .ms-top #msBack { min-height:44px; min-width:44px }
+@container persona (max-width:399px) {
+  html[data-ui] .pg[data-pg=person] .fact-head>.ui-phd { gap:11px }
+  html[data-ui] .pg[data-pg=person] .fact-head .ui-ph.big { flex-basis:60px; width:60px; height:75px }
+  html[data-ui] .pg[data-pg=person] .fact-head .ui-q { font-size:24px }
+  html[data-ui] .pg[data-pg=person] .fact-head .ui-s { font-size:14px }
+  html[data-ui] section.pg[data-pg=person] .fact-head>.fact-locator[data-size=person] { width:60px; --fact-height:60px }
+}
+@container persona (max-width:305px) {
+  html[data-ui] .pg[data-pg=person] .fact-head { gap:6px }
+  html[data-ui] .pg[data-pg=person] .fact-head .ui-ph.big { flex-basis:52px; width:52px; height:65px }
+  html[data-ui] section.pg[data-pg=person] .fact-head>.fact-locator[data-size=person] { width:46px; --fact-height:48px }
+}
+
+/* 한 줄에 다 들어가지 않는 경우에만 양 끝에 앞뒤 이동 단추가 나타난다. */
+html[data-ui] .pg[data-pg=person] .ps-strip {
+  display:flex; align-items:stretch; min-width:0; border-bottom:1px solid var(--rule);
+}
+html[data-ui=app] .pg[data-pg=person] .ps-strip { margin-top:12px }
+html[data-ui] .pg[data-pg=person] .ps-strip>.ps-chips {
+  display:flex; flex:1; flex-wrap:nowrap; min-width:0; padding:0; margin:0;
+  overflow-x:auto; overscroll-behavior-inline:contain; scrollbar-width:none; gap:0;
+}
+html[data-ui] .pg[data-pg=person] .ps-chip[role=tab] {
+  min-width:44px; min-height:46px; justify-content:center; padding:0 10px;
+  color:var(--ink2); font-size:15px; letter-spacing:-.025em; font-weight:500;
+}
+html[data-ui] .pg[data-pg=person] .ps-chip[role=tab] b { font-weight:inherit }
+html[data-ui] .pg[data-pg=person] .ps-chip[role=tab][aria-selected=true] {
+  color:var(--accent); font-weight:750; border-bottom-color:currentColor; box-shadow:none;
+}
+.ps-strip .ps-step:not([hidden]) {
+  display:grid; place-items:center; width:44px; flex:none; min-height:46px;
+  color:var(--ink); background:none; border:none; padding:0; cursor:pointer;
+}
+.ps-strip .ps-step .ui-chev { width:19px; height:19px; color:inherit }
+.ps-strip .ps-step:first-child .ui-chev { transform:rotate(180deg) }
+.ps-strip .ps-step:disabled { color:var(--rule); cursor:default }
+html[data-ui] .pg[data-pg=person] .ps-strip button:focus-visible { outline:2px solid var(--accent); outline-offset:-3px }
+@media(hover:hover) {
+  html[data-ui] .pg[data-pg=person] .ps-strip button:enabled:hover { color:var(--accent); background:var(--accent-soft) }
+}
+@media(forced-colors:active) {
+  html[data-ui] .pg[data-pg=person] .ps-chip[role=tab][aria-selected=true] { border-bottom-color:Highlight }
+}
+
+/* 요약의 숫자는 자릿수를 맞춰 표시한다. */
+html[data-ui] .pg[data-pg=person] .ps-summary>.pg-stat>.ui-3 { font-variant-numeric:tabular-nums; box-shadow:none }
+html[data-ui] .pg[data-pg=person] .ps-summary>.pg-stat>.ui-3 em { color:var(--ink2); word-break:keep-all }
+html[data-ui] .pg[data-pg=person] .ps-summary>.pg-stat>.ui-3 b { line-height:1.35; font-weight:700; letter-spacing:-.035em; word-break:keep-all }
+html[data-ui=app] .pg[data-pg=person] .ps-summary>.pg-stat>.ui-3 { border:0; border-radius:0; border-block:1px solid var(--rule); background:none; margin-block:14px }
+html[data-ui=app] .pg[data-pg=person] .ps-summary>.pg-stat>.ui-3>div { padding:10px 8px }
+html[data-ui=app] .pg[data-pg=person] .ps-summary>.pg-stat>.ui-3>div:last-child { border-bottom:0 }
+html[data-ui=app] .pg[data-pg=person] .ps-summary>.pg-stat>.ui-3 b:not(.none) { font-size:20px }
+html[data-ui=app] .pg[data-pg=person] .ps-summary>.pg-viz>.vz-card { padding:4px 0 0; background:none; border:0; border-radius:0 }
+@container person-summary (max-width:359px) {
+  html[data-ui=app] .pg[data-pg=person] .ps-summary>.pg-stat>.ui-3>div { align-items:center; padding:8px 0; min-height:44px }
+  html[data-ui=app] .pg[data-pg=person] .ps-summary>.pg-stat>.ui-3>div>:not(em) { text-align:end }
+}
+@container person-summary (min-width:360px) and (max-width:560px) {
+  html[data-ui=app] .pg[data-pg=person]:not([data-kind=mem]) .ps-summary>.pg-stat>.ui-3 { grid-template-columns:1fr 1fr }
+  html[data-ui=app] .pg[data-pg=person]:not([data-kind=mem]) .ps-summary>.pg-stat>.ui-3>div:last-child { grid-column:1/-1; border-inline:0; border-top:1px solid var(--rule2) }
+}
+html[data-ui=web] #app .web-detail-body .pg[data-pg=person]>.ps-act .ui-btn { min-height:44px; font-size:14px }
+html[data-ui=web] #app .web-detail-body .pg[data-pg=person]>.ps-act .ui-btn.sq { width:44px }
+@container(min-width:541px) {
+  html[data-ui=web] #app .web-detail-body section.pg[data-pg=person]:has(>.ps-records) {
+    grid-template-columns:minmax(0,1fr) auto; grid-template-areas:'hd act' 'records records'; gap:10px 16px
+  }
+  html[data-ui=web] #app .web-detail-body section.pg[data-pg=person][data-kind=mem]>.ps-act {
+    display:grid; grid-template-columns:44px auto; gap:6px
+  }
+  html[data-ui=web] #app .web-detail-body section.pg[data-pg=person][data-kind=mem]>.ps-act .pri { grid-column:1/-1 }
+}
+@container(max-width:540px) {
+  html[data-ui=web] #app .web-detail-body section.pg[data-pg=person]>.ps-act { justify-self:stretch; justify-content:flex-start }
+  html[data-ui=web] #app .web-detail-body section.pg[data-pg=person]>.ps-act .pri { flex:1 }
+  html[data-ui=web] #app .web-detail-body .ps-summary .person-trends { grid-template-columns:minmax(0,1fr) }
+}
+
+.ps-strip:has(.ps-step:first-child:enabled:not([hidden])) { --left-fade:12px }
+.ps-strip:has(.ps-step:last-child:enabled:not([hidden])) { --right-fade:12px }
+.ps-strip .ps-chips { mask-image:linear-gradient(to right,transparent,#000 var(--left-fade,0px),#000 calc(100% - var(--right-fade,0px)),transparent) }

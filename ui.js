@@ -912,12 +912,55 @@ function mountPersonTabs(root, opts) {
   const tabs = [...strip.querySelectorAll('[role=tab]')], panels = [...records.querySelectorAll(':scope > [role=tabpanel]')];
   const cache = new Map(), live = records.querySelector('.ps-live'), events = new AbortController();
   let selected, generation = 0, disposed = false;
+  const rail=strip.parentElement;
+  function stepButton(direction) {
+    const button=document.createElement('button');
+    button.className='ps-step';
+    button.type='button';
+    button.hidden=true;
+    button.innerHTML=CHEV;
+    button.setAttribute('aria-label',direction<0?'앞쪽 기록 탭 보기':'뒤쪽 기록 탭 보기');
+    button.addEventListener('click',()=>{
+      const bounds=strip.getBoundingClientRect();
+      const next=direction<0
+        ? tabs.findLast(t=>t.getBoundingClientRect().left<bounds.left-1)
+        : tabs.find(t=>t.getBoundingClientRect().right>bounds.right+1);
+      if (!next) return;
+      const rect=next.getBoundingClientRect();
+      strip.scrollLeft+=direction<0 ? rect.right-bounds.right : rect.left-bounds.left;
+    },{signal:events.signal});
+    return button;
+  }
+  const prev=stepButton(-1), next=stepButton(1);
+  rail.prepend(prev); rail.append(next);
+  function updateEdges() {
+    prev.disabled=strip.scrollLeft<=1;
+    next.disabled=strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-1;
+  }
   function showButton(tab) {
     const r=tab.getBoundingClientRect(), s=strip.getBoundingClientRect();
-    if(r.left<s.left) strip.scrollLeft += r.left-s.left-3;
-    else if(r.right>s.right) strip.scrollLeft += r.right-s.right+3;
+    if(r.left<s.left) strip.scrollLeft+=r.left-s.left;
+    else if(r.right>s.right) strip.scrollLeft+=r.right-s.right;
+    updateEdges();
   }
-  function rove(tab,focus) {tabs.forEach(t=>t.tabIndex=t===tab?0:-1); if(focus)tab.focus({preventScroll:true}); showButton(tab);}
+  function fitTabs(){
+    if(disposed || !rail.clientWidth) return;
+    const first=tabs[0].getBoundingClientRect(), last=tabs.at(-1).getBoundingClientRect();
+    const fits=last.right-first.left<=rail.clientWidth+1;
+    prev.hidden=next.hidden=fits;
+    const current=tabs.includes(document.activeElement) ? document.activeElement : tabs.find(t=>t.dataset.panel===selected);
+    showButton(current||tabs[0]);
+  }
+  const resize=typeof ResizeObserver==='function'?new ResizeObserver(fitTabs):null;
+  resize?.observe(rail);
+  for(const t of tabs)resize?.observe(t);
+  strip.addEventListener('scroll',updateEdges,{passive:true,signal:events.signal});
+  fitTabs();
+  function rove(tab,focus) {
+    tabs.forEach(t=>t.tabIndex=t===tab?0:-1);
+    if(focus)tab.focus({preventScroll:true});
+    showButton(tab);
+  }
   function replace(key) {
     const {path,query}=personUrl();
     if(key==='summary')query.delete('panel');else query.set('panel',key);
@@ -943,11 +986,15 @@ function mountPersonTabs(root, opts) {
     selected=key; replace(key);
     tabs.forEach(t=>t.setAttribute('aria-selected',String(t===tab))); rove(tab,false);
     panels.forEach(p=>p.hidden=p!==panel); panel.setAttribute('aria-labelledby',tab.id);
+    live.textContent='';
     if(!reason) alignStrip();
     if(key==='summary')return;
     const isCurrent=()=>!disposed && root.isConnected && seq===generation;
     const engine=opts.engine?.(key,panel);
-    if(!engine && cache.has(key) && reason!=='retry')return;
+    if(!engine && cache.has(key) && reason!=='retry'){
+      panel.setAttribute('aria-busy','false');
+      return;
+    }
     const busy=document.createElement('p'); busy.className='ui-fine ps-loading'; busy.textContent='기록을 불러오는 중이에요…';
     if(engine){panel.querySelector('.ps-tab-error')?.remove();panel.querySelector('.ps-loading')?.remove();panel.prepend(busy);}
     else panel.replaceChildren(busy);
@@ -973,14 +1020,16 @@ function mountPersonTabs(root, opts) {
   }
   strip.addEventListener('click',ev=>{const tab=ev.target.closest('[role=tab]');if(tab)select(tab.dataset.panel);},{signal:events.signal});
   strip.addEventListener('keydown',ev=>{
-    const i=tabs.indexOf(ev.target);if(i<0)return;
+    const i=tabs.indexOf(ev.target);if(i<0 || ev.altKey || ev.ctrlKey || ev.metaKey)return;
     const n=ev.key==='Home'?0:ev.key==='End'?tabs.length-1:ev.key==='ArrowLeft'?(i+tabs.length-1)%tabs.length:ev.key==='ArrowRight'?(i+1)%tabs.length:-1;
     if(n>=0){ev.preventDefault();rove(tabs[n],true);}
   },{signal:events.signal});
-  strip.addEventListener('focusout',ev=>{if(!strip.contains(ev.relatedTarget))rove(tabs.find(t=>t.dataset.panel===selected)||tabs[0],false);},{signal:events.signal});
+  strip.addEventListener('focusout',ev=>{
+    if(!strip.contains(ev.relatedTarget))tabs.forEach(t=>t.tabIndex=t.dataset.panel===selected?0:-1);
+  },{signal:events.signal});
   const observer=new MutationObserver(()=>{if(!root.isConnected)api.dispose();});
   observer.observe(document.body,{childList:true,subtree:true});
-  const api={select,dispose(){if(disposed)return;disposed=true;events.abort();observer.disconnect();opts.dispose?.();cache.clear();}};
+  const api={select,dispose(){if(disposed)return;disposed=true;events.abort();resize?.disconnect();observer.disconnect();opts.dispose?.();cache.clear();}};
   root.personTabs=api;
   select(opts.initialKey || personUrl().key);
   return api;
@@ -1049,7 +1098,7 @@ function person(o){
   o = o||{}; var h = o.head||{};
   var tags = [].concat(h.tags||[]).filter(Boolean);
   var pa = partyAccent(h.party);
-  var s = '<section class="pg" data-pg="person" data-kind="'+e(o.kind||'mem')+'"'+(pa ? ' data-pa style="'+pa.style+'"' : '')+'>';
+  var s = '<section class="pg" data-pg="person" aria-label="'+e(h.name||'')+' 기록" data-kind="'+e(o.kind||'mem')+'"'+(pa ? ' data-pa style="'+pa.style+'"' : '')+'>';
   s += '<header class="pg-hd"><div class="fact-head"><div class="ui-phd">'+ph(h.photo, h.name, h.party, true)+'<div class="ui-tx"><h2 class="ui-q" style="margin:0">'+e(h.name||'')+'</h2>'+(h.line?'<span class="ui-s" style="white-space:normal">'+h.line+'</span>':'')+'</div></div>'+(h.media||'')+'</div>';
   if (h.sub) s += '<p class="ui-fine ps-sub">'+h.sub+'</p>';
   if (tags.length || h.status) s += '<div class="ui-tags" data-purpose="context">'+tags.map(tag).join('')+(h.status&&h.status.tag?tag(h.status.tag):'')+'</div>';

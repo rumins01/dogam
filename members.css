@@ -1,0 +1,41 @@
+/* 지표를 바꾸면 명단과 분포를 같은 단위로 읽는다. */
+#msMetric {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+  margin-block:2px 0; border-bottom:1px solid var(--rule);
+}
+#msMetric button {
+  position:relative; padding:4px; min-height:44px; border:0;
+  background:none; color:var(--ink2); font:inherit; font-weight:550; font-size:14px;
+  letter-spacing:-.025em; cursor:pointer; line-height:1.35; word-break:keep-all;
+}
+#msMetric button[aria-pressed=true] { color:var(--accent); font-weight:750 }
+#msMetric button[aria-pressed=true]::after {
+  content:""; position:absolute; inset-inline:0; bottom:-1px; border-bottom:3px solid currentColor;
+}
+#msMetric button:focus-visible { outline-offset:-3px }
+@media(hover:hover) { #msMetric button:hover { color:var(--accent); background:var(--bg2) } }
+#msList .ms-member .ms-value { color:var(--ink); font-size:16px; font-weight:700; letter-spacing:-.025em; white-space:nowrap }
+#msList .ms-member .ms-missing { font-weight:450; color:var(--ink3); font-size:13px }
+#msList .ms-member .ui-rv .vz-bandw { display:inline-block }
+#msViz .ms-medians {
+  grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+  margin:12px 0 16px; line-height:1.4; font-variant-numeric:tabular-nums;
+}
+#msViz .ms-medians>div { display:flex; flex-direction:column; gap:2px; color:var(--ink2); font-size:13px; word-break:keep-all }
+#msViz .ms-medians>div+div { padding-inline-start:16px; border-inline-start:1px solid var(--rule) }
+#msViz .ms-medians strong { font-size:clamp(21px,2vw,28px); color:var(--ink); letter-spacing:-.035em }
+#msViz .ms-medians>div+div strong { color:var(--accent) }
+#msViz .vz-meta { grid-column:1/-1; font-size:13px; color:var(--ink2); line-height:1.55 }
+#msViz .vz-meta:empty { display:none }
+#msViz .vz-note { text-wrap:pretty }
+@media(max-width:359px) {
+  #msMetric button { font-size:13px }
+  #msList .ms-member .ms-value { font-size:14px }
+  #msViz .ms-medians>div+div { padding-inline-start:10px }
+}
+
+.ms-band-key { display:flex; align-items:center; gap:10px; color:var(--ink2); font-size:12px }
+.ms-band-key span { display:inline-flex; align-items:center; gap:4px }
+.ms-band-key span::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--vz-me) }
+.ms-band-key span+span::before { width:1.5px; height:11px; border-radius:0; background:var(--ink) }
+.ms-results:has(#msResetAll:not([hidden])) .ms-band-key { display:none }
