@@ -30,9 +30,10 @@ html[data-ui="web"] .websearch{position:relative;min-width:0;flex:0 1 230px;marg
 html[data-ui="web"] .websearch input{width:100%;height:38px;border:1px solid var(--rule);border-radius:8px;padding:0 32px 0 32px;background:var(--bg2);color:var(--ink);font:inherit;font-size:13px;text-overflow:ellipsis}
 html[data-ui="web"] .websearch svg{position:absolute;top:11px;left:10px;pointer-events:none;color:var(--ink2)}
 html[data-ui="web"] .websearch kbd{position:absolute;right:9px;top:8px;border:1px solid var(--rule);padding:0 5px;border-radius:4px;color:var(--ink2);pointer-events:none}
-html[data-ui="web"] .websearch .sugg{position:absolute;z-index:2;top:calc(100% + 7px);min-width:280px;left:auto;right:0;border:1px solid var(--rule);background:var(--panel);border-radius:10px;max-height:50vh;overflow:auto}
+html[data-ui="web"] .websearch .sugg{position:absolute;z-index:2;top:calc(100% + 7px);width:min(380px,calc(100vw - 48px));left:auto;right:0;border:1px solid var(--rule);background:var(--panel);border-radius:10px;max-height:50vh;overflow:auto}
 html[data-ui="web"] .websearch .sugg:not([hidden]){display:block}
-html[data-ui="web"] .websearch .sugg h2{font-size:12px;color:var(--ink2);background:var(--bg2);margin:0;padding:7px 13px}
+html[data-ui="web"] .websearch:focus-within kbd{display:none}
+html[data-ui="web"] .websearch input:focus{padding-right:10px;border-color:var(--accent);outline:2px solid var(--accent-soft)}
 html[data-ui="web"] :is(#app,#foot){overflow-wrap:anywhere;word-break:keep-all}
 html[data-ui="web"] #app:where(:not(:has(>.dg-home))){width:var(--web-width);max-width:none;padding-inline:0;overflow-x:visible;padding-block:24px 48px}
 html[data-ui="web"] #app :is(.ui-person,.ui-list,.ui-seg,.ui-hint,.ui-accs,.ui-cnt,.ui-fchips,#homeMine,.ui-more,.mxwrap){max-width:none}
@@ -65,7 +66,6 @@ html[data-ui="web"] .pg:is([data-pg="asm"],[data-pg="head"]) :is(#msViz,#hlViz) 
 html[data-ui="web"] #msViz .vz-svg{height:168px}
 html[data-ui="web"] #hlViz .vz-bh{min-height:45px}
 html[data-ui="web"] #app .pg .mgrid{grid-template-columns:minmax(0,1fr)}
-html[data-ui="web"] :is([data-pg="asm"],[data-pg="head"]) [data-web-excluded]{display:none!important}
 html[data-ui="web"] #app>.pg:is([data-pg="asm"],[data-pg="head"])>.pg-detail[data-empty="0"]{position:sticky;top:var(--web-sticky);max-height:calc(100dvh - var(--web-sticky) - 14px);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;border:1px solid var(--rule);border-radius:var(--web-radius);background:var(--web-surface);padding:0 var(--web-pad) var(--web-pad)}
 html[data-ui="web"] .web-detail-bar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:12px;padding:10px var(--web-pad);margin:0 calc(-1 * var(--web-pad)) 16px;background:var(--web-surface);border-bottom:1px solid var(--rule2);color:var(--ink2);font-size:13px}
 html[data-ui="web"] .web-detail-bar button{padding-inline:11px;min-height:34px}
@@ -153,7 +153,6 @@ html[data-ui="web"] .ui-dim.web-pop{background:transparent}
 html[data-ui="web"] .ui-sheet .ui-grip{display:none}
 html[data-ui="web"] .ui-sheet .ui-shd h2{font-size:19px}
 html[data-ui="web"] .web-tip{position:fixed;z-index:130;pointer-events:none;max-width:240px;padding:7px 9px;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:6px;font-size:13px;line-height:1.35}
-html[data-ui="web"] .web-filter{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--ink2)}
 html[data-ui="web"] .pg :is([data-bin][role="button"],.vz-bh[role="button"]){cursor:pointer}
 html[data-ui="web"] .pg :is([data-bin],.vz-bh)[aria-pressed="true"]{filter:drop-shadow(0 0 1px var(--accent));background:var(--accent-soft)}
 html[data-ui="web"] .pg [data-bin][aria-pressed="true"]>rect{fill:var(--accent)}
@@ -172,7 +171,7 @@ html[data-ui="web"] #app .pg[data-pg="map"] .umwrap{grid-template-columns:minmax
 html[data-ui="web"] .pg[data-pg="match"] .mxreshd>.mxtop{grid-row:5;grid-column:1;margin:0!important;justify-self:start}
 html[data-ui="web"] .pg[data-pg="match"] :is(#mxq,.mxlast,.mxreshd>.ui-sub,.mxreshd>h2,.mxreshd>.ui-fine,.mxreshd>.muted){grid-column:1}
 html[data-ui="web"] .pg[data-pg="match"]>.pg-hd{padding-right:0}
-html[data-ui="web"] .pg .vz-fig:not(.vz-bh){max-width:480px}
+html[data-ui="web"] .pg .vz-fig:not(.vz-bh){max-width:100%}
 html[data-ui="web"] .pg[data-pg="pick"] .rpick.web-picker{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:620px){
@@ -201,7 +200,7 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
   nav.setAttribute('aria-label', '주요 메뉴');
   const search = document.createElement('div');
   search.className = 'websearch';
-  search.innerHTML = '<svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="m13.5 13.5 4.5 4.5"/></svg><input id="webSearch" type="search" placeholder="인물·동네·화면 검색" aria-label="인물·동네·화면 통합 검색" aria-keyshortcuts="/" aria-controls="webSearchResults" aria-expanded="false" autocomplete="off"><kbd aria-hidden="true">/</kbd><div id="webSearchResults" class="suggest sugg" hidden></div>';
+  search.innerHTML = UI.SEARCH_ICON + '<input id="webSearch" type="search" placeholder="이름, 동네 검색" aria-label="이름, 동네, 메뉴 통합 검색" aria-keyshortcuts="/" aria-controls="webSearchResults" aria-expanded="false" autocomplete="off"><kbd aria-hidden="true">/</kbd><div id="webSearchResults" class="suggest sugg" hidden></div>';
   const searchInput = $('input', search);
   const results = $('.sugg', search);
   function syncTabs() {
@@ -217,42 +216,7 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
     });
   }
   new MutationObserver(syncTabs).observe(primary, {subtree:true, attributes:true, attributeFilter:['class','href','aria-current']});
-  let searchItems = [];
-  let searchLoaded = false;
-  function closeSearch() { results.hidden = true; searchInput.setAttribute('aria-expanded', 'false'); }
-  function drawSearch() {
-    const q = searchInput.value.trim();
-    if (!q) return closeSearch();
-    const hits = searchItems.filter(x => (x.k || x.t).includes(q));
-    const people = hits.filter(x => x.person).slice(0, 6);
-    const places = hits.filter(x => !x.person).slice(0, 10 - people.length);
-    const group = (label, rows) => rows.length ? `<h2>${label}</h2>` + rows.map(x => `<a href="${UI.e(x.href)}"><span>${UI.e(x.t)}</span><span class="muted">${UI.e(x.s)}</span></a>`).join('') : '';
-    const routes = UI.NAV.search(q).slice(0,5).map(x=>({t:x.label,s:'',href:UI.NAV.link(x)}));
-    results.innerHTML = group('화면',routes) + group('정치인',people) + group('지역·동네',places) || '<p class="ui-fine" style="padding:0 12px">검색 결과가 없어요</p>';
-    results.hidden = false;
-    searchInput.setAttribute('aria-expanded', 'true');
-  }
-  searchInput.addEventListener('focus', () => {
-    if (!searchLoaded && typeof localSearchItems === 'function') {
-      searchLoaded = true;
-      searchItems = Object.entries(D.basic).map(([cd,b]) => ({t:`${b.sido} ${b.name}`, s:'지역 살림', href:`#/gu/${cd}`}));
-      localSearchItems(items => { searchItems.push(...items); if (search.contains(document.activeElement)) drawSearch(); });
-    }
-    drawSearch();
-  });
-  searchInput.addEventListener('input', drawSearch);
-  search.addEventListener('keydown', e => {
-    const items = $$('a', results);
-    if (e.key === 'Escape') { searchInput.value = ''; closeSearch(); searchInput.focus(); closeSearch(); e.preventDefault(); return; }
-    if (results.hidden || !items.length) return;
-    if (e.key === 'Enter' && e.target === searchInput) { items[0].click(); e.preventDefault(); }
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      const index = items.indexOf(e.target) + (e.key === 'ArrowDown' ? 1 : -1);
-      (items[index] || searchInput).focus(); e.preventDefault();
-    }
-  });
-  search.addEventListener('focusout', e => { if (!search.contains(e.relatedTarget)) closeSearch(); });
-  results.addEventListener('click', e => { if (e.target.closest('a')) { searchInput.value = ''; closeSearch(); } });
+  const closeSearch = UI.bindFinder(searchInput, results);
 
   let active = null;
   let returnList = null;
@@ -620,26 +584,7 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
       }
       if (route && openFromList(route, a)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     }
-    const item = e.target.closest('#msViz [data-bin],#hlViz .vz-bh');
-    if (item) toggleFilter(item);
   }, true);
-
-  // 공통 목록 입력의 지연 콜백이 웹 탭 전환 뒤 제거된 목록을 그리지 않도록 한다.
-  let assemblySearchTimer;
-  document.addEventListener('input', e => {
-    const q = e.target;
-    if (!web() || q.id !== 'msq') return;
-    const box = q.closest('#mcards');
-    if (!box?.__redraw) return;
-    e.stopPropagation();
-    clearTimeout(assemblySearchTimer);
-    assemblySearchTimer = setTimeout(() => {
-      if (!web() || !q.isConnected || !box.contains(q)) return;
-      MS.q = q.value;
-      MS.lim = 20;
-      box.__redraw();
-    },150);
-  },true);
 
   let sheetAnchor = null;
   let modal = null;
@@ -709,7 +654,7 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
   tip.id = 'webVizTip'; tip.className = 'web-tip'; tip.hidden = true;
   tip.setAttribute('role','tooltip');
   let tipTarget = null;
-  const marks = '#app .pg :is([data-web-mark],[data-bin],.vz-bh,.vz-fig [data-tip],.vz-stk i[title],.vz-units li[title],svg rect:has(>title),svg circle:has(>title),svg path:has(>title),svg polygon:has(>title))';
+  const marks = '#app .pg :is([data-web-mark],.vz-bh:not([role=button]),.vz-fig [data-tip],.vz-stk i[title],.vz-units li[title],svg rect:has(>title),svg circle:has(>title),svg path:has(>title),svg polygon:has(>title))';
   function labelFor(el) {
     if (el.matches('.vz-bh')) return `${$('.vz-bhk',el)?.textContent} · ${$('.vz-bhv',el)?.textContent}`;
     return el.dataset.webTip || el.dataset.tip || $(':scope>title', el)?.textContent || el.getAttribute('title') || '';
@@ -740,82 +685,6 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
     else hideTip();
   }, {capture:true,passive:true});
 
-  const memberMeasure = {
-    prop: [m=>m.pn,false], rate:[m=>m.pn ? (m.pr||0) : null,true],
-    speech:[m=>m.sp,false], ptt:[m=>m.pt,false], news:[m=>m.nw,false],
-    defect:[m=>m.cdn>=20 ? (m.cdef||0) : null,true],
-    part:[m=>m.tot ? m.part : null,true],
-  };
-  let filter = null;
-  function signature(kind) {
-    return kind === 'asm' ? JSON.stringify([MS.sort,MS.q,MS.party,MS.sido,MS.star,MS.big]) : JSON.stringify([HL.seg,HL.q,HL.party,HL.sido]);
-  }
-  function clearFilter() {
-    if (!filter) return;
-    const old = filter; filter = null;
-    $$('[data-web-excluded]', old.pg).forEach(row => row.removeAttribute('data-web-excluded'));
-    $('.web-filter', old.pg)?.remove();
-    if (old.kind === 'asm' && MS.lim === 10000) {
-      MS.lim = old.limit;
-      if (old.pg.isConnected) $('#mcards',old.pg)?.__redraw?.();
-    }
-    if (old.kind === 'head' && old.pg.isConnected && HL.more !== old.limit && signature('head') === old.sig) {
-      $(`[data-hseg="${HL.seg}"]`,old.pg)?.click();
-      for (let i=0, more; i<old.limit && (more=$('#hlMore',old.pg)); i++) more.click();
-    }
-  }
-  async function toggleFilter(item) {
-    const pg = item.closest('.pg');
-    const kind = pg.dataset.pg;
-    const key = item.dataset.bin ?? $('.vz-bhk',item)?.textContent;
-    if (filter?.key === key && filter.pg === pg) { clearFilter(); return; }
-    const before = filter?.pg === pg ? filter.limit : null;
-    clearFilter();
-    const state = {pg, kind, key, label:labelFor(item).split(' · ')[0], sig:signature(kind), limit:before ?? (kind === 'asm' ? MS.lim : HL.more), pass:null};
-    filter = state;
-    if (kind === 'asm') {
-      const M = await loadMembers();
-      if (filter !== state || !pg.isConnected) return;
-      const [get,pct] = memberMeasure[MS.sort.replace(/_a$/,'')] || memberMeasure.part;
-      const max = pct ? 100 : Math.max(1,...M.list.map(get).filter(Number.isFinite));
-      state.pass = new Set(M.list.filter(m => Number.isFinite(get(m)) && Math.max(0,Math.min(9,Math.floor(get(m)/max*10))) === +key).flatMap(m => [hash(memHref(m)),m.cd]));
-      MS.lim = 10000; $('#mcards', pg)?.__redraw?.();
-    } else {
-      const L = await loadLocal();
-      if (filter !== state || !pg.isConnected) return;
-      const pass = HL.seg === 'gov'
-        ? (D.govs||[]).filter(g => (g.pledges||[]).some(p => (PL_MAP[p.cat]||p.cat) === key)).map(g => hash(govHref(g.key)))
-        : headUniq(L).filter(z => (z.x.pledges||[]).some(p => plCats(p.t).includes(key))).map(z => hash(headHref(z.cd,z.i)));
-      state.pass = new Set(pass);
-      for (let i=0, more; i<20 && (more=$('#hlMore',pg)); i++) more.click();
-    }
-    applyFilter();
-    const current = $$(kind === 'asm' ? '#msViz [data-bin]' : '#hlViz .vz-bh', pg).find(x => (x.dataset.bin ?? $('.vz-bhk',x)?.textContent) === key);
-    if (current && item !== current) current.focus({preventScroll:true});
-  }
-  function applyFilter() {
-    if (!filter) return;
-    const s = filter;
-    if (!s.pg.isConnected || signature(s.kind) !== s.sig) return clearFilter();
-    if (!s.pass) return;
-    const items = $$(s.kind === 'asm' ? '#msList :is([data-act="open-member"],.mcard[data-cd])' : '#hlout [data-act]', s.pg);
-    let count = 0;
-    for (const row of items) {
-      const on = s.pass.has(hash(row.getAttribute('href') || row.dataset.cd || ''));
-      row.toggleAttribute('data-web-excluded', !on);
-      if (on) count++;
-    }
-    let status = $('.web-filter',s.pg);
-    if (!status) {
-      status = document.createElement('p'); status.className = 'web-filter';
-      status.innerHTML = '<span aria-live="polite"></span><button class="ui-tbtn" type="button">그림 필터 해제</button>';
-      $('button',status).onclick = clearFilter;
-      $(s.kind==='asm' ? '#msCnt' : '#hlCnt',s.pg)?.after(status);
-    }
-    const text = `${s.label} · 선택 결과 ${count}명`;
-    if ($('span',status).textContent !== text) $('span',status).textContent = text;
-    $$(s.kind==='asm' ? '#msViz [data-bin]' : '#hlViz .vz-bh',s.pg).forEach(item => item.setAttribute('aria-pressed', String((item.dataset.bin ?? $('.vz-bhk',item)?.textContent) === s.key)));
-  }
   function decorateMarks() {
     for (const el of $$(marks)) {
       if (el.dataset.webMark || !labelFor(el)) continue;
@@ -826,7 +695,6 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
       if (el.hasAttribute('title')) el.removeAttribute('title');
       el.setAttribute('aria-label',el.dataset.webTip);
       el.setAttribute('tabindex','0');
-      if (el.closest('#hlViz,#msViz')) { el.setAttribute('role','button'); el.setAttribute('aria-pressed','false'); }
     }
   }
   const pickRuns = new WeakSet();
@@ -896,7 +764,10 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
     }
     const typing = target.matches('input,textarea,select,[contenteditable="true"]');
     if (e.key === '/' && !typing && !UI.isSheet() && !(typeof ENG !== 'undefined' && ENG.sheet)) {
-      e.preventDefault(); searchInput.focus(); return;
+      const homeInput = $('#q',app);
+      e.preventDefault();
+      (homeInput?.getClientRects().length ? homeInput : searchInput).focus();
+      return;
     }
     if (e.key === 'Escape' && !UI.isSheet() && !(typeof ENG !== 'undefined' && ENG.sheet)) {
       if (tipTarget) hideTip();
@@ -905,9 +776,6 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
     }
     if (typing) return;
     const pg = target.closest('section.pg');
-    if ((e.key === 'Enter' || e.key === ' ') && target.matches('#msViz [data-bin],#hlViz .vz-bh')) {
-      e.preventDefault(); toggleFilter(target); return;
-    }
     if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && pg?.matches('[data-pg="asm"],[data-pg="head"]') && !target.closest('.pg-detail')) {
       if (!target.closest('.pg-list')) return;
       const rows = $$(rowQ,pg).filter(row=>row.closest('.pg-list') && row.getClientRects().length && !row.closest('.pg-detail'));
@@ -958,12 +826,9 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
         finishDirectLeader();
         finishDirectMember(hash());
       }
-      decorateMarks(); applyFilter(); updateSelected();
+      decorateMarks(); updateSelected();
       const master = app.firstElementChild;
       if (master?.matches('[data-pg="asm"],[data-pg="head"]')) {
-        const chart = $('#msViz,#hlViz',master);
-        const list = chart?.parentElement.querySelector(':scope>.pg-list');
-        if (list && chart.nextElementSibling === list) list.after(chart);
         const compare = $('#dgCmpBar');
         const header = $('#mcards>.pg-hd',master);
         if (compare && header && compare.parentNode !== header) header.append(compare);
@@ -996,8 +861,8 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
     nav.remove(); search.remove(); tip.remove();
     const i=UI.detailRenderers.indexOf(renderer);
     if (i>=0) UI.detailRenderers.splice(i,1);
-    if (active || filter || $('.web-picker,.web-answers,[data-web-mark]',app)) {
-      clearDetail(); clearFilter(); returnList=null;
+    if (active || $('.web-picker,.web-answers,[data-web-mark]',app)) {
+      clearDetail(); returnList=null;
       if (typeof route==='function') route();
     }
   }

@@ -1,0 +1,162 @@
+/* 명부에서 이름과 비교 단추는 서로 다른 동작이다. */
+#mcards .ms-results { display:flex; gap:6px 12px; flex-wrap:wrap; align-items:center; justify-content:space-between; min-height:44px }
+#mcards #msCnt { margin:0; color:var(--ink2); font-variant-numeric:tabular-nums }
+#msResetAll { background:none; border:0; padding:0 2px; min-height:44px; font:inherit; font-size:14px; font-weight:600; color:var(--accent); cursor:pointer }
+#msIdx:empty { display:none }
+#msIdx:not(:empty) { margin:0 0 12px; gap:0 }
+#msIdx button { min-width:36px; min-height:40px }
+#app #msList .ms-members { margin:0; gap:0; border-block-start:1px solid var(--rule2) }
+.ms-member { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; border-block-end:1px solid var(--rule2); scroll-margin-block:calc(var(--navH,70px) + 8px) calc(var(--tabbarH,0px) + 96px) }
+.ms-member:has([data-web-excluded]) { display:none }
+#msList .ms-member>.rc { min-height:72px; gap:10px; padding:10px; padding-inline-start:0; border:0; border-radius:6px; background:none; min-width:0 }
+#msList .ms-member .ui-v { max-width:38%; white-space:normal }
+#msList .ms-member .ui-rv { line-height:1.35; text-align:end; font-weight:600; color:var(--ink); gap:5px; overflow-wrap:anywhere }
+#msList .ms-member .ui-t small { font-size:13px; font-weight:450 }
+#msList .ms-member .vz-bandw { margin:0 }
+#msList .ms-member .rc[data-web-current] { background:var(--accent-soft,var(--bg2)) }
+#msList .ms-member .rc:focus-visible { outline-offset:-2px }
+#msList .ms-pick { display:grid; place-items:center; background:none; color:var(--ink2); font:inherit; font-size:13px; font-weight:600; cursor:pointer; border:0; padding:0; width:46px; min-height:48px }
+#msList .ms-pick span { display:grid; place-items:center; padding-inline:5px; min-height:32px; width:100%; box-sizing:border-box; border:1px solid var(--rule); border-radius:8px }
+#msList .ms-pick[aria-pressed=true] span { color:var(--accent); border-color:currentColor; background:var(--accent-soft,var(--bg2)) }
+#msList .mcard .mcmp { min-height:40px; min-width:44px; top:5px; right:46px }
+#msList .mcard .mstar { min-width:44px; min-height:44px; top:3px; right:2px }
+#msList .mcard .mtx { padding-inline-end:96px }
+#msList :is(.ms-pick,.ui-row,.mcard), #msMoreB { scroll-margin-block-end:calc(var(--tabbarH,0px) + 96px) }
+@media (max-width:359px) {
+  #msList .ms-member>.rc { gap:7px; padding-inline-end:5px }
+  #msList .ms-member .ui-ph { width:34px; height:43px; flex-basis:34px }
+  #msList .ms-member .ui-s { font-size:12px }
+  #msList .ms-member .ui-t small { display:none }
+  #msList .ms-member .ui-rv { font-size:12px }
+}
+@media (hover:hover) {
+  #msList .ms-member>.rc:hover { background:var(--bg2) }
+  #msList .ms-pick:hover span { color:var(--accent); border-color:currentColor }
+  #msResetAll:hover, .cmp-people a:hover strong { text-decoration:underline; text-underline-offset:3px }
+}
+
+/* 비교할 사람을 고른 뒤에도 명부를 옮겨 다닐 수 있게 둔다. */
+html[data-ui] #mcards #dgCmpBar.on {
+  position:fixed; bottom:calc(var(--tabbarH,0px) + 10px); left:50%; transform:translateX(-50%);
+  margin:0; width:min(460px,calc(100% - 16px)); max-width:none; display:flex; gap:4px; flex-wrap:nowrap;
+  align-items:center; padding:6px 8px; border:1px solid var(--rule); border-radius:14px; box-sizing:border-box;
+  color:var(--ink); background:var(--panel); box-shadow:0 4px 24px rgb(0 0 0 / 14%); z-index:45;
+}
+html[data-ui] #mcards #dgCmpBar:not(.on), html[data-ui=app] body.memsum-on #mcards #dgCmpBar.on { display:none }
+#mcards #dgCmpBar .cmp-names { display:flex; gap:2px; min-width:0; flex:1; flex-wrap:wrap }
+#mcards #dgCmpBar button { min-height:44px; padding:0 8px; white-space:nowrap; border-radius:8px; font-size:14px; color:var(--ink); background:none }
+#mcards #dgCmpBar .cmp-remove { padding:0 5px; font-size:13px; font-weight:600 }
+#mcards #dgCmpBar .cmp-remove i { padding-inline-start:3px; color:var(--ink2); font-size:16px; font-weight:400; font-style:normal }
+#mcards #dgCmpBar .go { color:var(--bg); background:var(--ink); padding-inline:14px }
+#mcards #dgCmpBar .go:disabled { color:var(--ink2); background:var(--bg2); cursor:default; font-weight:500 }
+#mcards #dgCmpBar .clr { color:var(--ink2); opacity:1; font-weight:500; font-size:13px; padding-inline:4px }
+#mcards #dgCmpBar .cmp-remove:hover, #mcards #dgCmpBar .clr:hover { background:var(--bg2) }
+html[data-ui] #mcards:has(#dgCmpBar.on) .pg-list { padding-bottom:80px }
+@media (min-width:1024px) {
+  html[data-ui=web] #mcards #dgCmpBar.on { left:calc((100% - var(--web-width)) / 2); width:400px; transform:none; bottom:18px }
+}
+@media (max-width:420px) {
+  #mcards #dgCmpBar .cmp-remove { padding-inline:3px }
+  #mcards #dgCmpBar .go { padding-inline:10px }
+  #mcards #dgCmpBar .clr { display:none }
+}
+@media (max-width:359px) {
+  #mcards #dgCmpBar .cmp-remove { padding-inline:1px; font-size:12px }
+  #mcards #dgCmpBar .cmp-remove i { padding-inline-start:1px }
+  #mcards #dgCmpBar .go { padding-inline:8px; font-size:13px }
+}
+
+/* 표 하나에 2~3명. 이름을 고정하고 항목마다 같은 폭으로 수치를 표시한다. */
+html[data-ui=web] .ui-sheet.cmp-sheet { width:min(600px,100vw) }
+.cmp-sheet .cmp-body { color:var(--ink); font-variant-numeric:tabular-nums; word-break:keep-all; overflow-wrap:anywhere; text-align:center; line-height:1.45 }
+.cmp-cols { display:grid; grid-template-columns:repeat(var(--people),minmax(0,1fr)); column-gap:clamp(8px,3vw,24px) }
+.cmp-people { position:sticky; top:0; background:var(--bg); border-block-end:1px solid var(--rule); padding:8px 0 14px; z-index:1 }
+.cmp-people a { display:flex; align-items:center; flex-direction:column; color:var(--ink); text-decoration:none; min-width:0 }
+.cmp-people img { margin-bottom:6px }
+.cmp-people strong { font-size:17px; letter-spacing:-.025em; font-weight:700 }
+.cmp-people span, .cmp-metric small { font-size:13px; line-height:1.45; font-weight:400; color:var(--ink2) }
+.cmp-metric { padding:16px 0; border-bottom:1px solid var(--rule2) }
+.cmp-sheet .cmp-metric h3 { font-size:14px; letter-spacing:-.015em; font-weight:600; margin:0 0 8px; line-height:1.45; text-align:start; color:var(--ink2) }
+.cmp-metric b { display:block; font-size:clamp(16px,4.7vw,21px); letter-spacing:-.03em; font-weight:700 }
+.cmp-metric b.muted { font-size:14px; font-weight:500 }
+.cmp-track { display:block; margin:6px auto; height:6px; background:var(--rule2); border-radius:2px; overflow:hidden }
+.cmp-track i { display:block; height:100%; background:var(--accent); border-radius:inherit }
+.cmp-metric small { display:block; font-variant-numeric:tabular-nums }
+.cmp-notes { text-align:start; font-size:13px; color:var(--ink2); padding:16px 0 6px }
+.cmp-notes p { margin:6px 0 0; line-height:1.6 }
+.cmp-sheet .ui-sft .ui-btn { min-height:48px; font-size:15px; padding-inline:12px }
+.cmp-sheet .ui-sft .ui-btn.pri { flex:1 }
+.cmp-sr { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap }
+.cmp-wait { position:absolute; z-index:2; inset:0; display:flex; justify-content:center; align-items:center; gap:16px; background:var(--bg); color:var(--ink) }
+#msList .ms-pick:focus-visible, #dgCmpBar button:focus-visible, .cmp-people a:focus-visible, #msResetAll:focus-visible { outline:2px solid var(--accent); outline-offset:1px }
+@media (max-width:420px) {
+  .cmp-sheet .ui-sbd { padding-inline:14px }
+  .cmp-people span, .cmp-metric small { font-size:12px }
+  .cmp-people strong { font-size:16px }
+}
+@media (max-height:580px) {
+  .cmp-people img, .cmp-people span { display:none }
+  .cmp-people { padding-block:6px }
+}
+@media (forced-colors:active) {
+  .cmp-track { border:1px solid CanvasText }
+  .cmp-track i { background:Highlight; forced-color-adjust:none }
+  #msList .ms-pick[aria-pressed=true] span { outline:2px solid Highlight }
+}
+#msClearBin[hidden] { display:none }
+#msClearBin:not([hidden]) { padding:0; text-align:start; font-size:14px; min-height:44px }
+#msViz .vz-hit { cursor:pointer }
+
+/* 동네 비교 */
+.area-open, .area-table button { display:inline-flex; align-items:center; justify-content:center; min-height:44px; color:var(--accent); font-weight:650; padding:0 12px }
+.area-picker { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-block:20px; padding:16px; border-radius:14px; background:var(--bg2) }
+.area-picker strong { margin-inline-end:auto; color:var(--ink) }
+.area-picker span { font-size:14px; color:var(--ink2) }
+.area-picker select { flex:1 1 140px; min-width:0; max-width:240px; min-height:46px; font:inherit; font-size:16px; padding-inline:10px; border:1px solid var(--rule2); border-radius:9px; color:var(--ink); background:var(--panel) }
+.area-picker select:disabled { opacity:.65 }
+.area-compare .area-table { table-layout:fixed; width:100%; border-collapse:separate; border-spacing:0 }
+.area-table :is(td,th) { white-space:normal; overflow-wrap:anywhere; word-break:keep-all; text-align:center; padding:14px 6px; border-bottom:1px solid var(--rule2) }
+.area-table th[scope=row] { text-align:left; color:var(--ink2); font-weight:550 }
+.area-table thead { position:sticky; top:var(--navH,64px); z-index:2; background:var(--panel) }
+.area-table thead th { vertical-align:bottom; padding-block:8px 0 }
+.area-table .fact-locator { margin-inline:auto }
+.area-table button { cursor:pointer; background:none; border:none; font-size:14px }
+.area-table .lk { display:block; padding:6px 0; color:var(--ink) }
+@media (max-width:680px) {
+  .area-picker { padding:12px; gap:6px }
+  .area-picker strong { flex-basis:100%; margin-bottom:5px }
+  .area-picker select { flex:1 1 0; max-width:none; padding-inline:4px }
+  .area-picker #areaGu { flex-grow:1.25 }
+  .area-compare .area-table, .area-table :is(thead,tbody) { display:block }
+  .area-table tr { display:grid; grid-template-columns:repeat(var(--area-count),minmax(0,1fr)) }
+  .area-table thead th:first-child, .area-table .fact-locator { display:none }
+  .area-table th[scope=row] { grid-column:1/-1; text-align:center; padding:8px 0; border:none; background:var(--bg2); font-size:13px }
+  .area-table :is(td,th[scope=col]) { padding-inline:2px; font-size:clamp(13px,3.75vw,15px); letter-spacing:-.03em }
+  .area-table button { padding-inline:10px }
+}
+
+/* 전체 기록을 여는 문서 안에서도 비교 인원만큼 열을 만든다. */
+#cmpModal:has(.cmptabs) .cmpin { box-sizing:border-box; min-width:0; max-width:1080px }
+#cmpModal .cmptabs button, #cmpModal .cmx button { min-height:44px }
+#cmpModal .cmptabs+table { font-variant-numeric:tabular-nums; font-size:14px }
+#cmpModal .cmptabs+table thead { position:sticky; inset-block-start:0; z-index:2; background:var(--bg) }
+#cmpModal .cmpin:has(.cmptabs) .cmx { position:sticky; bottom:0; padding-block:8px max(8px,env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:var(--bg) }
+#cmpModal .cmptabs+.cmpcols { scroll-snap-type:x proximity }
+#cmpModal .cmpcols .cmpcol { scroll-snap-align:start }
+@media(max-width:680px) {
+  #cmpModal:has(.cmptabs) { padding:0 }
+  #cmpModal:has(.cmptabs) .cmpin { padding:16px 12px 0; border-radius:0; min-height:100%; display:flex; flex-direction:column }
+  #cmpModal #cmpBody:has(.cmptabs) { flex:1 }
+  #cmpModal #cmpBody .cs2 { font-size:13px; line-height:1.5; color:var(--ink2) }
+  #cmpModal .cmptabs { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:8px }
+  #cmpModal .cmptabs button { padding:4px; font-size:14px; border-radius:8px }
+  #cmpModal .cmptabs+table, #cmpModal .cmptabs+table :is(thead,tbody) { display:block }
+  #cmpModal .cmptabs+table { --cols:2 }
+  #cmpModal .cmptabs+table:has(th:nth-child(4)) { --cols:3 }
+  #cmpModal .cmptabs+table tr { display:grid; grid-template-columns:repeat(var(--cols),minmax(0,1fr)) }
+  #cmpModal .cmptabs+table th:first-child { display:none }
+  #cmpModal .cmptabs+table :is(td,th) { font-size:14px; text-align:center; padding:10px 3px; overflow-wrap:anywhere; word-break:keep-all; line-height:1.45 }
+  #cmpModal .cmptabs+table td:first-child { grid-column:1/-1; padding-block:7px; color:var(--ink2); font-size:13px; background:var(--panel) }
+  #cmpModal .cmptabs+table th { padding-block:3px }
+  #cmpModal .cmptabs+table .cmpnm { font-size:16px; min-height:44px }
+}
