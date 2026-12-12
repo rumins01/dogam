@@ -1,7 +1,7 @@
 /* 정치인 도감 그림 함수 (2026-12-05, 2차 개편 공통 층)
-   - 모두 문자열(SVG·HTML)만 돌려줘요. DOM을 직접 건드리지 않아요.
+   - 그림은 문자열로 만들고, 동적 화면의 막대 조작은 문서에서 한 번만 연결해요.
    - 크기는 o.w, o.h(viewBox). 화면 폭에 맞춰 늘어나고 높이는 CSS 변수/스타일로 고정해요.
-   - 색(2026-12-05 2차): 분포는 연한 잉크 블루(--vz-all), 주 계열은 잉크 블루(--vz-hi), '이 사람·이 곳·올해'는 호박색(--vz-me),
+   - 분포는 --vz-all, 주 계열은 --vz-hi, 선택한 사람이나 지역은 --vz-me,
      분야(공약·예산)는 분야 고유색(p.c). 빨강/초록 좋고 나쁨, 등급색, 정당색은 쓰지 않아요.
    - 그림마다 role="img" + aria-label. 같은 내용을 글로 보려면 vzTable(...)의 "표로 보기".
    - 0과 결측(null)은 구분해요. 결측은 그리지 않아요.
@@ -15,42 +15,137 @@ function vzMedian(a){ a = (a||[]).filter(num).map(Number); if (!a.length) return
 function fmtV(v, o){ if (o && o.fmt) return o.fmt(v); if (o && o.unit==='pct') return f1(v)+'%'; return Math.round(v).toLocaleString('ko-KR')+((o && o.suf)||''); }
 function svgOpen(w, h, label, cls){ return '<svg class="vz-svg'+(cls?' '+cls:'')+'" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" role="img" aria-label="'+e(label)+'" focusable="false">'; }
 
-/* 분포 막대 + 중앙값 눈금 + 내 위치(마름모) + 걸러진 몫(o.sub)
-   vals: 숫자 배열(결측 제외됨). o: {w,h,bins,min,max,mine,median(null이면 생략, undefined면 계산),sub,unit,fmt,label,discrete,cats,suf,minN}
-   o.discrete: 정수 범주(0..max). o.cats: 범주 라벨 배열 */
-function vzHist(vals, o){
-  o = o||{}; vals = (vals||[]).filter(num).map(Number);
-  var W = o.w||310, H = o.h||72, AX = 14, TOP = 12, n = vals.length;
-  if (!n) return '<p class="vz-na">'+e(o.empty||'자료가 없어서 그리지 않았어요')+'</p>';
-  var min = o.min!=null ? o.min : (o.unit==='pct' ? 0 : Math.min(0, Math.min.apply(null, vals)));
-  var max = o.max!=null ? o.max : (o.unit==='pct' ? 100 : Math.max.apply(null, vals));
-  var bins, nb, idx;
-  if (o.discrete){ nb = Math.round(max - min) + 1; idx = function(v){ return Math.max(0, Math.min(nb-1, Math.round(v - min))); }; }
-  else { nb = o.bins || 10; var span = (max - min) || 1; idx = function(v){ var i = Math.floor((v - min)/span*nb); return Math.max(0, Math.min(nb-1, i)); }; }
-  bins = []; for (var i=0;i<nb;i++) bins.push(0); vals.forEach(function(v){ bins[idx(v)]++; });
-  var sub = null; if (o.sub){ sub = []; for (var k=0;k<nb;k++) sub.push(0); o.sub.filter(num).forEach(function(v){ sub[idx(+v)]++; }); }
-  var mx = Math.max.apply(null, bins) || 1, gap = nb > 30 ? 1 : 2, bw = (W - gap*(nb-1))/nb, ph = H - AX - TOP;
-  var mineBin = num(o.mine) ? idx(+o.mine) : -1;
-  var med = o.median===undefined ? (n >= (o.minN||3) ? vzMedian(vals) : null) : o.median;
-  var binLab = function(i){ if (o.cats) return o.cats[i]; if (o.discrete) return (min+i)+(o.suf||''); var a = min + (max-min)*i/nb, b = min + (max-min)*(i+1)/nb; return fmtV(a, o)+'~'+fmtV(b, o); };
-  var s = svgOpen(W, H, o.label || ('분포 '+n+'개'), 'vz-hist');
-  for (var j=0;j<nb;j++){
-    var x = j*(bw+gap), c = bins[j], hh = c ? Math.max(2, c/mx*ph) : 0, y = TOP + ph - hh;
-    var cls = j===mineBin&&!o.markOnly ? 'vz-me' : (sub ? 'vz-all dim' : 'vz-all');
-    s += '<g data-bin="'+j+'"><rect class="'+cls+'" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hh.toFixed(1)+'" rx="1"/>';
-    if (sub && sub[j] && j!==mineBin){ var sh = Math.max(2, sub[j]/mx*ph); s += '<rect class="vz-sub" x="'+x.toFixed(1)+'" y="'+(TOP+ph-sh).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+sh.toFixed(1)+'" rx="1"/>'; }
-    s += '<title>'+e(binLab(j))+' · '+c+(o.unitN||'명')+(sub?' (조건에 맞는 '+sub[j]+(o.unitN||'명')+')':'')+'</title></g>';
+/* 막대, 선택한 구간의 설명, 표는 항상 같은 경계를 쓴다. */
+function distribution(vals, o={}){
+  const values = (vals||[]).filter(num).map(Number), pct = o.unit==='pct';
+  const min = o.min ?? (pct ? 0 : Math.min(0,...values));
+  const max = o.max ?? (pct ? 100 : Math.max(min,...values));
+  const n = max===min ? 1 : o.discrete ? Math.round(max-min)+1 : o.bins||10;
+  const index = v => Math.max(0,Math.min(n-1,o.discrete ? Math.round(v-min) : Math.floor((v-min)*n/((max-min)||1))));
+  function tally(series){
+    const counts = Array(n).fill(0);
+    for (const v of series) if (num(v)) counts[index(+v)]++;
+    return counts;
   }
-  s += '<line class="vz-base" x1="0" x2="'+W+'" y1="'+(TOP+ph+0.5)+'" y2="'+(TOP+ph+0.5)+'"/>';
-  var pos = function(v){ if (o.discrete) return (idx(v)+0.5)*(bw+gap) - gap/2; return Math.max(0, Math.min(W, (v - min)/((max-min)||1)*W)); };
-  if (num(med)){ var mxp = pos(med); s += '<line class="vz-med" x1="'+mxp.toFixed(1)+'" x2="'+mxp.toFixed(1)+'" y1="'+(TOP-2)+'" y2="'+(TOP+ph)+'"/>'; }
-  if (num(o.mine)){ var dx = pos(+o.mine), dy = TOP + ph + 6; s += '<path class="vz-dia" d="M'+dx.toFixed(1)+' '+(dy-5)+'l5 5-5 5-5-5z"/>'; }
-  s += '</svg>';
-  /* 글자는 HTML로(그림을 늘려도 찌그러지지 않게) */
-  var lo = o.cats ? o.cats[0] : (o.discrete ? min+(o.suf||'') : fmtV(min, o)), hi = o.cats ? o.cats[nb-1] : (o.discrete ? max+(o.suf||'') : fmtV(max, o));
-  var medP = num(med) ? pos(med)/W*100 : 50, hideLo = medP < 30 ? ' style="visibility:hidden"' : '', hideHi = medP > 70 ? ' style="visibility:hidden"' : '';
-  var medTxt = num(med) ? '<span class="vz-medl" style="left:'+(pos(med)/W*100).toFixed(1)+'%">중앙값 '+e(o.discrete && o.cats ? o.cats[idx(med)] : fmtV(med, o))+'</span>' : '';
-  return '<div class="vz-fig vz-histw" style="--vzh:'+H+'px">'+s+'<div class="vz-ax"><span'+hideLo+'>'+e(lo)+'</span>'+medTxt+'<span'+hideHi+'>'+e(hi)+'</span></div></div>';
+  const count = tally(values), sub = o.sub ? tally(o.sub) : null;
+  const integers = !pct && Number.isInteger(min) && Number.isInteger(max) && max-min>=n && values.every(Number.isInteger);
+  const fmt = v => fmtV(v, o);
+  function label(i){
+    if (o.cats) return o.cats[i];
+    if (o.discrete) return (min+i)+(o.suf||'');
+    if (min===max) return fmt(min);
+    const a = min+(max-min)*i/n, b = min+(max-min)*(i+1)/n;
+    if (integers){
+      const first = Math.ceil(a), last = i===n-1 ? max : Math.ceil(b)-1;
+      return first===last ? fmt(first) : fmt(first)+'~'+fmt(last);
+    }
+    const edge = v => pct ? fmt(v) : v.toLocaleString('ko-KR',{maximumFractionDigits:4})+(o.suf||'');
+    return edge(a)+' 이상 '+edge(b)+(i===n-1?' 이하':' 미만');
+  }
+  return {values,min,max,n,index,count,sub,labels:count.map((_,i)=>label(i)),fmt};
+}
+
+/* 숫자와 조작 영역은 HTML에 두어 폭이 바뀌어도 글자와 터치 높이를 유지한다.
+   웹 명부의 필터가 data-bin과 data-web-tip을 사용한다. */
+function probes(items, label){
+  const buttons = items.map((p,i)=>{
+    const attrs = p.bin==null ? '' : ' data-bin="'+p.bin+'"';
+    const unit = p.unit ? '<span class="vz-peak-unit">'+e(p.unit)+'</span>' : '';
+    const count = p.count==null ? '' : '<b class="vz-count" aria-hidden="true" style="bottom:'+p.height+'%">'+p.count+unit+'</b>';
+    return '<button type="button" class="vz-hit"'+attrs+' data-web-mark="1" data-web-tip="'+e(p.text)+'" aria-label="'+e(p.text)+'" tabindex="'+(i?-1:0)+'">'+count+'</button>';
+  }).join('');
+  return '<div class="vz-probes" role="group" aria-label="'+e(label)+'" aria-description="왼쪽과 오른쪽 방향키로 구간을 이동할 수 있어요." style="--vz-size:'+items.length+'">'+buttons+'</div>';
+}
+function readout(key){
+  return '<div class="vz-reading"><div class="vz-key">'+key+'</div><span class="vz-point" hidden></span></div>';
+}
+
+function vzHist(vals, o){
+  o = o||{};
+  const {values,min,max,n,index,count,sub,labels,fmt} = distribution(vals,o);
+  if (!values.length) return '<p class="vz-na">'+e(o.empty||'자료가 없어서 그리지 않았어요')+'</p>';
+  const W=o.w||310, H=o.h||72, unit=o.unitN||'명', step=W/n, gap=Math.min(step*.18,4);
+  const mx=Math.max(...count), med=o.median===undefined ? (values.length>=(o.minN||3)?vzMedian(values):null) : o.median;
+  const mine=num(o.mine)?index(+o.mine):-1;
+  const pos = v => o.discrete || min===max ? (index(v)+.5)/n*100 : Math.max(0,Math.min(100,(v-min)/(max-min)*100));
+  const label=o.label||('분포 '+values.length+unit);
+  const shown=sub||count, peak=shown.indexOf(Math.max(...shown));
+  const controls=[];
+  let svg = svgOpen(W,H,label,'vz-hist');
+  count.forEach((c,i)=>{
+    const x = i*step + gap/2;
+    const rect = (amount,cls) => {
+      const h = amount ? Math.max(1,amount/mx*H) : 0;
+      return '<rect class="'+cls+'" x="'+x.toFixed(2)+'" y="'+(H-h).toFixed(2)+'" width="'+(step-gap).toFixed(2)+'" height="'+h.toFixed(2)+'" rx="1.5"/>';
+    };
+    svg += rect(c, sub?'vz-all dim':i===mine&&!o.markOnly?'vz-me':'vz-all');
+    if (sub && sub[i]) svg+=rect(sub[i],'vz-sub');
+    const text = labels[i]+' · '+(sub?'선택 '+sub[i]+unit+' / 전체 ':'')+c+unit;
+    controls.push({bin:i,text,count:shown[i],height:shown[i]/mx*100,unit:i===peak?unit:null});
+  });
+  if (num(med)){
+    const x=(pos(med)*W/100).toFixed(2);
+    svg += '<line class="vz-med" x1="'+x+'" x2="'+x+'" y1="0" y2="'+H+'"/>';
+  }
+  svg += '</svg>';
+  const medianText = o.discrete && o.cats ? o.cats[index(med)] : num(med) ? fmt(med) : '';
+  const key = '<span>'+(sub?'선택한 ':'')+(unit==='명'?'인원':unit==='곳'?'지역 수':'개수')+'('+e(unit)+')</span>'
+    +(num(med)?'<span class="vz-reference">중앙값 <strong>'+e(medianText)+'</strong></span>':'')
+    +(mine<0||o.markOnly?'':'<span class="vz-location">'+(unit==='명'?'이 의원 ':'이 지역 ')+e(fmt(o.mine))+'</span>');
+  const marker = mine<0 ? '' : '<i class="vz-pin" aria-hidden="true" style="left:'+pos(o.mine)+'%"></i>';
+  let ticks;
+  if(o.discrete && n<=10){
+    ticks = '<div class="vz-ax vz-discrete">'+labels.map(l=>'<span>'+e(l)+'</span>').join('')+'</div>';
+  } else {
+    const lo = o.cats || o.discrete ? labels[0] : fmt(min), hi = o.cats || o.discrete ? labels[n-1] : fmt(max);
+    const mid = !o.discrete && n>1 && (o.unit==='pct'||Number.isInteger((max+min)/2)) ? '<span>'+e(fmt((min+max)/2))+'</span>' : '';
+    ticks = '<div class="vz-ax"><span>'+e(lo)+'</span>'+mid+(n>1?'<span>'+e(hi)+'</span>':'')+'</div>';
+  }
+  return '<div class="vz-fig vz-histw'+(n>10?' vz-dense':'')+'" style="--vzh:'+H+'px">'+readout(key)
+    +'<div class="vz-plot">'+svg+marker+probes(controls,label)+'</div>'+ticks+'</div>';
+}
+
+/* 한 번의 탭으로 그래프에 들어가고 방향키로 값을 읽는다. */
+if (typeof document!=='undefined'){
+  function inspect(hit, moveFocus){
+    const fig = hit.closest('.vz-fig'), point=fig.querySelector('.vz-point');
+    if (!point) return;
+    const current=fig.querySelector('.vz-hit[tabindex="0"]');
+    if (moveFocus && current!==hit){
+      if (current) current.tabIndex=-1;
+      hit.tabIndex=0;
+    }
+    if (document.documentElement.dataset.ui==='web' && hit.closest('#app .pg')) return;
+    point.textContent=hit.dataset.webTip;
+    point.hidden=false;
+    fig.querySelector('.vz-key').hidden=true;
+  }
+  function clear(fig){
+    const point=fig.querySelector('.vz-point');
+    if (point) { point.hidden=true; fig.querySelector('.vz-key').hidden=false; }
+  }
+  ['click','focusin','pointerover'].forEach(type=>document.addEventListener(type,ev=>{
+    const hit=ev.target.closest?.('.vz-hit');
+    if (!hit || (type==='pointerover' && ev.pointerType!=='mouse')) return;
+    // 터치 중에 설명이 늘어나면 손가락 아래의 막대가 이동한다.
+    if (type==='focusin' && !hit.matches(':focus-visible')) return;
+    inspect(hit,type!=='pointerover');
+  }));
+  document.addEventListener('pointerout',ev=>{
+    const hit=ev.target.closest?.('.vz-hit');
+    if (hit && ev.pointerType==='mouse' && !hit.parentNode.contains(ev.relatedTarget) && !hit.parentNode.contains(document.activeElement)) clear(hit.closest('.vz-fig'));
+  });
+  document.addEventListener('focusout',ev=>{
+    const hit=ev.target.closest?.('.vz-hit');
+    if (hit && !hit.parentNode.contains(ev.relatedTarget)) clear(hit.closest('.vz-fig'));
+  });
+  document.addEventListener('keydown',ev=>{
+    const hit=ev.target.closest?.('.vz-hit');
+    if (!hit || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    if (ev.key==='Escape') { clear(hit.closest('.vz-fig')); return; }
+    const next={ArrowLeft:hit.previousElementSibling,ArrowRight:hit.nextElementSibling,Home:hit.parentNode.firstElementChild,End:hit.parentNode.lastElementChild}[ev.key];
+    if (next) { ev.preventDefault(); next.focus({preventScroll:true}); }
+  });
 }
 
 /* 축 없는 추이선. vals에 null이 있으면 끊어요. 마지막 점 진하게 */
@@ -78,21 +173,33 @@ function vzTicks(vals, o){
 /* 회기별: pairs=[[참여, 전체]...]. o.bars면 세로 막대(0~100%) + o.median(회기별 중앙값 배열, 짧은 가로 눈금)
    분모 0/결측은 비워요. o.labels: 회기 라벨 */
 function vzCells(pairs, o){
-  o = o||{}; var W = o.w||310, H = o.h||56; pairs = pairs||[]; var n = pairs.length; if (!n) return '<p class="vz-na">자료 없음</p>';
-  var g = 2, bw = (W - g*(n-1))/n, AX = o.bars ? 12 : 0, ph = H - AX;
-  var s = svgOpen(W, H, o.label || '회기별 기록', 'vz-cells');
-  pairs.forEach(function(p, i){
-    var x = i*(bw+g), lab = (o.labels && o.labels[i]) || ('#'+(i+1));
-    if (!p || !num(p[1]) || !p[1]){ s += '<rect class="vz-gap" x="'+x.toFixed(1)+'" y="'+(o.bars?ph-1:0)+'" width="'+bw.toFixed(1)+'" height="'+(o.bars?1:ph)+'"><title>'+e(lab)+' · 기록 없음</title></rect>'; return; }
-    var r = p[0]/p[1];
-    if (o.bars){ var hh = Math.max(r ? 1.5 : 0, r*ph); s += '<rect class="vz-pri" x="'+x.toFixed(1)+'" y="'+(ph-hh).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hh.toFixed(1)+'"><title>'+e(lab)+' · 참여 '+p[0]+'/'+p[1]+'건 ('+f1(r*100)+'%)</title></rect>';
-      var md = o.median && o.median[i]; if (num(md)){ var my = ph - md/100*ph; s += '<line class="vz-medt" x1="'+(x-1).toFixed(1)+'" x2="'+(x+bw+1).toFixed(1)+'" y1="'+my.toFixed(1)+'" y2="'+my.toFixed(1)+'"/>'; } }
-    else s += '<rect class="vz-pri" x="'+x.toFixed(1)+'" y="0" width="'+bw.toFixed(1)+'" height="'+ph+'" opacity="'+(0.15+0.85*r).toFixed(2)+'"><title>'+e(lab)+' · '+p[0]+'/'+p[1]+'</title></rect>';
+  o = o||{};
+  if (!pairs?.length) return '<p class="vz-na">자료 없음</p>';
+  const W=o.w||310, H=o.h||56, n=pairs.length, step=W/n, gap=Math.min(3,step*.2);
+  const label=o.label||'회기별 기록', controls=[];
+  let svg=svgOpen(W,H,label,'vz-cells');
+  pairs.forEach((p,i)=>{
+    const x=i*step+gap/2, w=step-gap, period=o.labels?.[i]||String(i+1);
+    const known = p && num(p[0]) && num(p[1]) && +p[1]>0;
+    const rate = known ? p[0]/p[1] : null, med = o.median?.[i];
+    let text=period+' · '+(known ? p[0]+'/'+p[1]+'건 ('+f1(rate*100)+'%)' : '기록 없음');
+    if (o.bars && num(med)) text+=' · 중앙값 '+f1(med)+'%';
+    controls.push({text});
+    if (known){
+      const h=o.bars ? rate*H : H;
+      svg+='<rect class="vz-pri" x="'+x.toFixed(2)+'" y="'+(H-h).toFixed(2)+'" width="'+w.toFixed(2)+'" height="'+h.toFixed(2)+'" rx="1.5" opacity="'+(o.bars?1:.15+.85*rate)+'"/>';
+    } else {
+      svg+='<rect class="vz-gap" x="'+x.toFixed(2)+'" y="0" width="'+w.toFixed(2)+'" height="'+H+'" opacity=".4"/>';
+    }
+    if (o.bars && num(med)){
+      const y=(H-med/100*H).toFixed(2);
+      svg+='<line class="vz-medt" x1="'+x.toFixed(2)+'" x2="'+(x+w).toFixed(2)+'" y1="'+y+'" y2="'+y+'"/>';
+    }
   });
-  if (o.bars) s += '<line class="vz-base" x1="0" x2="'+W+'" y1="'+(ph+0.5)+'" y2="'+(ph+0.5)+'"/>';
-  s += '</svg>';
-  var ax = o.bars && o.labels ? '<div class="vz-ax"><span>'+e(o.labels[0])+'</span><span>'+e(o.labels[n-1])+'</span></div>' : '';
-  return '<div class="vz-fig vz-cellsw" style="--vzh:'+H+'px">'+s+ax+'</div>';
+  svg+='</svg>';
+  const axis=o.bars && o.labels ? '<div class="vz-ax"><span>'+e(o.labels[0])+'</span>'+(n>1?'<span>'+e(o.labels[n-1])+'</span>':'')+'</div>' : '';
+  const key=o.bars?'<span>참여율 0~100%</span>':'<span>회기별 표결</span>';
+  return '<div class="vz-fig vz-cellsw" style="--vzh:'+H+'px">'+readout(key)+'<div class="vz-plot">'+svg+probes(controls,label)+'</div>'+axis+'</div>';
 }
 
 /* 네모 표식 줄. arr: 'same'|'diff'|'none' 또는 {s, t(풍선)} */
@@ -115,9 +222,17 @@ function vzBand(pos, med, o){
 
 /* 가로 막대 목록: parts=[{k, v, sub}], 같은 척도(o.max). 정렬하지 않아요(넘겨준 순서 그대로) */
 function vzBarsH(parts, o){
-  o = o||{}; parts = parts||[]; if (!parts.length) return '<p class="vz-na">자료 없음</p>';
-  var mx = o.max || Math.max.apply(null, parts.map(function(p){ return p.v||0; })) || 1;
-  return '<div class="vz-fig vz-barsh" role="img" aria-label="'+e(o.label || parts.map(function(p){ return p.k+' '+fmtV(p.v||0, o); }).join(', '))+'">'+parts.map(function(p){ var w = Math.max(p.v ? 0.6 : 0, (p.v||0)/mx*100); return '<div class="vz-bh"><span class="vz-bhk">'+e(p.k)+'</span><span class="vz-bht"><i style="width:'+w.toFixed(1)+'%'+(p.c?';background:'+e(p.c):'')+'"></i></span><b class="vz-bhv">'+e(fmtV(p.v||0, o))+'</b></div>'; }).join('')+'</div>';
+  o = o||{};
+  if (!parts?.length) return '<p class="vz-na">자료 없음</p>';
+  const max=o.max||Math.max(...parts.map(p=>num(p.v)?+p.v:0))||1;
+  const value=p=>num(p.v)?fmtV(p.v,o):'자료 없음';
+  const title=o.label||parts.map(p=>p.k+' '+value(p)).join(', ');
+  const rows=parts.map(p=>{
+    const missing=!num(p.v), w=missing?0:Math.min(100,Math.max(0,+p.v/max*100));
+    const fill=missing?'':'<i style="width:'+w.toFixed(2)+'%'+(p.c?';background:'+e(p.c):'')+'"></i>';
+    return '<div class="vz-bh"'+(missing?' data-missing':'')+'><span class="vz-bhk">'+e(p.k)+'</span><span class="vz-bht">'+fill+'</span><b class="vz-bhv">'+e(value(p))+'</b></div>';
+  });
+  return '<div class="vz-fig vz-barsh" role="group" aria-label="'+e(title)+'">'+rows.join('')+'</div>';
 }
 
 /* 시·도 칸 지도: items=[{key, name, col, row, sub, on}] → 버튼 격자 (그 자체가 입력) */
@@ -129,13 +244,13 @@ function vzTiles(items, o){
 /* 구성 띠(작게): parts=[{k, v}], o: {top(앞에서 n개 그대로, 나머지 "그 밖"), h, unit, fmt, label, total}
    색은 잉크 블루 명도 단계 + 회색. 범례는 한 줄씩 금액과 % */
 function vzStackMini(parts, o){
-  o = o||{}; parts = (parts||[]).filter(function(p){ return num(p.v) && p.v > 0; }); var t = o.total || parts.reduce(function(a,p){ return a+p.v; }, 0); if (!t) return '<p class="vz-na">자료 없음</p>';
-  var top = o.top || 3, head = parts.slice(0, top), rest = parts.slice(top).reduce(function(a,p){ return a+p.v; }, 0);
+  o = o||{}; parts = (parts||[]).filter(function(p){ return num(p.v) && p.v > 0; }); var t = o.total || parts.reduce(function(a,p){ return a+Number(p.v); }, 0); if (!t || !parts.length) return '<p class="vz-na">자료 없음</p>';
+  var top = o.top || 3, head = parts.slice(0, top), rest = parts.slice(top).reduce(function(a,p){ return a+Number(p.v); }, 0);
   if (rest > 0) head.push({k:o.restLabel||'그 밖', v:rest, rest:1});
   var PAL = ['#3F6FC4','#C2577A','#2E8B6E','#D07A3E','#7A62B8','#3A9AA8'], isRest = function(p){ return p.rest || /^그 ?밖/.test(p.k||''); }, col = function(p, i){ return isRest(p) ? '' : (p.c || PAL[i % PAL.length]); }, sty = function(p, i){ var c = col(p, i); return c ? 'background:'+e(c)+';' : ''; };
   var H = o.h || 12;
-  var bar = '<div class="vz-stk" role="img" aria-label="'+e(o.label || head.map(function(p){ return p.k+' '+Math.round(p.v/t*100)+'%'; }).join(', '))+'" style="height:'+H+'px">'+head.map(function(p, i){ return '<i class="'+(isRest(p)?'vz-srest':'vz-sc')+'" style="'+sty(p, i)+'width:'+(p.v/t*100).toFixed(2)+'%" title="'+e(p.k)+' '+Math.round(p.v/t*100)+'%"></i>'; }).join('')+'</div>';
-  var leg = o.legend===false ? '' : '<div class="vz-stkleg">'+head.map(function(p, i){ return '<span><i class="'+(isRest(p)?'vz-srest':'vz-sc')+'" style="'+sty(p, i)+'"></i>'+e(p.k)+' <b>'+e(o.fmt ? o.fmt(p.v) : fmtV(p.v, o))+'</b> <em>'+Math.round(p.v/t*100)+'%</em></span>'; }).join('')+'</div>';
+  var bar = '<div class="vz-stk" role="img" aria-label="'+e(o.label || head.map(function(p){ return p.k+' '+f1(p.v/t*100)+'%'; }).join(', '))+'" style="height:'+H+'px">'+head.map(function(p, i){ return '<i class="'+(isRest(p)?'vz-srest':'vz-sc')+'" style="'+sty(p, i)+'width:'+(p.v/t*100).toFixed(2)+'%" title="'+e(p.k)+' '+f1(p.v/t*100)+'%"></i>'; }).join('')+'</div>';
+  var leg = o.legend===false ? '' : '<div class="vz-stkleg">'+head.map(function(p, i){ return '<span><i class="'+(isRest(p)?'vz-srest':'vz-sc')+'" style="'+sty(p, i)+'"></i>'+e(p.k)+' <b>'+e(o.fmt ? o.fmt(p.v) : fmtV(p.v, o))+'</b> <em>'+f1(p.v/t*100)+'%</em></span>'; }).join('')+'</div>';
   return '<div class="vz-fig vz-stkw">'+bar+leg+'</div>';
 }
 
@@ -146,10 +261,8 @@ function vzTable(caption, head, rows, o){
 }
 /* 히스토그램 표: vzHist와 같은 구간으로 */
 function vzHistRows(vals, o){
-  o = o||{}; vals = (vals||[]).filter(num).map(Number); var min = o.min!=null?o.min:(o.unit==='pct'?0:0), max = o.max!=null?o.max:(o.unit==='pct'?100:Math.max.apply(null, vals.concat([1])));
-  var nb = o.discrete ? Math.round(max-min)+1 : (o.bins||10), c = []; for (var i=0;i<nb;i++) c.push(0);
-  vals.forEach(function(v){ var k = o.discrete ? Math.round(v-min) : Math.floor((v-min)/((max-min)||1)*nb); c[Math.max(0, Math.min(nb-1, k))]++; });
-  return c.map(function(n, i){ var lab = o.cats ? o.cats[i] : o.discrete ? (min+i)+(o.suf||'') : fmtV(min+(max-min)*i/nb, o)+' ~ '+fmtV(min+(max-min)*(i+1)/nb, o); return [lab, n+(o.unitN||'명')]; });
+  const {count,labels} = distribution(vals,o||{});
+  return count.map((n,i)=>[labels[i],n+(o?.unitN||'명')]);
 }
 
 /* 그림 카드: 제목(링크 가능) + 그림 + 한 줄 글 + 표로 보기 */
@@ -166,5 +279,6 @@ function vzCard(o){
     + vzLegend(o.legend) + o.body + (o.meta?'<p class="vz-meta">'+o.meta+'</p>':'') + (o.note?'<p class="vz-note">'+o.note+'</p>':'') + (o.table||'') + (o.info && window.UI && UI.foot ? UI.foot(o.info) : '') + '</figure>';
 }
 
+window.vzDistribution = distribution;
 window.vzMedian = vzMedian; window.vzHist = vzHist; window.vzSpark = vzSpark; window.vzTicks = vzTicks; window.vzCells = vzCells; window.vzMarks = vzMarks; window.vzBand = vzBand; window.vzBarsH = vzBarsH; window.vzTiles = vzTiles; window.vzStackMini = vzStackMini; window.vzTable = vzTable; window.vzHistRows = vzHistRows; window.vzCard = vzCard; window.vzLegend = vzLegend;
 })();

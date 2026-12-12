@@ -11,6 +11,25 @@ var CSS = [
 '.ui-h2 small{font-size:13px;font-weight:500;color:var(--ink3)}',
 '.ui-sub{font-size:15px;color:var(--ink2);margin:0 0 10px;line-height:1.5}',
 '.ui-fine{font-size:13px;color:var(--ink2);line-height:1.5;margin:6px 0}',
+/* 공통 검색 결과 */
+`.finder-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.finder-list{overscroll-behavior:contain;overflow-wrap:anywhere;text-align:start;color:var(--ink)}
+.finder-list[hidden]{display:none!important}
+.finder-list .finder-label{padding:10px 14px 6px;background:var(--bg2);color:var(--ink2);font-size:12px;line-height:18px;font-weight:650}
+.finder-list .finder-note{margin:0;padding:14px;color:var(--ink2);font-size:14px;line-height:1.6}
+html[data-ui] :is(#sg,#iaSearchHits,#webSearchResults).finder-list a{display:flex;align-items:center;flex-wrap:nowrap;gap:11px;min-height:46px;padding:9px 14px;text-decoration:none;font-size:15px;line-height:1.4;color:var(--ink);border-bottom:none;word-break:keep-all;text-align:start}
+.finder-list a+a{border-top:1px solid var(--rule2)}
+.finder-list a>span{min-width:0}
+.finder-list strong{display:block;font-size:inherit;font-weight:620;color:inherit}
+.finder-list small{display:block;margin-top:3px;font-size:13px;line-height:1.5;color:var(--ink2)}
+.finder-list img{flex:none;object-fit:cover;object-position:50% 18%;border-radius:6px;background:var(--bg2)}
+.finder-list a:hover{background:var(--bg2)}
+.finder-list a[aria-selected=true]{outline:2px solid var(--accent);outline-offset:-2px;background:var(--accent-soft)}
+.finder-sheet .finder-field{position:sticky;top:0;background:var(--bg);padding:2px 2px 8px;z-index:1}
+.finder-sheet #iaSearchInput{min-height:48px;font-size:16px}
+.finder-sheet #iaSearchHits{margin-top:0;scroll-margin-top:58px}
+.finder-sheet .ui-sbd{scroll-padding-block-start:58px}
+@media(max-width:720px){.ui-sheet.finder-sheet{height:min(78dvh,var(--finder-height,78dvh));bottom:var(--finder-bottom,0px)}}`,
 /* F-1 리스트 행 */
 '.ui-list{margin:6px 0 0}.ui-list:not(.rowset){border-top:1px solid var(--rule2)}',
 '.ui-row{display:flex;align-items:center;gap:12px;min-height:72px;padding:10px 4px;border-bottom:1px solid var(--rule2);color:var(--ink);text-decoration:none;background:none;width:100%;text-align:left;font:inherit;cursor:pointer;border-left:0;border-right:0;border-top:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;transition:background .1s}',
@@ -430,12 +449,12 @@ function sheet(o){
   CUR = {sh:sh, dim:dim, opener:opener, onClose:o.onClose, prevOv:prevOv, pushed:false};
   inertBg(true);
   try{ var st = Object.assign({}, history.state||{}, {uiSheet:1}); history.pushState(st, ''); CUR.pushed = true; }catch(x){}
-  requestAnimationFrame(function(){ dim.classList.add('on'); sh.classList.add('on'); var h2 = sh.querySelector('h2'); if (h2) h2.focus({preventScroll:true}); });
+  requestAnimationFrame(function(){ dim.classList.add('on'); sh.classList.add('on'); var h2 = sh.querySelector('h2'); if (h2 && !sh.contains(document.activeElement)) h2.focus({preventScroll:true}); });
   dim.addEventListener('click', function(){ close(); });
   sh.querySelector('.ui-x').addEventListener('click', function(){ close(); });
   sh.addEventListener('keydown', function(ev){
     if (ev.key==='Escape'){ ev.preventDefault(); close(); return; }
-    if (ev.key==='Tab'){ var f = [].filter.call(sh.querySelectorAll('a[href],button:not([disabled]),input,select,textarea,[tabindex]:not([tabindex="-1"])'), function(x){ return x.offsetParent!==null; }); if (!f.length) return; var a = f[0], z = f[f.length-1], ae = document.activeElement, inL = f.indexOf(ae) >= 0; if (ev.shiftKey && (ae===a || !inL)){ ev.preventDefault(); z.focus(); } else if (!ev.shiftKey && (ae===z || !inL)){ ev.preventDefault(); a.focus(); } }
+    if (ev.key==='Tab'){ var f = [].filter.call(sh.querySelectorAll('a[href],button:not([disabled]),input,select,textarea,[tabindex]:not([tabindex="-1"])'), function(x){ return x.tabIndex>=0 && x.offsetParent!==null; }); if (!f.length) return; var a = f[0], z = f[f.length-1], ae = document.activeElement, inL = f.indexOf(ae) >= 0; if (ev.shiftKey && (ae===a || !inL)){ ev.preventDefault(); z.focus(); } else if (!ev.shiftKey && (ae===z || !inL)){ ev.preventDefault(); a.focus(); } }
   });
   /* 아래로 끌어 닫기 */
   var y0 = null, dy = 0, grip = sh.querySelector('.ui-shd');
@@ -481,18 +500,18 @@ const NAV = (()=>{
   const item=(id,owner,href,title,synonyms=[],extra={})=>Object.freeze({id,owner,href,title,label:title,synonyms:Object.freeze(synonyms),...extra});
   const entries=Object.freeze([
     item('home','home','#/','홈',[],{primary:true}),
-    item('assembly','asm','#/의원','국회의원',['의원 299명','의원 명부'],{primary:true}),
+    item('assembly','asm','#/의원','국회의원',['의원','의원 299명','의원 명부','의원 비교','국회의원 비교','의원 비교함'],{primary:true}),
     item('leaders','head','#/단체장','단체장',['단체장 명부','시도지사','시장 군수 구청장'],{primary:true}),
     item('neighborhood','area',my,'우리 동네',['동네 고르기','동네 한 장'],{primary:true,base:'#/my'}),
     item('district','map','#/지역구','지도',['지역구 지도','의원 지역구','선거구'],{primary:true,label:'지역구 지도'}),
     item('bills','asm','#/법안','법안',['법안·표결','의안','법안 검색','국회 법안'],{hub:true,menu:'records'}),
     item('speech','asm','#/발언','국회 회의 발언',['회의 발언','국회의원 발언','발언','말말말'],{hub:true,menu:'records'}),
-    item('partyVotes','home','#/홈/votes','정당별 표결',['찬반이 갈린 표결','정당은 어떻게 투표했나'],{menu:'records'}),
+    item('partyVotes','home','#/홈/votes','정당별 표결',['표결','찬반이 갈린 표결','정당은 어떻게 투표했나'],{menu:'records'}),
     item('pledges','head','#/공약','단체장 공약',['공약','공약 찾기','선거 공약'],{hub:true,menu:'records'}),
     item('leaderQuotes','head','#/단체장발언','단체장 언론 발언',['실린 말','단체장 발언','언론 발언','시장 발언'],{hub:true,menu:'records'}),
     item('matching','asm','#/매칭','내 표결과 비교',['나와 같은 의원','표결 매칭','매칭'],{menu:'tools'}),
     item('favorites','asm','#/내의원','관심 의원',['관심 의원 소식','내 의원','별표'],{menu:'tools'}),
-    item('compare',null,'#/compare','비교함',['비교','비교 화면'],{menu:'tools'}),
+    item('compare',null,'#/compare','동네 비교',['비교','비교함','비교 화면','동네 비교함'],{menu:'tools'}),
     item('report','asm','#/성적표','의원별 활동표',['의정 활동표','성적표','활동표'],{menu:'tools'}),
     item('budget','area',ctx=>area('#/예산',ctx),'예산',['예산 한눈에','지역 예산'],{base:'#/예산',menu:'area'}),
     item('council','area',ctx=>area('#/의회',ctx),'지방의회 경비',['의회 살림','지방의회','의회 경비'],{base:'#/의회',menu:'area'}),
@@ -521,8 +540,17 @@ const NAV = (()=>{
     return matched||get('home');
   }
   function hub(owner){return entries.filter(x=>x.hub&&x.owner===owner);}
-  function search(query){const norm=q=>String(q).normalize('NFC').toLowerCase().replace(/[\s·・_-]+/g,'');const q=norm(query);if(!q)return [];
-    return entries.filter(x=>x.search!==false).map(x=>({x,score:[x.title,x.label,...x.synonyms].reduce((r,n)=>{const t=norm(n);return Math.max(r,t===q?3:t.startsWith(q)?2:t.includes(q)?1:0);},0)})).filter(r=>r.score).sort((a,b)=>b.score-a.score).map(({x})=>x);
+  function search(query){
+    const q=finderKey(query);
+    if (!q) return [];
+    const initials=/^[ㄱ-ㅎ]+$/.test(q);
+    const score=text=>{
+      const t=initials?finderCho(finderKey(text)):finderKey(text);
+      return t===q?3:t.startsWith(q)?2:t.includes(q)?1:0;
+    };
+    return entries.filter(x=>x.search!==false)
+      .map(x=>({x,score:Math.max(...[x.title,x.label,...x.synonyms].map(score))}))
+      .filter(r=>r.score).sort((a,b)=>b.score-a.score).map(({x})=>x);
   }
   return Object.freeze({entries,primary,get,link,resolve,hub,search});
 })();
@@ -563,24 +591,224 @@ function sheetDestination(ev){
   close(true,true);
   if(pushed)location.replace(target);else location.hash=target;
 }
-function openAppSearch(){
-  let people=[];
-  const sh=sheet({title:'검색',body:'<label class="ia-search-label" for="iaSearchInput">인물·동네·화면</label><input id="iaSearchInput" type="search" autocomplete="off" placeholder="이름, 동네, 화면 이름"><div id="iaSearchHits"></div>'});
-  const input=sh.querySelector('input'), hits=sh.querySelector('#iaSearchHits');
-  const areas=Object.entries(window.__URI__?.basic||{}).map(([cd,b])=>({t:b.sido+' '+b.name,href:'#/gu/'+cd}));
-  function paint(){
-    const q=input.value.trim();
-    const chosen=q?NAV.search(q).slice(0,5):NAV.entries.filter(x=>x.menu==='records');
-    const matches=q?people.concat(areas).filter(x=>(x.k||x.t).includes(q)).slice(0,8):[];
-    hits.innerHTML=(chosen.length?'<h3>화면</h3>'+menuRows(chosen):'')+(matches.length?'<h3>인물·동네</h3><div class="rowset">'+matches.map(x=>row({href:x.href,t:e(x.t),s:e(x.s||''),variant:'inset'})).join('')+'</div>':'');
-    if(!hits.firstChild)hits.textContent='검색 결과가 없어요.';
-  }
-  input.addEventListener('input',paint);input.addEventListener('keydown',ev=>{const first=hits.querySelector('a');if(first&&ev.key==='Enter'){ev.preventDefault();first.click();}else if(first&&ev.key==='ArrowDown'){ev.preventDefault();first.focus();}});
-  sh.addEventListener('click',sheetDestination);
-  if(typeof localSearchItems==='function')localSearchItems(items=>{people=items;if(sh.isConnected)paint();});
-  paint();requestAnimationFrame(()=>input.focus({preventScroll:true}));
+/* 홈, 상단 검색, 휴대폰 검색이 같은 색인과 우선순위를 쓴다. */
+const SEARCH_ICON = '<svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="m13.5 13.5 4.5 4.5"/></svg>';
+const finderInitials = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+function finderKey(raw){
+  return raw.normalize('NFC').toLowerCase().replace(/[\s·・.,/_-]+/g,'')
+    .replace(/(서울|부산|대구|인천|대전|광주|울산)(?:특별시|광역시|시(?!장))/g,'$1')
+    .replace(/세종특별자치시/g,'세종시')
+    .replace(/(경기|강원|전북|제주)(?:특별자치)?도/g,'$1')
+    .replace(/(충|전|경)[청라상](남|북)도/g,'$1$2');
 }
-
+function finderCho(text){
+  return text.replace(/[가-힣]/g,c=>finderInitials[Math.floor((c.charCodeAt(0)-0xac00)/588)]);
+}
+function finderAliases(item,words){
+  if (!item.person){
+    // 성수1가1동, 성수2가3동 등은 '성수동'으로도 찾는다.
+    return words.at(-1).replace(/제?[\d·.]+가(?:제?\d+)?동$/,'동');
+  }
+  const [name,job]=words, area=(item.s||'').split(' · ')[0];
+  if (job==='시·도지사'){
+    const short=decodeURIComponent(item.href.split('/').at(-1));
+    return area+(/도$/.test(area)?'지사':'장')+' '+short+(/도$/.test(area)?'도지사':'시장');
+  }
+  if (job==='의원') return name+' 국회의원';
+  return area.replace(/[시군구]$/,'')+job;
+}
+function finderIndex(items){
+  const index=[], seen=new Set();
+  for (const item of items){
+    if (seen.has(item.href)) continue;
+    seen.add(item.href);
+    const words=item.t.trim().split(/\s+/);
+    const name=finderKey(item.person?words[0]:words.at(-1)), title=finderKey(item.t);
+    const text=[item.k||item.t,item.person?item.s||'':'',finderAliases(item,words)].map(finderKey).join(' ');
+    // 초성은 이름이나 동네 이름만 검색한다. '박정 의원'은 'ㅂㅈㅇ'의 일치 항목이 아니다.
+    index.push({item, normal:[name,title,text], initials:[finderCho(name),item.person?'':finderCho(title),'']});
+  }
+  return index;
+}
+function finderMatches(index,query){
+  const q=finderKey(query);
+  if (!q) return [];
+  const initials=/^[ㄱ-ㅎ]+$/.test(q);
+  const terms=query.trim().split(/\s+/).map(finderKey).filter(Boolean);
+  const split=terms.length>1 && terms.every(t=>t.length>1);
+  const groups=[[],[],[]];
+  for (const row of index){
+    const [name,title,text]=initials?row.initials:row.normal;
+    const score=name===q||title===q?8:name.startsWith(q)?6:title.startsWith(q)?5:
+      initials?0:title.includes(q)?4:text.includes(q)?3:
+      split && terms.every(t=>text.includes(t))?2:0;
+    if (score) groups[row.item.person?0:1].push({item:row.item,score});
+  }
+  for (const entry of NAV.search(query)){
+    const exact=[entry.title,entry.label,...entry.synonyms].some(t=>(initials?finderCho(finderKey(t)):finderKey(t))===q);
+    groups[2].push({item:{t:entry.label,href:NAV.link(entry)},score:exact?9:4});
+  }
+  return groups.map((hits,i)=>({
+    label:['정치인','동네','메뉴'][i],
+    hits:hits.sort((a,b)=>b.score-a.score).slice(0,i===2?5:6)
+  })).filter(g=>g.hits.length).sort((a,b)=>b.hits[0].score-a.hits[0].score);
+}
+let finderData;
+function loadFinder(){
+  if (!finderData) finderData=new Promise(resolve=>{
+    const data=window.__URI__;
+    if (!data?.basic || typeof localSearchItems!=='function'){
+      resolve({index:[],error:'local'});
+      return;
+    }
+    const extras=Object.entries(data.basic).map(([cd,b])=>({t:b.sido+' '+b.name,s:'지역 살림',href:'#/gu/'+cd}));
+    for (const gu of Object.keys(data.seoulCommerce?.byCat?.['일반음식점']?.gu||{})){
+      extras.push({t:'서울 '+gu,s:'상권 이야기',href:'#/biz/'+gu});
+    }
+    localSearchItems((items,error)=>resolve({index:finderIndex(items.concat(extras)),error}));
+  });
+  return finderData;
+}
+function bindFinder(input,results,{inSheet=false}={}){
+  const host=input.parentElement;
+  let data, active=-1, composing=false, started=false, slowTimer;
+  const status=document.createElement('span');
+  status.className='finder-live';
+  status.setAttribute('role','status');
+  input.after(status);
+  input.setAttribute('role','combobox');
+  input.setAttribute('aria-controls',results.id);
+  input.setAttribute('aria-autocomplete','list');
+  input.setAttribute('aria-expanded','false');
+  input.setAttribute('enterkeyhint','search');
+  input.spellcheck=false;
+  results.classList.add('finder-list');
+  results.setAttribute('role','listbox');
+  results.setAttribute('aria-label','검색 결과');
+  function reset(){
+    active=-1;
+    input.removeAttribute('aria-activedescendant');
+    status.textContent='';
+  }
+  function hide(){
+    reset();
+    results.hidden=true;
+    input.setAttribute('aria-expanded','false');
+  }
+  function paint(){
+    const query=input.value.trim();
+    if (!inSheet && !query) return hide();
+    reset();
+    const groups=query ? finderMatches(data?.index||[],query) : [{
+      label:'기록 바로가기',
+      hits:NAV.entries.filter(x=>x.menu==='records').map(x=>({item:{t:x.label,href:NAV.link(x)}}))
+    }];
+    const note=!query?'':!data?'인물과 동네를 불러오는 중이에요.':
+      data.error==='members'?'의원 명부를 가져오지 못했어요. 페이지를 새로고침해 주세요.':
+      data.error?'인물과 동네 자료를 가져오지 못했어요. 페이지를 새로고침해 주세요.':
+      !groups.length?'검색 결과가 없어요. 이름, 초성이나 동 이름을 확인해 주세요.':'';
+    let count=0;
+    results.innerHTML=groups.map(group=>
+      '<div role="group" aria-label="'+group.label+'"><div class="finder-label" aria-hidden="true">'+group.label+'</div>'+
+      group.hits.map(({item})=>{
+        const portrait=item.photo?'<img src="'+e(item.photo)+'" alt="" width="34" height="40" loading="lazy">':'';
+        return '<a role="option" tabindex="-1" aria-selected="false" id="'+results.id+'-'+count+++'" href="'+e(item.href)+'">'+
+          portrait+'<span><strong>'+e(item.t)+'</strong>'+(item.s?'<small>'+e(item.s)+'</small>':'')+'</span></a>';
+      }).join('')+'</div>'
+    ).join('')+(note?'<p role="presentation" class="finder-note">'+note+'</p>':'');
+    results.hidden=false;
+    (inSheet?results.parentElement:results).scrollTop=0;
+    input.setAttribute('aria-expanded','true');
+    status.textContent=query?note||'검색 결과 '+count+'개':'';
+  }
+  function refresh(){
+    if (!started){
+      started=true;
+      slowTimer=setTimeout(()=>{
+        if (input.isConnected && !results.hidden && !data){
+          const note=results.querySelector('.finder-note');
+          if (note) note.textContent=status.textContent='명부를 불러오는 데 시간이 걸려요. 잠시만 기다려 주세요.';
+        }
+      },4500);
+      loadFinder().then(value=>{
+        clearTimeout(slowTimer);
+        data=value;
+        if (input.isConnected && !results.hidden && !composing) paint();
+      });
+    }
+    paint();
+  }
+  input.addEventListener('focus',refresh);
+  input.addEventListener('click',()=>{if (results.hidden && input.value) refresh();});
+  input.addEventListener('compositionstart',()=>{composing=true;});
+  input.addEventListener('compositionend',()=>{composing=false;if(document.activeElement===input)refresh();});
+  input.addEventListener('input',refresh);
+  input.addEventListener('keydown',ev=>{
+    if (ev.isComposing || composing || ev.keyCode===229){
+      if (ev.key==='Escape') ev.stopPropagation();
+      return;
+    }
+    if (ev.ctrlKey || ev.altKey || ev.metaKey) return;
+    if (ev.key==='Escape' && input.value){
+      ev.preventDefault(); ev.stopPropagation();
+      input.value='';
+      paint();
+      return;
+    }
+    if (results.hidden) return;
+    const options=results.querySelectorAll('a');
+    if (!options.length) return;
+    if (ev.key==='Enter'){
+      if (!input.value.trim() && active<0) return;
+      ev.preventDefault();
+      options[Math.max(active,0)].click();
+    } else if (ev.key==='ArrowDown'||ev.key==='ArrowUp'){
+      ev.preventDefault();
+      options[active]?.setAttribute('aria-selected','false');
+      active=ev.key==='ArrowDown'?(active+1)%options.length:active<=0?options.length-1:active-1;
+      const option=options[active];
+      option.setAttribute('aria-selected','true');
+      input.setAttribute('aria-activedescendant',option.id);
+      option.scrollIntoView({block:'nearest'});
+    }
+  });
+  results.addEventListener('error',ev=>{if (ev.target.matches('img')) ev.target.remove();},true);
+  results.addEventListener('mousedown',ev=>{if (ev.target.closest('a') && ev.button===0) ev.preventDefault();});
+  if (!inSheet){
+    host.addEventListener('focusout',ev=>{if (!host.contains(ev.relatedTarget)) hide();});
+    results.addEventListener('click',ev=>{
+      if (ev.target.closest('a')&&!ev.metaKey&&!ev.ctrlKey&&!ev.shiftKey&&!ev.altKey){
+        input.value='';
+        hide();
+        input.blur();
+      }
+    });
+  }
+  return hide;
+}
+function openAppSearch(){
+  const viewport=window.visualViewport;
+  const resize=()=>{
+    if (viewport && viewport.scale===1){
+      sh.style.setProperty('--finder-height',viewport.height+'px');
+      sh.style.setProperty('--finder-bottom',Math.max(0,innerHeight-viewport.height-viewport.offsetTop)+'px');
+    }
+  };
+  const sh=sheet({
+    title:'검색',
+    body:'<div class="finder-field"><input id="iaSearchInput" type="search" autocomplete="off" placeholder="이름, 동네, 메뉴 검색" aria-label="이름, 동네, 메뉴 검색"></div><div id="iaSearchHits"></div>',
+    onClose(){ viewport?.removeEventListener('resize',resize); viewport?.removeEventListener('scroll',resize); }
+  });
+  sh.classList.add('finder-sheet');
+  viewport?.addEventListener('resize',resize);
+  viewport?.addEventListener('scroll',resize);
+  resize();
+  const input=sh.querySelector('input');
+  bindFinder(input,sh.querySelector('#iaSearchHits'),{inSheet:true});
+  sh.addEventListener('click',sheetDestination);
+  // 터치로 검색을 연 순간에 포커스를 줘야 휴대폰에서 자판도 함께 열린다.
+  input.focus({preventScroll:true});
+}
 function header(){
   const hd=document.querySelector('header.top .wrap');if(!hd)return;
   let bk=document.getElementById('uiBack');
@@ -851,5 +1079,5 @@ function person(o){
   if (!records && o.src) s += '<div class="pg-src">'+o.src+'</div>';
   return s+'</section>';
 }
-window.UI = {NAV:NAV, trend:trend, j:j, e:e, factMedia:factMedia, factRegion:factRegion, metaLine:metaLine, ph:ph, psq:psq, row:row, rowIcon:rowIcon, rowLead:rowLead, big:big, three:three, chip:chip, seg:seg, empty:empty, acc:acc, sheet:sheet, close:close, info:info, partyAccent:partyAccent, partyAccentInto:partyAccentInto, note:note, infoBtn:infoBtn, tag:tag, src:src, foot:foot, toast:toast, header:header, syncPrimary:syncPrimary, placeMore:placeMore, openMenu:openMenu, CHEV:CHEV, DOWN:DOWN, INFO:INFO, isSheet:function(){ return !!CUR; }, person:person, mountPersonTabs:mountPersonTabs, personUrl:personUrl, STAR_SVG:STAR_SVG, LINK_SVG:LINK_SVG, mode:mode, stage:stage, vizSize:vizSize, openDetail:openDetail, detailRenderers:detailRenderers, detailPane:detailPane, inertBg:inertBg};
+window.UI = {NAV:NAV, SEARCH_ICON:SEARCH_ICON, bindFinder:bindFinder, sheetDestination:sheetDestination, trend:trend, j:j, e:e, factMedia:factMedia, factRegion:factRegion, metaLine:metaLine, ph:ph, psq:psq, row:row, rowIcon:rowIcon, rowLead:rowLead, big:big, three:three, chip:chip, seg:seg, empty:empty, acc:acc, sheet:sheet, close:close, info:info, partyAccent:partyAccent, partyAccentInto:partyAccentInto, note:note, infoBtn:infoBtn, tag:tag, src:src, foot:foot, toast:toast, header:header, syncPrimary:syncPrimary, placeMore:placeMore, openMenu:openMenu, CHEV:CHEV, DOWN:DOWN, INFO:INFO, isSheet:function(){ return !!CUR; }, person:person, mountPersonTabs:mountPersonTabs, personUrl:personUrl, STAR_SVG:STAR_SVG, LINK_SVG:LINK_SVG, mode:mode, stage:stage, vizSize:vizSize, openDetail:openDetail, detailRenderers:detailRenderers, detailPane:detailPane, inertBg:inertBg};
 })();

@@ -1,0 +1,178 @@
+/* 도감 그래프. 수치와 글자는 그림의 확대 비율과 분리한다. */
+.vz-card .vz-cap{flex-wrap:wrap;row-gap:4px}
+.vz-card .vz-tt,.vz-card .vz-title,.vz-card .vz-bignum{min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere;white-space:normal}
+.vz-card .vz-bignum{line-height:1.24;letter-spacing:-.035em}
+.vz-card .vz-leg span{white-space:normal}
+.vz-card .vz-leg i{flex-shrink:0}
+.vz-fig:is(.vz-histw,.vz-cellsw,.vz-barsh,.vz-stkw),.vz-card .vz-barsh{
+  container-type:inline-size;
+  font-variant-numeric:tabular-nums;
+  min-width:0;
+}
+.vz-reading,.vz-fig .vz-ax{font-size:12px;line-height:1.45;color:var(--ink2)}
+.vz-reading{margin-block:9px 5px;min-block-size:1.5em}
+.vz-reading .vz-key:not([hidden]){display:flex;flex-wrap:wrap;gap:4px 13px;align-items:center}
+.vz-key>span{white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.vz-key>span:first-child{margin-inline-end:auto}
+.vz-reference::before{content:"";block-size:12px;border-inline-start:2px solid var(--ink)}
+.vz-reference strong{font-weight:650;color:var(--ink)}
+.vz-location::before,.vz-plot .vz-pin{
+  content:"";width:8px;height:8px;background:var(--vz-me);transform:rotate(45deg);margin-inline:2px;
+}
+.vz-plot .vz-pin{
+  position:absolute;bottom:0;transform:translate(-50%,50%) rotate(45deg);
+  box-shadow:0 0 0 2px var(--panel);margin:0;pointer-events:none;z-index:1;
+}
+.vz-card:has(>.vz-leg .lg-dia) .vz-key :is(.vz-reference,.vz-location),
+:is(#msViz,#homeViz) .vz-key .vz-reference strong{display:none}
+.vz-reading .vz-point{color:var(--ink);font-weight:650;overflow-wrap:anywhere}
+.vz-plot{position:relative;isolation:isolate;border-block-end:1px solid var(--rule);margin-block-start:8px}
+.vz-histw .vz-plot{margin-block-start:24px}
+.vz-plot::before,.vz-plot::after{
+  position:absolute;inset-inline:0;content:"";pointer-events:none;
+  inset-block-start:0;border-block-start:1px solid var(--rule2);z-index:-1;
+}
+.vz-plot::after{inset-block-start:50%}
+.vz-plot .vz-svg{min-height:68px}
+.vz-plot .vz-svg .vz-med{stroke-width:1.5}
+.vz-plot .vz-medt{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.vz-plot .vz-med,.vz-plot .vz-medt{filter:drop-shadow(0 0 1px var(--panel))}
+.vz-plot .vz-probes{
+  position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--vz-size),minmax(0,1fr));
+}
+.vz-plot .vz-hit{
+  display:block;appearance:none;position:relative;inline-size:100%;min-inline-size:0;block-size:100%;padding:0;
+  border:0;background:transparent;color:var(--ink);border-radius:3px;cursor:crosshair;overflow:visible;
+  font:inherit;line-height:1.2;touch-action:manipulation;
+}
+.vz-hit>.vz-count{
+  position:absolute;left:50%;transform:translateX(-50%);padding-block-end:4px;pointer-events:none;white-space:nowrap;
+  font-size:12px;font-variant-numeric:tabular-nums;font-weight:600;
+  text-shadow:0 0 3px var(--panel),1px 0 var(--panel),-1px 0 var(--panel);
+}
+.vz-plot .vz-hit:is(:focus,[aria-pressed=true]){
+  background:color-mix(in srgb,var(--vz-hi) 13%,transparent);
+  box-shadow:inset 0 -3px var(--accent);
+}
+.vz-plot .vz-hit:focus-visible,.vz-card .vz-tbl summary:focus-visible,.vz-card .vz-bh:focus-visible{
+  outline:2px solid var(--accent);outline-offset:1px;z-index:1;
+}
+@media(hover:hover){
+  .vz-plot .vz-hit:hover{background:color-mix(in srgb,var(--vz-hi) 13%,transparent)}
+  .vz-plot .vz-hit:hover .vz-count{color:var(--accent)}
+  .vz-card .vz-bh[role=button]:hover,.vz-card .vz-tbl tbody tr:hover{background:var(--bg2)}
+}
+.vz-fig .vz-ax{margin-block-start:8px;gap:6px}
+.vz-fig .vz-ax span:only-child{margin:auto}
+.vz-fig .vz-ax span:nth-child(2):nth-last-child(2){position:absolute;left:50%;transform:translateX(-50%)}
+.vz-fig .vz-ax.vz-discrete{gap:0}
+.vz-fig .vz-ax.vz-discrete span{flex:1;min-width:0;text-align:center;position:static;transform:none}
+.vz-fig.vz-cellsw .vz-plot{margin-block-start:12px}
+@container (max-width:490px){
+  .vz-dense .vz-hit:nth-child(even) .vz-count{visibility:hidden}
+}
+@container (max-width:315px){
+  .vz-dense .vz-hit .vz-count{visibility:hidden}
+  .vz-dense .vz-plot{margin-block-start:12px}
+  .vz-fig .vz-ax.vz-discrete{font-size:11px}
+}
+@container (min-width:370px){
+  .vz-reading,.vz-fig .vz-ax,.vz-hit>.vz-count{font-size:13px}
+}
+@container (min-width:580px){
+  .vz-hit>.vz-count{font-size:14px}
+}
+/* 가로 막대의 눈금은 같은 자리에서 시작해 같은 자리에서 끝난다. */
+.vz-card .vz-barsh{display:grid;gap:5px}
+.vz-card .vz-barsh .vz-bh{
+  display:grid;grid-template-columns:minmax(0,28%) minmax(10px,1fr) minmax(3.5em,15%);
+  align-items:center;gap:10px;min-block-size:32px;
+}
+.vz-card .vz-bh .vz-bhk{white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+.vz-card .vz-bh .vz-bhv{text-align:end;overflow-wrap:anywhere;font-weight:650}
+.vz-card .vz-barsh[role=list] .vz-bh{grid-template-columns:minmax(0,25%) minmax(10px,1fr) minmax(0,40%)}
+.vz-card .vz-bh .vz-bht{height:9px;border-radius:2px;overflow:hidden}
+.vz-card .vz-bh .vz-bht i{border-radius:0}
+.vz-card .vz-bh[data-missing] .vz-bht{background:none;border-block-start:1px dashed var(--rule);height:0}
+@container (max-width:290px){
+  .vz-card .vz-barsh .vz-bh,.vz-card .vz-barsh[role=list] .vz-bh{
+    grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;padding-block:4px;
+  }
+  .vz-card .vz-bh .vz-bht{grid-column:1/-1;grid-row:2;height:7px}
+}
+@container (min-width:291px) and (max-width:425px){
+  .vz-card .vz-barsh[role=list] .vz-bh{grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;padding-block:4px}
+  .vz-card .vz-barsh[role=list] .vz-bht{grid-column:1/-1;grid-row:2;height:7px}
+}
+.vz-stkw .vz-stkleg{grid-template-columns:minmax(0,1fr);gap:0}
+.vz-stkw .vz-stkleg>span:not(.h-legend-row){
+  display:grid;grid-template-columns:10px minmax(0,1fr) minmax(0,40%) 4.1em;gap:7px;align-items:center;
+  min-height:34px;padding-block:5px;white-space:normal;overflow-wrap:anywhere;overflow:visible;
+}
+.vz-stkw .vz-stkleg>span+span{border-block-start:1px solid var(--rule2)}
+.vz-stkw .vz-stkleg :is(b,em){text-align:end}
+.vz-stkw .vz-stkleg em{color:var(--ink2)}
+.vz-stkw .vz-stkleg b{font-weight:650}
+.vz-stkw .vz-stk i+i{box-shadow:inset 1px 0 0 var(--panel)}
+.vz-card details.vz-tbl{overflow:auto}
+.vz-card details.vz-tbl>summary{
+  display:flex;gap:8px;align-items:center;min-block-size:44px;
+  font-size:13px;font-weight:600;color:var(--ink2);width:fit-content;max-width:100%;
+}
+.vz-card details.vz-tbl>summary::after{
+  content:"";width:6px;height:6px;border-block-end:1.5px solid currentColor;border-inline-end:1.5px solid currentColor;
+  transform:rotate(45deg);margin:-3px 3px 0 0;flex:none;
+}
+.vz-card details.vz-tbl[open]>summary::after{transform:rotate(225deg);margin-top:3px}
+.vz-card details.vz-tbl table :is(th,td){padding:8px 6px;vertical-align:baseline;overflow-wrap:anywhere}
+.vz-card details.vz-tbl thead th{background:var(--bg2);font-weight:600}
+.vz-card details.vz-tbl thead th:not(:first-child){text-align:end}
+@media print{
+  .vz-plot,.vz-stkw,.vz-barsh{print-color-adjust:exact}
+  .vz-plot .vz-hit{background:none;box-shadow:none}
+  .vz-reading .vz-key[hidden]{display:flex}
+  .vz-reading .vz-point{display:none}
+}
+/* 선택 배경이 반투명해야 그 아래의 실제 빈도가 보인다. */
+html[data-ui=web] #msViz .vz-plot .vz-hit[aria-pressed=true]{
+  filter:none;
+  background:color-mix(in srgb,var(--accent) 13%,transparent);
+  box-shadow:inset 0 -3px var(--accent);
+}
+@media (forced-colors:active){
+  .vz-plot .vz-all,.vz-plot .vz-pri,.vz-plot .vz-me{fill:CanvasText}
+  .vz-plot .vz-sub{fill:Highlight}
+  .vz-plot .vz-med,.vz-plot .vz-medt{stroke:Highlight}
+  .vz-plot .vz-hit[aria-pressed=true]{outline:2px solid Highlight}
+  .vz-plot .vz-pin{background:Highlight}
+  .vz-card .vz-bht i{border:1px solid CanvasText}
+}
+.vz-peak-unit{display:none}
+/* 휴대폰에서 명부의 첫 사람까지 바로 보이도록, 중복된 범례는 제목과 막대에 표시한다. */
+html[data-ui=app] :is(#msViz,#hlViz) .vz-card{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  gap:0 10px;padding-block:10px 0;margin-block:8px 0;
+}
+html[data-ui=app] :is(#msViz,#hlViz) .vz-card>:is(.vz-cap,.vz-fig,.vz-na,.ui-tags,.vz-tbl[open]),
+html[data-ui=app] #hlViz .vz-card:has(.vz-tbl[open]) .vz-meta,
+html[data-ui=app] #msViz .vz-card:has(.vz-tbl[open]) .vz-note{grid-column:1/-1}
+html[data-ui=app] :is(#msViz,#hlViz) .vz-cap{margin-bottom:4px}
+html[data-ui=app] :is(#msViz,#hlViz) .vz-bignum{font-size:17px}
+html[data-ui=app] #msViz .vz-bignum::before{
+  content:"";display:inline-block;height:.82em;margin-inline-end:6px;border-inline-start:2px solid var(--ink);
+}
+html[data-ui=app] #msViz .vz-key{display:none}
+html[data-ui=app] #msViz .vz-reading{margin:0;min-height:0}
+html[data-ui=app] #msViz .vz-reading:has(.vz-point:not([hidden])){margin-block:4px 0}
+html[data-ui=app] #msViz .vz-peak-unit{display:inline;font-size:.9em}
+html[data-ui=app] #msViz .vz-hit:first-child .vz-count{left:max(50%,14px)}
+html[data-ui=app] #msViz .vz-hit:last-child .vz-count{left:min(50%,calc(100% - 14px))}
+html[data-ui=app] #msViz .vz-plot{margin-top:21px}
+html[data-ui=app] #msViz .vz-ax{margin-top:4px}
+html[data-ui=app] :is(#msViz,#hlViz) :is(.vz-note,.vz-tbl,.vz-meta){margin:0;font-size:12.5px}
+html[data-ui=app] :is(#msViz,#hlViz) .vz-tbl:not([open]) summary{white-space:nowrap}
+html[data-ui=app] #hlViz .vz-barsh{gap:0}
+html[data-ui=app] #hlViz .vz-barsh .vz-bh{
+  grid-template-columns:6.3em minmax(12px,1fr) 3.5em;gap:6px;padding:0;min-height:31px;
+}
+html[data-ui=app] #hlViz .vz-barsh .vz-bht{grid-column:2;grid-row:1;height:8px}
