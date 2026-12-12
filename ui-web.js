@@ -349,10 +349,16 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
     if (pushed && history.state?.webDetailBase !== base) history.replaceState({...history.state,webDetailBase:base},'',location.href);
     lastHash = route;
     updateSelected();
-    if (memberRoute.test(route)) embedSummary(route,stage).catch(() => {
+    // 한 열에서는 기록을 모두 그린 다음에야 목록 위에 생긴 상세 영역의 위치가 확정된다.
+    function revealSummary(){
+      if (returning || full || active?.stage !== stage || UI.personUrl().key!=='summary') return;
+      if (getComputedStyle(pg).display==='flex') el.scrollIntoView({block:'start',behavior:'instant'});
+    }
+    if (memberRoute.test(route)) embedSummary(route,stage).then(revealSummary).catch(() => {
       if (stage.isConnected) stage.innerHTML = UI.empty('의원 자료를 불러오지 못했어요','연결을 확인하고 다시 열어 주세요');
     });
     else renderLeader(route, stage).then(() => {
+      revealSummary();
       if (!full && active?.stage === stage && active.leaderOpener) {
         const {id,href} = active.leaderOpener;
         const opener = (id && document.getElementById(id)) || (href && $$('a[href]',stage).find(a => hash(a.getAttribute('href')) === href));
@@ -360,10 +366,7 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
         active.leaderOpener = null;
       }
     });
-    if (!returning) {
-      back.focus({preventScroll:true});
-      if (matchMedia('(max-width:899px)').matches) el.scrollIntoView({block:'start'});
-    }
+    if (!returning) back.focus({preventScroll:true});
   }
   function switchLeaderDetail(route) {
     if (!active || active.pg.dataset.pg !== 'head' || !leaderRoute.test(route) || active.route === route || leaderSummaryRoute(active.route) !== leaderSummaryRoute(route)) return false;
