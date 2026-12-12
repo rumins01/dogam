@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 109;
+var LOCAL_V = 110;
 var LOCAL_P = null;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
@@ -2627,22 +2627,25 @@ function pledgeFieldChart(P){
   return vzCard({title:'분야별 선거 공약',big:P.pl.length+'건',info:'pledge',
     body:vzBarsH(fields.map(([k,v])=>({k,v})), {max:P.pl.length,suf:'건',label:'공약 '+P.pl.length+'건의 분야'}),
     meta:'한 공약이 여러 분야에 포함될 수 있어요.',
-    table:vzTable('공약별 분야',['번호','공약','분야'],P.pl.map((p,i)=>[String(i+1),p.t,(p.cats||[p.k||'기타']).join(', ')]))});
+    table:vzTable('공약별 분야',['번호','공약','분야'],P.pl.map((p,i)=>[String(i+1),p.t,pledgeLabel(p)]))});
+}
+function pledgeLabel(p){
+  return p.cats?.length ? p.cats.join(', ') : p.k||'기타';
 }
 function leaderPledgeHtml(P,kind,prefix){
   prefix=prefix||'ps'; var h='';
   pledgeFieldNote(kind);
-  h += '<h2 class="ui-h2" style="margin-top:18px"><span>선거 공약 '+P.pl.length+'건'+UI.infoBtn('pledge','선거 공약')+'</span></h2>';
+  h += '<h2 class="ui-h2" style="margin-top:18px"><span>선거 공약'+(P.pl.length?' '+P.pl.length+'건':'')+UI.infoBtn('pledge','선거 공약')+'</span></h2>';
   if (P.pl.length){
     var LIM = 5;
-    h += '<div class="ui-list rowset" data-density="inset" id="'+prefix+'Pl" data-person-pledges>'+P.pl.map(function(p, i){ return UI.row({btn:1,variant:'inset', cls:'sm'+(i>=LIM?' ps-more':''), attrs:' data-pl="'+i+'"'+(i>=LIM?' hidden':''), num:i+1, t:esc(p.k ? plTitleShort(p.t) : p.t), s:p.cats ? esc(p.cats.join(' · ')) : esc(p.k||'기타')}); }).join('')+'</div>';
+    h += '<div class="ui-list rowset" data-density="inset" id="'+prefix+'Pl" data-person-pledges>'+P.pl.map(function(p, i){ return UI.row({btn:1,variant:'inset', cls:'sm'+(i>=LIM?' ps-more':''), attrs:' data-pl="'+i+'"'+(i>=LIM?' hidden':''), num:i+1, t:esc(p.k ? plTitleShort(p.t) : p.t), s:esc(pledgeLabel(p))}); }).join('')+'</div>';
     if (P.pl.length > LIM) h += '<button class="ui-tbtn" type="button" id="'+prefix+'PlMore" data-person-pledges-more>약속 '+(P.pl.length-LIM)+'건 더 보기</button>';
   } else h += '<p class="ui-fine">'+esc(P.none)+'</p>';
   return h;
 }
 function bindLeaderPledges(top,P){
   var pm = top.querySelector('[data-person-pledges-more]'); if (pm) pm.addEventListener('click', function(){ [].forEach.call(top.querySelectorAll('.ps-more'), function(r){ r.hidden = false; }); pm.remove(); });
-  var pl = top.querySelector('[data-person-pledges]'); if (pl) pl.addEventListener('click', function(e){ var r = e.target.closest('[data-pl]'); if (!r) return; var p = P.pl[+r.dataset.pl]; UI.sheet({title:'약속 '+(+r.dataset.pl+1)+' / '+P.pl.length, body:'<p style="font-size:17px;line-height:1.55;margin:4px 0 12px">'+esc(p.t)+'</p>'+(p.k?'<p class="ui-fine">분야 · '+esc(p.k)+'</p>':'')+(p.top?'<p class="ui-fine">1호 공약</p>':'')+'<p class="ui-fine">당선 때 한 약속이에요. 지켰는지는 여기서 판단하지 않아요.</p>'+(p.src?'<a class="ui-tbtn" href="'+esc(p.src)+'" target="_blank" rel="noopener">원문 보기 (새 창)</a>':'')}); });
+  var pl = top.querySelector('[data-person-pledges]'); if (pl) pl.addEventListener('click', function(e){ var r = e.target.closest('[data-pl]'); if (!r) return; var p = P.pl[+r.dataset.pl]; UI.sheet({title:'약속 '+(+r.dataset.pl+1)+' / '+P.pl.length, body:'<p style="font-size:17px;line-height:1.55;margin:4px 0 12px">'+esc(p.t)+'</p><p class="ui-fine">분야 · '+esc(pledgeLabel(p))+'</p>'+(p.top?'<p class="ui-fine">1호 공약</p>':'')+'<p class="ui-fine">당선 때 한 약속이에요. 지켰는지는 여기서 판단하지 않아요.</p>'+(p.src?'<a class="ui-tbtn" href="'+esc(p.src)+'" target="_blank" rel="noopener">원문 보기 (새 창)</a>':'')}); });
 }
 function leaderBudgetLocal(cd,b,heads,withCouncil){
   var h='', x=heads[0]||{title:'단체장'};
@@ -2752,8 +2755,8 @@ function personRestructure(L, kind, cd, heads, gov, sido){
   var x = kind==='head' ? heads[0] : null, b = D.basic[cd];
   var oldId = kind==='head' ? 'p-head-0' : 'p-gov', old = document.getElementById(oldId); if (!old) return;
   var P = kind==='head'
-    ? {name:x.name, party:x.party, photo:x.photo||null, role:localHeadTitle(x)+' · 민선 9기', duty:'인허가, 주차·보도, 청소, 복지 같은 '+(b?b.name:'')+' 살림을 맡아요', pl:(x.pledges||[]).map(function(p){ var k = plMain(p.t); return {t:p.t, k:k!=='기타'?k:'', src:x.psrc}; }), none: x.pstatus==='none' ? '무투표로 당선돼 선관위에 공약을 내지 않았어요.' : '아직 공약 자료를 모으지 못했어요.'}
-    : {name:gov.name, party:gov.party, photo:gov.photo, role:governorTitle(gov)+' · 민선 9기', duty:'지하철·버스, 큰 도로, 상하수도 같은 '+gov.region+' 살림을 맡아요', pl:(gov.pledges||[]).slice().sort(function(a,c){ return (c.top?1:0)-(a.top?1:0); }).map(function(p){ return {t:p.text, k:PL_MAP[p.cat]||p.cat, src:p.src, top:p.top}; }), none:'공약 자료가 없어요.'};
+    ? {name:x.name, party:x.party, photo:x.photo||null, role:localHeadTitle(x)+' · 민선 9기', duty:'인허가, 주차·보도, 청소, 복지 같은 '+(b?b.name:'')+' 살림을 맡아요', pl:(x.pledges||[]).map(function(p){ var k = plMain(p.t); return {t:p.t, k:k!=='기타'?k:'', cats:pledgeFields(p,false), src:x.psrc}; }), none: x.pstatus==='none' ? '무투표로 당선돼 선관위에 공약을 내지 않았어요.' : '아직 공약 자료를 모으지 못했어요.'}
+    : {name:gov.name, party:gov.party, photo:gov.photo, role:governorTitle(gov)+' · 민선 9기', duty:'지하철·버스, 큰 도로, 상하수도 같은 '+gov.region+' 살림을 맡아요', pl:(gov.pledges||[]).slice().sort(function(a,c){ return (c.top?1:0)-(a.top?1:0); }).map(function(p){ return {t:p.text, k:PL_MAP[p.cat]||p.cat, cats:pledgeFields(p,true), src:p.src, top:p.top}; }), none:'공약 자료가 없어요.'};
   var pidHtml = (old.querySelector('.pid')||{}).innerHTML || '';
   var dutyHtml = (old.querySelector('.pduty')||{}).innerHTML || '';
   var h = '<section class="pg" data-pg="'+(kind==='head'?'hd':'gov')+'"><header class="pg-hd"><div class="ui-phd">'+UI.ph(P.photo, P.name, P.party, true)+'<div class="ui-tx"><h1 class="ui-q" style="margin:0">'+esc(P.name)+'</h1><span class="ui-s" style="white-space:normal">'+UI.psq(P.party)+esc(P.role)+' · '+esc(P.party)+'</span><button class="ui-tbtn" type="button" id="psProf" style="padding:4px 0;min-height:36px;align-self:flex-start">프로필</button></div></div>';

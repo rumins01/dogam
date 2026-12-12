@@ -1244,7 +1244,7 @@ html[data-ui=web] header.top:has(#iaMenu) #iaMenu{flex:none}
       return runScript(text[0]);
     }).then(function(){
       // 동시에 내려받되 의존하는 순서대로 실행한다. 부분 로드 후 재시도는 새 문서에서 한다.
-      const files=['viz.js?v=10','ui.js?v=39','ui-app.js?v=15','ui-web.js?v=14','local.js?v=109','directory.js?v=1',
+      const files=['viz.js?v=10','ui.js?v=39','ui-app.js?v=15','ui-web.js?v=14','local.js?v=110','directory.js?v=1',
         'front.js?v=1','fx_report.js?v=13','fx_budget.js?v=15','fx_council.js?v=11','app.js?v=127'];
       function script(src, independent=false){
         return new Promise(function(resolve,reject){
