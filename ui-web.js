@@ -284,6 +284,11 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
     if (!$(':scope>.pg[data-pg="person"]',stage)) {
       await renderMemberSummary(name,stage,{
         onClose:backDetail,
+        onTitle(text) {
+          if (active?.stage !== stage) return;
+          document.title = text+' · 정치인 도감';
+          UI.header();
+        },
         onFull(cd,tab,button) {
           if (active?.stage !== stage) return;
           const opener = button || (stage.contains(sheetAnchor) ? sheetAnchor : stage.contains(document.activeElement) ? document.activeElement : $('#msFull',stage));
@@ -355,7 +360,10 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
         active.leaderOpener = null;
       }
     });
-    if (!returning) back.focus({preventScroll:true});
+    if (!returning) {
+      back.focus({preventScroll:true});
+      if (matchMedia('(max-width:899px)').matches) el.scrollIntoView({block:'start'});
+    }
   }
   function switchLeaderDetail(route) {
     if (!active || active.pg.dataset.pg !== 'head' || !leaderRoute.test(route) || active.route === route || leaderSummaryRoute(active.route) !== leaderSummaryRoute(route)) return false;
