@@ -101,6 +101,35 @@ html[data-ui] #app .dg-home .ui-ph{height:56px}
 .dg-home .home-lead{display:block}html[data-ui] #app .dg-home .rc-lead{text-align:right;width:max(48px,3ch);flex-basis:max(48px,3ch);white-space:nowrap}.dg-home .rc-lead small{display:block;margin:0}
 .dg-home :is(.rc-lead,.ui-v,.vz-bignum,.h-money,.h-pct){font-variant-numeric:tabular-nums}
 .dg-home .ui-v{text-align:end}.dg-home .ui-rv{white-space:normal;overflow-wrap:anywhere;text-align:end}
+/* 같은 시·군·구에서 고를 수 있는 지역구 국회의원 */
+.local-reps {min-width:0;padding:8px 0 12px;border-bottom:1px solid var(--rule2);container:local-reps / inline-size}
+.local-reps-head {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0 12px}
+.local-reps-head h2 {margin:0;color:var(--ink);font-size:16px;font-weight:700;line-height:1.4}
+.local-reps-head h2 span {margin-left:4px;color:var(--ink2);font-size:13px;font-weight:550}
+.local-reps-head .local-reps-pick {
+  min-height:44px;display:inline-flex;gap:3px;align-items:center;color:var(--accent);
+  margin:0;padding:0 2px;font-size:13px;font-weight:650;white-space:nowrap;
+}
+.local-reps-pick svg {width:14px;height:14px}
+.local-reps-grid {display:grid;grid-template-columns:repeat(var(--rep-columns),minmax(0,1fr));gap:8px;list-style:none;margin:2px 0 0;padding:0}
+.local-reps-grid li {min-width:0}
+.local-rep {
+  height:100%;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;
+  padding:8px 3px 6px;border-radius:6px;color:var(--ink);line-height:1.3;text-decoration:none;
+}
+a.local-rep:hover {background:var(--bg2)}
+.local-rep:focus-visible,.local-reps-pick:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.local-rep-portrait {
+  display:block;width:52px;height:62px;overflow:hidden;border-radius:6px;
+  background:var(--bg2);margin-bottom:3px;
+}
+html[data-ui] #app .local-rep-portrait>.ui-ph {display:block;width:100%;height:100%;border-radius:0}
+.local-rep-portrait img {display:block;width:100%;height:100%;object-fit:cover;object-position:center top}
+.local-rep strong {color:var(--ink);font-size:15px;font-weight:700;overflow-wrap:anywhere}
+.local-rep small {color:var(--ink2);font-size:12px;overflow-wrap:anywhere}
+@container local-reps (min-width:460px) {
+  .local-reps-grid {grid-template-columns:repeat(var(--rep-total),minmax(0,1fr))}
+}
 html[data-ui] #app .dg-home .h-index{row-gap:0}
 html[data-ui] #app .dg-home .h-index>.rc{min-height:56px;padding:8px 0;border:0;border-bottom:1px solid var(--rule2);border-radius:0;background:transparent;box-shadow:none}
 html[data-ui] #app .dg-home .h-index>.rc:hover{background:var(--bg2)}

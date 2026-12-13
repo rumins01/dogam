@@ -2637,6 +2637,46 @@ function setMy(cd, dong, sg){ try{ localStorage.setItem('dg_my', JSON.stringify(
 function myPlace(){ try{ var j = JSON.parse(localStorage.getItem('dg_my')||'null'); if (j && j.cd) return j; }catch(e){} return null; }
 
 /* ---------- 홈: 내 동네 요약 (공약 · 경제생활 · 국회의원) ---------- */
+function localRepGroup(districts, reps) {
+  const count = districts.length;
+  const columns = count === 4 ? 2 : Math.min(count, 3);
+  const people = districts.map(({sg}) => {
+    const rep = reps[sg];
+    const district = rep?.dn || rep?.dist || '';
+    const face = UI.ph(rep?.ph && !rep.vacant ? 'local/'+rep.ph : null);
+    const portrait = `<span class="local-rep-portrait">${face}</span>`;
+    if (!rep || rep.vacant || !rep.name) {
+      return `<li><div class="local-rep">${portrait}<strong>${rep?.vacant ? '공석' : '자료 없음'}</strong>${district ? `<small>${esc(district)}</small>` : ''}</div></li>`;
+    }
+    const href = '#/의원/'+encodeURIComponent(rep.cd || rep.name);
+    return `<li><a class="local-rep" href="${href}" data-act="open-member">
+      ${portrait}<strong>${esc(rep.name)}</strong><small>${esc(district)}</small>
+    </a></li>`;
+  });
+  return `<section class="local-reps" aria-label="지역구 국회의원 ${count}명">
+    <div class="local-reps-head">
+      <h2>국회의원 <span>${count}명</span></h2>
+      <button class="local-reps-pick ui-tbtn" type="button" data-local-rep-picker aria-haspopup="dialog">동으로 찾기 ${UI.CHEV}</button>
+    </div>
+    <ul class="local-reps-grid" style="--rep-columns:${columns};--rep-total:${count}">${people.join('')}</ul>
+  </section>`;
+}
+
+function bindLocalRepPicker(root, local, cd, districts, badDong = null) {
+  root.querySelector('[data-local-rep-picker]')?.addEventListener('click', () => {
+    UI.sheet({
+      title:'우리 국회의원 고르기',
+      body:repChooser(cd, districts, local, badDong),
+      onOpen(body) {
+        bindRepChooser(body);
+        body.addEventListener('click', event => {
+          if (event.target.closest('a[href^="#"]')) UI.close(true);
+        });
+      }
+    });
+  });
+}
+
 function homeMine(elId, vizId){
   var el = document.getElementById(elId); if (!el) return;
   var vz = vizId && document.getElementById(vizId);
@@ -2661,9 +2701,10 @@ function homeMine(elId, vizId){
     if (pick){ var r = L.reps[pick.sg];
       if (!r || r.vacant) h += UI.row({static:1, cls:'rc', ph:portrait(null), t:'국회의원 지금 공석', s:esc(r?.dn||'')});
       else { var mm = M && M.list.filter(function(z){ return z.cd===r.cd; })[0], md = M && M.meta.stats && M.meta.stats.medPart; h += UI.row({href:mm ? memHref(mm) : '#/의원/'+encodeURIComponent(r.name), attrs:' data-act="open-member"', ph:portrait(r.ph ? 'local/'+r.ph : null), t:esc(r.name), s:UI.psq(r.party)+'국회의원 · '+esc(r.dn||'')+' · '+esc(r.party), v: mm && mm.tot ? '<span class="ui-rv">참여 '+mm.part+'%'+vzBand(mm.part, md, {label:'표결 참여 '+mm.part+'%, 중앙값 '+md+'%'})+'</span>' : ''}); } }
-    else h += UI.row({href:href, variant:'compact', lead:{value:ds.length,unit:'명'}, t:'국회의원', s:esc(ds.map(function(d){ return (L.reps[d.sg]||{}).name||'공석'; }).join(' · '))+' · 동을 고르면 해당 의원을 볼 수 있어요'});
+    else h += localRepGroup(ds, L.reps);
     h += '</div><div class="h-after"><a class="ui-tbtn" href="'+href+'">'+esc(short)+' 한 장 보기</a></div>';
     finish(el,h);
+    bindLocalRepPicker(el, L, cd, ds, !pick ? me.dong : null);
     el.querySelectorAll('[data-jump]').forEach(function(x){ x.addEventListener('click', function(){ try{ sessionStorage.setItem('dg_jump', x.dataset.jump); }catch(e){} }); });
     var c = document.getElementById('mineClr'); if (c) c.addEventListener('click', function(){ try{ localStorage.removeItem('dg_my'); localStorage.removeItem('dg_my_sg'); }catch(e){} if (document.getElementById('homeMine')) renderHome(); else homeMine(elId, vizId); });
     /* 대표 그림: 우리 구 예산 분야 띠 + 총액 */
@@ -2899,7 +2940,7 @@ function drawMySum(L, cd, dong){
     h += card(govHref(gov.key), UI.ph(gov.photo, gov.name, gov.party), esc(gov.name), UI.psq(gov.party)+esc(gov.region)+' 시·도지사 · '+esc(gov.party), '지하철·버스, 큰 도로, 상하수도, 시·도 예산', '', 'open-gov'); }
   if (rep && !rep.vacant) h += card('#/의원/'+encodeURIComponent(rep.name), UI.ph(rep.ph?'local/'+rep.ph:null, rep.name, rep.party), esc(rep.name), UI.psq(rep.party)+'국회의원 · '+esc(rep.dn||rep.dist||'')+' · '+esc(rep.party), '법을 만들고 나라 예산을 심사해요', '<span id="mysRep">기록을 불러오는 중이에요</span>', 'open-member');
   else if (rep && rep.vacant) h += '<div class="ui-pcard"><span class="ui-pch">'+UI.ph(null,'?')+'<span class="ui-tx"><span class="ui-t">국회의원 지금 공석</span><span class="ui-s">'+esc(rep.dn||'')+'</span></span></span>'+(rep.why?'<span class="ui-pcl">'+esc(rep.why)+'</span>':'')+'</div>';
-  else h += UI.row({btn:1,variant:'card',attrs:' id="mysPickRep"',lead:{value:ds.length,unit:'명'},t:'국회의원 · 동 고르기',s:esc(ds.map(function(d){ var r2=L.reps[d.sg]||{}; return r2.vacant?'공석':(r2.name||''); }).join(' · ')),s2:'동을 고르면 1명으로 좁혀져요.'});
+  else h += localRepGroup(ds, L.reps);
   h += '</div></div>';
   h += '<div class="pg-viz" id="mysViz">'+locationFigure+mysJaripCard(cd, b)+'</div>';
   if (!isMine && myPlace()) h += '<div class="ui-hint setmy"><span style="flex:1;font-size:15px">내 동네를 '+esc(roJ(full))+' 바꿀까요?</span><button class="ui-btn sm" type="button" id="setMy">바꾸기</button></div>';
@@ -2926,7 +2967,7 @@ function drawMySum(L, cd, dong){
   APP.innerHTML = h;
   var sm = document.getElementById('setMy'); if (sm) sm.addEventListener('click', function(){ setMy(cd, pick && dong ? dong : null, pick ? pick.sg : null); var c = sm.closest('.setmy'); if (c) c.remove(); UI.toast('내 동네를 '+roJ(full)+' 바꿨어요'); });
   var fb = document.getElementById('mysFull'); if (fb) fb.addEventListener('click', function(){ drawMy(L, cd, origDong, {full:true}); window.scrollTo(0,0); });
-  var pr = document.getElementById('mysPickRep'); if (pr) pr.addEventListener('click', function(){ UI.sheet({title:'우리 국회의원 고르기', body:repChooser(cd, ds, L, badDong ? origDong : null), onOpen:function(bd){ bindRepChooser(bd); bd.addEventListener('click', function(e){ if (e.target.closest('a[href^="#"]')) UI.close(true); }); }}); });
+  bindLocalRepPicker(APP, L, cd, ds, badDong ? origDong : null);
   var cp = document.getElementById('myCopy');
   if (cp) cp.addEventListener('click', function(){ var url = 'https://rumins01.github.io/dogam/r/'+(cd==='#세종'?'sejong':cd==='#제주'?'jeju':cd)+'/'; var ok = function(){ document.getElementById('myMsg').textContent = '링크를 복사했어요'; }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, function(){ prompt('이 주소를 복사해 주세요', url); }); else prompt('이 주소를 복사해 주세요', url); });
   if (rep && !rep.vacant) loadMembers().then(function(M){ var m = M.list.filter(function(z){ return z.cd===rep.cd; })[0], el = document.getElementById('mysRep'); if (!el) return; el.innerHTML = m && m.tot ? '표결 참여 '+m.part+'% · 대표발의 '+m.pn+'건' : '대표발의 '+((m&&m.pn)||0)+'건'; var a = el.closest('a'); if (a && m) a.href = memHref(m); }).catch(function(){});
