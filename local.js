@@ -1699,7 +1699,7 @@ function frameM(){ try{ return new URLSearchParams(ENG.frame.contentWindow.locat
 /* 의원 요약: el 안에 section[data-pg=person]을 그리고 동작까지 붙여요.
    opt: {onFull(cd, tab, btn), onPick(cd), onTitle(text), focusId, focusTab, closeBtn} */
 /* 사람 인라인 기록. 기존 전체 기록 엔진과 독립된 iframe 하나만 유지한다. */
-var MEMBER_PANELS = {votes:'의정활동',bills:'의정활동',speech:'발언',assets:'재산',news:'뉴스'};
+const MEMBER_FULL_TABS = {votes:'의정활동',bills:'의정활동',speech:'발언',assets:'재산',news:'뉴스'};
 function memberPanelAdapter(m, root) {
   var frame, instance, requested, seq=0, timer, probeTimer, themeObserver, sizeObserver, sizedBody, watching;
   var panelCodes={votes:'b',bills:'b',speech:'s',assets:'w',news:'n'};
@@ -1785,7 +1785,8 @@ function memberPanelAdapter(m, root) {
     frame?.remove();frame=null;
   }
   return {select(key,panel){
-    var slug=MEMBER_PANELS[key];if(!slug)return null;
+    if (key!=='votes' && key!=='bills') return null;
+    const slug=MEMBER_FULL_TABS[key];
     clearTimeout(timer);clearTimeout(probeTimer);requested?.resolve();
     return new Promise(function(resolve,reject){
       var req=requested={key,seq:++seq,started:performance.now(),resolve};
@@ -1867,7 +1868,14 @@ function renderMemberSummary(name, el, opt){
     var full = function(tab, btn){ if (opt.onFull) return opt.onFull(m.cd, tab, btn); };
     el.querySelector('#msFull').onclick = function(){ full(null, this); };
     var engine=memberPanelAdapter(m,sec);
-    UI.mountPersonTabs(sec,{engine:engine.select,retry:engine.dispose,dispose:engine.dispose,render:function(host,key){if(key==='report')return mountMemberReport(host,m.cd);}});
+    const openFull = (key,button) => full(MEMBER_FULL_TABS[key] || null,button);
+    UI.mountPersonTabs(sec, {
+      engine:engine.select, retry:engine.dispose, dispose:engine.dispose, openFull,
+      render(host,key) {
+        if (key==='report') return mountMemberReport(host,m.cd);
+        return MemberRecords.render(host,key,{member:m,report:X,meta:M.meta,reportMeta:J?.meta,openFull});
+      }
+    });
     el.querySelector('#msStar').onclick = function(){ var st = lsArr(STAR_K), i = st.indexOf(m.cd); if (i>=0) st.splice(i,1); else st.push(m.cd); lsSet(STAR_K, st); ENG.dirty = true; var o2 = i<0; this.setAttribute('aria-pressed', o2); this.setAttribute('aria-label', '관심 의원 '+(o2?'해제':'담기')); this.querySelector('svg').setAttribute('fill', o2?'currentColor':'none'); this.classList.toggle('on', o2); UI.toast(o2 ? '관심 의원에 담았어요' : '관심 의원에서 뺐어요'); var b2 = document.getElementById('mcards'); if (b2 && b2.__redraw) b2.__redraw(); };
     el.querySelector('#msCmp').onclick = function(){ toggleComparison(M, m.cd); };
     prefetchEngine(m.cd);

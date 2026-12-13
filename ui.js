@@ -899,12 +899,12 @@ function personUrl(raw = location.hash) {
 function personRecords(o) {
   const id = 'pst'+ ++personMountId, mem = o.kind === 'mem';
   const specs = [['summary','요약'], ...personTabs[mem?'mem':'leader']];
-  const pid = k => id+'-p-'+(mem && !['summary','report'].includes(k) ? 'engine' : k);
+  const pid = k => id+'-p-'+(mem && (k==='votes' || k==='bills') ? 'engine' : k);
   const tabs = specs.map(([key,label],i) => {
     const hint = i && (mem || key!=='sources') ? String((o.rows||[])[i-1]?.s||'').replace(/<[^>]*>/g,'').trim() : '';
     return `<button class="ps-chip" role="tab" type="button" id="${id}-t-${key}" data-panel="${key}" aria-controls="${pid(key)}" aria-selected="${!i}" tabindex="${i?-1:0}"${hint?' title="'+e(hint)+'" aria-label="'+e(label+' · '+hint)+'"':''}><b>${label}</b></button>`;
   }).join('');
-  const shells = specs.slice(1).filter(([k]) => !mem || k==='votes' || k==='report').map(([key])=>`<section class="ps-panel" role="tabpanel" id="${pid(key)}" aria-labelledby="${id}-t-${key}" tabindex="0" hidden></section>`).join('');
+  const shells = specs.slice(1).filter(([k]) => !mem || k!=='bills').map(([key])=>`<section class="ps-panel" role="tabpanel" id="${pid(key)}" aria-labelledby="${id}-t-${key}" tabindex="0" hidden></section>`).join('');
   return [`<div class="ps-records"><div class="ps-strip"><div class="ps-chips" role="tablist" aria-label="${e(o.head.name)} 기록">${tabs}</div></div><section class="ps-panel ps-summary" role="tabpanel" id="${pid('summary')}" aria-labelledby="${id}-t-summary" tabindex="0">`,`</section>${shells}<span class="ps-live" role="status"></span></div>`];
 }
 function mountPersonTabs(root, opts) {
@@ -1015,7 +1015,15 @@ function mountPersonTabs(root, opts) {
       panel.setAttribute('aria-busy','false');live.textContent='기록을 불러오지 못했어요';
       const error=document.createElement('div');error.className='ps-tab-error';error.innerHTML='<p class="ui-fine">기록을 불러오지 못했어요.</p><button type="button" class="ui-btn">다시 시도</button>';
       error.querySelector('button').onclick=()=>{opts.retry?.();select(key,'retry');};
-      if(engine){const full=document.createElement('button');full.type='button';full.className='ui-btn';full.textContent='기존 전체 기록 열기';full.onclick=()=>root.querySelector('#msFull')?.click();error.append(full);panel.prepend(error);}else panel.replaceChildren(error);
+      if (opts.openFull) {
+        const full=document.createElement('button');
+        full.type='button';
+        full.className='ui-btn';
+        full.textContent='전체 기록 열기';
+        full.onclick=()=>opts.openFull(key,full);
+        error.append(full);
+      }
+      if (engine) panel.prepend(error); else panel.replaceChildren(error);
     }
   }
   strip.addEventListener('click',ev=>{const tab=ev.target.closest('[role=tab]');if(tab)select(tab.dataset.panel);},{signal:events.signal});
