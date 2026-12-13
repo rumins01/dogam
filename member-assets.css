@@ -1,15 +1,15 @@
 .member-assets {
-  --ma-blue:color-mix(in srgb, var(--accent,#2456be) 87%, var(--ink,#17202c));
+  --ma-blue:var(--accent);
   --ma-c0:var(--ma-blue);
-  --ma-c1:#588994;
-  --ma-c2:#7a9f94;
-  --ma-c3:#a79b74;
-  --ma-c4:#9c859a;
-  --ma-c5:#8290a6;
+  --ma-c1:var(--ink2);
+  --ma-c2:var(--vz-all,var(--ink3));
+  --ma-c3:color-mix(in srgb,var(--ink2) 48%,var(--panel));
+  --ma-c4:color-mix(in srgb,var(--ma-blue) 31%,var(--panel));
+  --ma-c5:color-mix(in srgb,var(--ink2) 25%,var(--panel));
   color:var(--ink,#17202c);
   font-variant-numeric:tabular-nums;
   container-type:inline-size;
-  padding:10px 0 20px;
+  padding:0 0 20px;
   min-width:0
 }
 .member-assets * {
@@ -19,10 +19,8 @@
   margin:0
 }
 .ma-hero {
-  padding:clamp(12px,3.5cqi,24px);
-  border:1px solid color-mix(in srgb, var(--accent,#2456be) 15%, var(--rule,#dce1e7));
-  border-radius:12px;
-  background:var(--accent-soft,#edf2ff)
+  padding:4px 0 16px;
+  border-bottom:1px solid var(--rule)
 }
 .ma-head {
   display:flex;
@@ -30,7 +28,8 @@
   align-items:flex-end;
   flex-wrap:wrap;
   gap:8px 16px;
-  padding-bottom:18px
+  padding-bottom:13px;
+  border-bottom:1px solid var(--rule2)
 }
 .ma-eyebrow {
   font-size:13px;
@@ -38,10 +37,9 @@
   color:var(--ink2,#536071)
 }
 .ma-head h3 {
-  font-size:clamp(35px,10.5cqi,59px);
+  font-size:clamp(30px,8cqi,40px);
   line-height:1.08;
-  letter-spacing:-.065em;
-  color:var(--ma-blue);
+  letter-spacing:-.045em;
   margin-top:5px
 }
 .ma-change {
@@ -78,7 +76,7 @@
 .ma-waterfall-axis i {
   position:absolute;
   width:100%;
-  border-block-end:1px solid color-mix(in srgb, var(--ink2,#536071) 55%, transparent)
+  border-block-end:1px solid var(--rule)
 }
 .ma-waterfall-axis span {
   position:absolute;
@@ -108,7 +106,7 @@
 }
 .member-assets button.ma-debt-filter:hover,
 .member-assets button.ma-debt-filter[aria-pressed=true] {
-  background:color-mix(in srgb, var(--accent,#2456be) 10%, transparent)
+  background:var(--accent-soft)
 }
 .ma-waterfall-plot {
   display:block;
@@ -121,20 +119,21 @@
   left:17%;
   width:66%;
   border-radius:4px 4px 0 0;
-  background:var(--ma-blue)
+  background:color-mix(in srgb,var(--ma-blue) 80%,var(--panel))
 }
 .ma-waterfall-bar.is-zero {
   min-height:1px;
   opacity:.7
 }
 .ma-gross .ma-waterfall-bar {
-  background:color-mix(in srgb, var(--ma-blue) 65%, var(--accent-soft,#edf2ff))
+  background:color-mix(in srgb,var(--ma-blue) 44%,var(--panel))
 }
 .ma-debt .ma-waterfall-bar {
   border-radius:0;
   background:repeating-linear-gradient(135deg,
-    color-mix(in srgb, var(--warn,#986831) 82%, var(--accent-soft,#edf2ff)) 0 2px,
-    color-mix(in srgb, var(--warn,#986831) 24%, var(--accent-soft,#edf2ff)) 2px 6px)
+    color-mix(in srgb,var(--ink2) 46%,var(--panel)) 0 1px,
+    var(--bg2) 1px 5px);
+  box-shadow:inset 0 0 0 1px var(--rule)
 }
 .ma-waterfall-link {
   position:absolute;
@@ -199,13 +198,12 @@
   margin-top:12px!important
 }
 .ma-assets {
-  margin-top:16px;
   border-top:0
 }
 .ma-composition {
   display:flex;
   width:100%;
-  height:24px;
+  height:16px;
   border-radius:4px;
   overflow:hidden;
   margin:0 0 10px
@@ -237,9 +235,6 @@
   min-height:44px
 }
 .member-assets button.ma-type-major {
-  border-radius:5px;
-  padding-inline:8px;
-  background:var(--accent-soft,#edf2ff);
   font-weight:700
 }
 .ma-type i {

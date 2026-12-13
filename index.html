@@ -592,6 +592,7 @@ body.eng-on footer,body.eng-on main#app{display:none}
 .mph.nb{display:flex; align-items:center; justify-content:center; font-weight:700; color:var(--ink3)}
 .mtx{min-width:0; flex:1}
 .mnm{font-weight:800; font-size:18px; letter-spacing:-.035em; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ms-office{display:inline;color:var(--accent);font-size:12px;font-weight:650;letter-spacing:0;white-space:nowrap}
 .mnm::before{content:""; display:inline-block; width:9px; height:9px; background:var(--pc); margin-right:7px; vertical-align:1px; border-radius:1px}
 .mpt{font-size:11.5px; color:var(--ink3); margin-top:1px}
 .mdg{margin-top:5px; font-size:12.5px; color:var(--ink2); font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
@@ -756,6 +757,7 @@ body.eng-on footer,body.eng-on main#app{display:none}
 .mx-index {color:var(--ink2);font-size:12px;font-weight:700}
 .mx-vote-title {font-size:13px;overflow-wrap:anywhere}
 .mx-vote-title small {display:block;color:var(--ink2);font-size:12px}
+.mx-matched,.mx-result-lead {display:none}
 .mx-load {margin:9px 0 0}
 .mx-load small,.mx-empty {color:var(--ink2)}
 .mx-sr {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
@@ -767,8 +769,38 @@ body.eng-on footer,body.eng-on main#app{display:none}
   .mx-matrix-head>span:not(.mx-marks) {display:none}
   .mx-matrix-head small {display:none}
 }
-@media(max-width:600px) {
+@media(max-width:720px) {
+  html[data-ui="web"] #app .pg[data-pg="match"][data-notrack]:has(>.mxwrap>.mxres2) {
+    grid-template-areas:'hd' 'results' 'viz' 'act' 'list' 'side' 'foot';
+  }
+  html[data-ui="web"] #app .pg[data-pg="match"][data-notrack]:has(>.mxwrap>.mxres2) .mxreshd>.mxtop {grid-area:act}
+  .pg[data-pg="match"]:has(.mxres2) .mxhero {padding:10px 0 0}
+  .pg[data-pg="match"]:has(.mxres2) .mxhero h1 {font-size:clamp(22px,6vw,26px);line-height:1.25}
+  .mxwrap:has(.mxres2) {margin-top:12px}
+  .mxwrap:has(.mxres2) .mxreshd {margin-top:10px}
   .mxwrap:has(.mxres2) .mxreshd>:is(h2,.ui-fine) {display:none}
+  .mxres2 .mx-list-head {align-items:flex-start;gap:5px 8px}
+  .mxres2 .mx-list-head h2 {font-size:18px;scroll-margin-top:calc(var(--navH,60px) + 12px)}
+  .mxres2 .mx-list-head h2 small {font-size:12px}
+  .mxres2 .mx-list-head select {font-size:12px;padding-inline:4px}
+  .mxres2 .mx-result-lead {display:block;margin:3px 0 4px;color:var(--accent);font-size:12px;font-weight:650}
+  .mxres2 :is(.mx-legend,.mx-matrix-head,.mx-person .mx-marks) {display:none}
+  .mxres2 .mxr .mx-person {grid-template-columns:minmax(0,1fr) 61px 8px;padding:10px 2px;gap:7px}
+  .mxres2 .mx-person-id img,.mxres2 .mx-portrait {width:42px;height:52px}
+  .mxres2 .mx-person-id b {font-size:17px}
+  .mxres2 .mx-agree b {font-size:27px}
+  .mxres2 .mx-matched {
+    grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;
+    color:var(--accent);font-size:12px;line-height:1.4;
+  }
+  .mxres2 .mx-matched>span {
+    display:inline-flex;align-items:center;gap:4px;max-width:100%;
+    border-radius:4px;padding:3px 6px;background:var(--accent-soft);font-weight:650;
+  }
+  .mxres2 .mx-matched i {font-size:11px;font-style:normal}
+  .mxres2 .mx-matched-empty {color:var(--ink2)}
+  .mxres2+.mxreshd .mxtop {margin:0 0 10px}
+  .mxres2+.mxreshd .mxtop .ui-btn {min-height:44px}
   .mx-overview {margin-bottom:8px}
   .mx-overview-head {gap:8px}
   .mx-distribution {grid-template-columns:repeat(var(--mx-bins-mobile),minmax(0,1fr));gap:4px;margin-top:11px}
@@ -1227,9 +1259,9 @@ html[data-ui=web] header.top:has(#iaMenu) #iaMenu{flex:none}
 <link rel="stylesheet" href="leaders.css?v=1">
 <link rel="stylesheet" href="directory.css?v=2">
 <link rel="stylesheet" href="person.css?v=1">
-<link rel="stylesheet" href="member-speech.css?v=2">
-<link rel="stylesheet" href="member-assets.css?v=2">
-<link rel="stylesheet" href="member-news.css?v=2">
+<link rel="stylesheet" href="member-speech.css?v=3">
+<link rel="stylesheet" href="member-assets.css?v=3">
+<link rel="stylesheet" href="member-news.css?v=3">
 <script>
 (function(){
   var KEY='uv_theme';
@@ -1344,8 +1376,8 @@ html[data-ui=web] header.top:has(#iaMenu) #iaMenu{flex:none}
       return runScript(text[0]);
     }).then(function(){
       // 동시에 내려받되 의존하는 순서대로 실행한다. 부분 로드 후 재시도는 새 문서에서 한다.
-      const files=['viz.js?v=10','ui.js?v=41','ui-app.js?v=16','ui-web.js?v=16','match-questions.js?v=1',
-        'member-speech.js?v=2','member-assets.js?v=2','member-news.js?v=2','member-records.js?v=1','local.js?v=114','directory.js?v=1',
+      const files=['viz.js?v=10','ui.js?v=41','ui-app.js?v=16','ui-web.js?v=16','match-questions.js?v=2',
+        'member-speech.js?v=2','member-assets.js?v=2','member-news.js?v=2','member-records.js?v=1','member-leadership.js?v=1','local.js?v=115','directory.js?v=1',
         'front.js?v=1','fx_report.js?v=13','fx_budget.js?v=15','fx_council.js?v=11','app.js?v=127'];
       function script(src, independent=false){
         return new Promise(function(resolve,reject){

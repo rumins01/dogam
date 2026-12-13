@@ -286,7 +286,7 @@ var MSORT = [
 function mcard(m, sortKey){
   var h = '<a class="mcard" href="'+memHref(m)+'" style="--pc:var(--ink3)" aria-label="'+esc(m.name)+' · '+esc(m.party)+' · '+esc(m.dist)+' 상세 보기">';
   h += '<div class="mhd">'+(m.ph?'<span class="mph"><img src="local/'+esc(m.ph)+'" alt="" loading="lazy" width="44" height="56"></span>':'<span class="mph nb">'+esc(m.name.charAt(0))+'</span>');
-  h += '<div class="mtx"><div class="mnm">'+esc(m.name)+'</div><div class="mpt">'+esc(m.party)+'</div><div class="mdg">'+esc(m.prop?m.party+' 비례대표':m.dist)+'</div></div></div>';
+  h += '<div class="mtx"><div class="mnm">'+esc(m.name)+(MS.sort==='rec' ? memberOfficeLabel(m) : '')+'</div><div class="mpt">'+esc(m.party)+'</div><div class="mdg">'+esc(m.prop?m.party+' 비례대표':m.dist)+'</div></div></div>';
   if (m.tot){
     var cast = m.tot-m.absent, sum = Math.max(1, m.yes+m.no+m.abs);
     h += '<div class="macard"><div class="marow"><span class="mal">표결 참여</span><b>'+(m.part!=null?m.part:'–')+'%</b><em>'+cast.toLocaleString()+'/'+m.tot.toLocaleString()+'</em>'+'</div>';
@@ -937,7 +937,8 @@ function mTie(sc){ var r = sc.slice().sort(function(a,b){ return b.sim-a.sim; })
 /* 답한 뒤: 질문 카드가 화면 위로 올라가 있을 때만, 고정 메뉴 바로 아래로 맞춘다 (화면 맨 위에 있으면 그대로) */
 function mxScroll(){
   var el = document.querySelector('.mxwrap'); if (!el) return;
-  var t = el.querySelector('.mxt'); if (t){ t.setAttribute('tabindex','-1'); try{ t.focus({preventScroll:true}); }catch(e){} }
+  var t = el.querySelector('.mxt') || el.querySelector('.mx-list-head h2');
+  if (t){ t.setAttribute('tabindex','-1'); try{ t.focus({preventScroll:true}); }catch(e){} }
   var navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--navH')) || 105, top = el.getBoundingClientRect().top;
   if (top >= navH + 4) return;
   window.scrollTo({top: Math.max(0, top + window.scrollY - navH - 12), behavior: 'smooth'});
@@ -984,6 +985,7 @@ function drawMatch(MT, M, L){
     });
     var results = ranked.filter(row => row.n > 0);
     var rAns = st.order.slice((round-1)*MX_PER, round*MX_PER).filter(function(id){ return st.ans[id]===1||st.ans[id]===-1; }).length;
+    if (nAns) h += '<section class="mxres2 pg-list" aria-label="의원별 표결 비교"></section>';
     h += '<div class="mxreshd"><h2 class="ui-h1" style="margin:8px 0 2px">'+n+'건에 답했어요</h2><div class="ui-fine" style="margin-top:0">'+(fin?'최종 결과':round+'단계 결과')+(nAns<n?' · 모르겠어요 '+(n-nAns)+'건은 빼고 비교했어요':'')+'</div>';
     if (!fin) h += '<div class="mxtop"><button class="ui-btn pri full" type="button" data-more="1">3문항 더 답하기</button></div>';
     if (!nAns) h += '<h2 class="mxt">아직 찬성·반대로 고른 법안이 없어요</h2><p class="muted">'+(fin?'모르겠어요만 고르면 비교할 수 없어요. 마지막 문항을 다시 답하거나 처음부터 다시 해 주세요.':'모르겠어요만 고르면 비교할 수 없어요. 다음 3문항에서 하나라도 찬성이나 반대를 골라 주세요.')+'</p>';
@@ -994,7 +996,6 @@ function drawMatch(MT, M, L){
     }
     howHtml += stepsHtml;
     h += '</div>';
-    if (nAns) h += '<section class="mxres2 pg-list" aria-label="의원별 표결 비교"></section>';
     if (nAns){
       var P = {}; sc.forEach(function(x){ if (!x.n) return; var p=x.m.party; (P[p]=P[p]||{s:0,c:0}); P[p].s+=x.sim; P[p].c++; });
       var pl = Object.keys(P).map(function(p){ return {p:p, v:P[p].s/P[p].c, c:P[p].c}; }).sort(function(a,b){ return b.v-a.v; });
@@ -1065,12 +1066,18 @@ function matchCohort(rows, count, complete) {
   return {eligible, bins, highest:bins.findLastIndex(Boolean)};
 }
 
-function mRow(row, answered, state) {
+function mRow(row, answered, state, {preview = false, eager = false} = {}) {
   const m = row.m;
   const votes = answered.map(bill => {
     const answer = state.ans[bill.id];
     return {bill, answer, ...matchVote(bill.v.charAt(row.j), answer)};
   });
+  const matched = preview ? votes.filter(({mark}) => mark === 'same') : [];
+  const matches = !preview ? '' : matched.length ? `<span class="mx-matched" role="list" aria-label="같은 선택을 한 법안">
+    ${matched.map(({bill}) => `<span role="listitem" title="${esc(bill.title || bill.name)}">
+      <i aria-hidden="true">✓</i>${esc(bill.shortTitle || bill.title || bill.name)}
+    </span>`).join('')}
+  </span>` : '<span class="mx-matched mx-matched-empty">같은 선택 없음</span>';
   const detail = votes.map(({bill, answer, vote, mark}) => `<li>
     <span class="mx-index">${bill.position}</span>
     <span class="mx-vote-title">${esc(bill.title || bill.name)}<small>나 ${answer === 1 ? '찬성' : '반대'} · 의원 ${vote}</small></span>
@@ -1079,7 +1086,7 @@ function mRow(row, answered, state) {
   return `<details class="mxr">
     <summary class="mx-person">
       <span class="mx-person-id">
-        ${m.ph ? `<img src="local/${esc(m.ph)}" alt="" width="36" height="44" loading="lazy">` : '<span class="mx-portrait" aria-hidden="true"></span>'}
+        ${m.ph ? `<img src="local/${esc(m.ph)}" alt="" width="42" height="52" loading="${eager ? 'eager' : 'lazy'}">` : '<span class="mx-portrait" aria-hidden="true"></span>'}
         <span><b>${esc(m.name)}</b><small>${esc(m.party)} · ${esc(m.prop ? '비례대표' : m.dist)}</small></span>
       </span>
       <span class="mx-marks" style="--mx-columns:${answered.length}">
@@ -1087,6 +1094,7 @@ function mRow(row, answered, state) {
       </span>
       <span class="mx-agree"><b aria-hidden="true">${row.k}<small>/ ${answered.length}</small></b><span class="mx-sr">답한 ${answered.length}건 중 같은 선택 ${row.k}건</span><span>${row.n}건 비교</span></span>
       <span class="mx-chevron" aria-hidden="true"></span>
+      ${matches}
     </summary>
     <div class="mxdet">
       <p>비교한 ${row.n}건 중 ${row.k}건이 같아요. 일치 점수 ${Math.round(row.sim * 100)}점</p>
@@ -1100,7 +1108,10 @@ function bindMatchResults(rows, answered, state) {
   const count = answered.length;
   const overview = APP.querySelector('.mx-overview');
   const list = APP.querySelector('.mxres2');
-  let complete = false, filter = null, weighted = false, limit = 10;
+  const narrow = matchMedia('(max-width:720px)');
+  const compact = () => narrow.matches;
+  const initialLimit = () => compact() ? 3 : 10;
+  let complete = false, filter = null, weighted = false, limit = initialLimit();
   const all = matchCohort(rows, count, false);
   const full = matchCohort(rows, count, true);
 
@@ -1128,8 +1139,12 @@ function bindMatchResults(rows, answered, state) {
   function drawList() {
     let visible = (complete ? full : all).eligible.filter(row => filter === null || row.k === filter);
     if (!weighted) visible.sort((a,b) => b.k - a.k || b.n - a.n || b.sim - a.sim || a.m.name.localeCompare(b.m.name, 'ko'));
+    const {highest, bins} = complete ? full : all;
+    const mostMatched = !weighted && filter === null && highest > 0
+      ? `<p class="mx-result-lead">최다 ${highest}건 일치 · ${bins[highest]}명</p>` : '';
     list.innerHTML = `<div class="mx-list-head">
-      <div><h2>${filter === null ? '의원별 선택' : `같은 선택 ${filter}건`} <small>${visible.length}명</small></h2>
+      <div><h2 tabindex="-1">${filter === null ? '의원별 선택' : `같은 선택 ${filter}건`} <small>${visible.length}명</small></h2>
+      ${mostMatched}
       ${filter === null ? '' : '<button class="mx-clear" type="button" data-mx-clear>건수 선택 해제</button>'}</div>
       <label><span class="mx-sr">의원 정렬</span><select data-mx-sort>
         <option value="count" ${weighted ? '' : 'selected'}>같은 선택 많은 순</option>
@@ -1138,7 +1153,7 @@ function bindMatchResults(rows, answered, state) {
     </div>
     <div class="mx-legend">${[...Object.entries(matchMarks)].map(([key, [icon, label]]) => `<span><i class="mx-mark mx-mark--${key}" aria-hidden="true">${icon}</i>${label}</span>`).join('')}</div>
     ${visible.length ? `<div class="mx-matrix-head" aria-hidden="true"><span>의원</span><span class="mx-marks" style="--mx-columns:${count}">${answered.map(bill => `<span title="${esc(bill.title || bill.name)}">${bill.position}<small>${esc(bill.topic || '')}</small></span>`).join('')}</span><span>같은 선택</span></div>
-      <div class="mx-matrix">${visible.slice(0,limit).map(row => mRow(row, answered, state)).join('')}</div>`
+      <div class="mx-matrix">${visible.slice(0,limit).map((row, i) => mRow(row, answered, state, {preview:true, eager:i < 3})).join('')}</div>`
       : '<p class="mx-empty">이 조건에 맞는 의원이 없어요.</p>'}
     ${visible.length > limit ? `<button type="button" class="ui-btn full mx-load" data-mx-load>의원 더 보기 <small>${limit} / ${visible.length}명</small></button>` : ''}`;
   }
@@ -1151,20 +1166,23 @@ function bindMatchResults(rows, answered, state) {
     const scope = event.target.closest('[data-scope]');
     const bin = event.target.closest('[data-match-count]');
     if (scope) {
-      complete = scope.dataset.scope === 'full'; filter = null; limit = 10;
+      complete = scope.dataset.scope === 'full'; filter = null; limit = initialLimit();
       drawOverview(); drawList();
-      overview.querySelector(`[data-scope="${scope.dataset.scope}"]`).focus({preventScroll:true});
+      if (compact()) list.querySelector('.mx-list-head h2').focus();
+      else overview.querySelector(`[data-scope="${scope.dataset.scope}"]`).focus({preventScroll:true});
     } else if (bin) {
       const value = Number(bin.dataset.matchCount);
-      filter = filter === value ? null : value; limit = 10;
+      filter = filter === value ? null : value; limit = initialLimit();
       announce(); drawList();
+      if (compact()) list.querySelector('.mx-list-head h2').focus();
     }
   });
   list.addEventListener('click', event => {
     if (event.target.closest('[data-mx-clear]')) {
       const previous = filter;
-      filter = null; limit = 10; announce(); drawList();
-      overview.querySelector(`[data-match-count="${previous}"]`)?.focus();
+      filter = null; limit = initialLimit(); announce(); drawList();
+      if (compact()) list.querySelector('.mx-list-head h2').focus();
+      else overview.querySelector(`[data-match-count="${previous}"]`)?.focus();
     } else if (event.target.closest('[data-mx-load]')) {
       const first = limit;
       limit += 20; drawList();
@@ -1173,12 +1191,24 @@ function bindMatchResults(rows, answered, state) {
   });
   list.addEventListener('change', event => {
     if (!event.target.matches('[data-mx-sort]')) return;
-    weighted = event.target.value === 'weighted'; limit = 10;
+    weighted = event.target.value === 'weighted'; limit = initialLimit();
     drawList();
     list.querySelector('[data-mx-sort]').focus({preventScroll:true});
   });
   drawOverview();
   drawList();
+  let previousDefault = initialLimit();
+  const resize = new ResizeObserver(() => {
+    if (!list.isConnected) { resize.disconnect(); return; }
+    const nextDefault = initialLimit();
+    if (previousDefault === nextDefault) return;
+    if (limit === previousDefault) {
+      limit = nextDefault;
+      drawList();
+    }
+    previousDefault = nextDefault;
+  });
+  resize.observe(list);
 }
 
 /* ---------- 홈(우리 동네) 안의 국회의원 299명: 정치인 도감 카드 기능 전부 ----------
@@ -1199,7 +1229,7 @@ function amanW(v){ var w = (v||0)*1000, a = Math.abs(w); if (a >= 1e8 && a < 1e1
 var CHO = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
 var CHO_BASE = {'ㄲ':'ㄱ','ㄸ':'ㄷ','ㅃ':'ㅂ','ㅆ':'ㅅ','ㅉ':'ㅈ'};
 function choOf(s){ var c = s.charCodeAt(0)-0xAC00; if (c<0||c>11171) return '#'; var k = CHO[Math.floor(c/588)]; return CHO_BASE[k]||k; }
-/* 추천순(2026-12-06 소유자 지시): 우리 동네 지역구 의원 → 관심(별표) 의원 → 최근 7일 활동(회의 발언·대표발의·관련 보도) 많은 순 → 최근 활동일 → 가나다. 잘하고 못함의 순위가 아니에요 */
+/* 추천순은 주요 당직을 먼저 보고, 그 안에서 지역구·관심 의원과 최근 활동 순으로 정렬한다. */
 var REC_P = {};
 function recPri(){ var p = {}, me = myPlace(), L = window.LOCAL || (typeof LOCAL!=='undefined' ? LOCAL : null); if (me && L && L.reps){ var sg = null; try{ sg = localStorage.getItem('dg_my_sg'); }catch(e){} var sgs = sg ? [sg] : ((L.index||{})[me.cd]||[]).map(function(d){ return d.sg; }); sgs.forEach(function(s){ var r = L.reps[s]; if (r && r.cd) p[r.cd] = 2; }); } lsArr(STAR_K).forEach(function(cd){ if (!p[cd]) p[cd] = 1; }); return p; }
 function measurementOrder(read, ascending=false){
@@ -1210,7 +1240,7 @@ function measurementOrder(read, ascending=false){
   };
 }
 var MS_SORT = [
-  ['rec','추천순', function(a,b){ return ((REC_P[b.cd]||0)-(REC_P[a.cd]||0)) || ((b.r7||0)-(a.r7||0)) || String(b.la||'').localeCompare(String(a.la||'')) || a.name.localeCompare(b.name,'ko'); }],
+  ['rec','추천순', (a,b) => MemberLeadership.compare(a,b,REC_P)],
   ['name','가나다 순', function(a,b){ return a.name.localeCompare(b.name,'ko'); }],
   ['reele','다선 순', function(a,b){ return reN(b.reele)-reN(a.reele); }],
   ['age','나이 많은 순', function(a,b){ return String(a.bd||a.by||'9999').localeCompare(String(b.bd||b.by||'9999')); }],
@@ -1243,6 +1273,10 @@ function msBadge(m, k){
   var map = {reele:['선수', m.reele||'–'], age:['생년', m.by?m.by+'년':'–'], age_a:['생년', m.by?m.by+'년':'–'], prop:['대표발의', m.pn+'건'], rate:['발의 성사율', m.pn && m.pr!=null ? m.pr+'%' : '산출 불가'],
     speech:['회의 발언', m.spNA ? '자료 없음' : m.sp+'구간'], ptt:['청원 소개', m.pt+'건'], defect:['당과 다른 표', m.cdn && m.cdef!=null ? m.cdef+'%' : '기록 없음'], defect_a:['당과 다른 표', m.cdn && m.cdef!=null ? m.cdef+'%' : '기록 없음'], again:['1년 새 변동', A==null?'–':(A>=0?'+':'')+amanW(A)], news:['5년 보도', m.nwNA ? '자료 없음' : m.nw+'건']};
   var v = map[k]; return v ? '<div class="msb"><span>'+v[0]+'</span><b>'+esc(String(v[1]))+'</b></div>' : '';
+}
+function memberOfficeLabel(m) {
+  const entry = MemberLeadership.role(m);
+  return entry ? ' <small class="ms-office" title="당직 확인 '+MemberLeadership.confirmedOn+'">'+esc(entry.office)+'</small>' : '';
 }
 function msCard(m, stars, cmps, metric){
   var on = stars.indexOf(m.cd)>=0, cm = cmps.indexOf(m.cd)>=0;
@@ -1483,7 +1517,7 @@ function membersSection(boxId){
       const link = UI.row({
         href:memHref(m), noChev:true,
         ph:UI.ph(m.ph?'local/'+m.ph:null, m.name, m.party),
-        t:esc(m.name)+(m.reele && MS.sort!=='reele'?' <small class="muted">'+esc(m.reele)+'</small>':''),
+        t:esc(m.name)+(MS.sort==='rec' ? memberOfficeLabel(m) : '')+(m.reele && MS.sort!=='reele'?' <small class="muted">'+esc(m.reele)+'</small>':''),
         s:UI.psq(m.party)+esc(m.party)+' · '+esc(district),
         v:'<span class="ui-rv">'+measure+'</span>',
         attrs:' data-mcd="'+esc(m.cd)+'" data-act="open-member" data-cho="'+choOf(m.name)+'"'
@@ -1524,7 +1558,7 @@ function membersSection(boxId){
     }
     function sortSheet(){
       var stars = lsArr(STAR_K);
-      var body = '<p class="ui-fine">추천순은 우리 동네 의원과 관심 의원을 먼저 보여줘요. 나머지는 최근 7일간 회의 발언, 대표발의, 보도가 많은 순서예요. 활동 건수로 의정 활동을 평가하진 않아요.</p><div class="rowset" data-density="inset" role="radiogroup" aria-label="정렬">'+MS_SORT.map(function(x){ return '<button class="ui-opt rc" data-r="inset" type="button" role="radio" data-s="'+x[0]+'" aria-checked="'+(MS.sort===x[0])+'"><span>'+esc(x[1])+'</span></button>'; }).join('')+'</div>';
+      var body = '<p class="ui-fine">당대표, 원내대표, 정책위의장, 사무총장 순으로 먼저 보여줘요. 같은 기준에서는 우리 동네 의원, 관심 의원, 최근 7일 활동 순이에요. 당직 확인일 '+MemberLeadership.confirmedOn+'</p><div class="rowset" data-density="inset" role="radiogroup" aria-label="정렬">'+MS_SORT.map(function(x){ return '<button class="ui-opt rc" data-r="inset" type="button" role="radio" data-s="'+x[0]+'" aria-checked="'+(MS.sort===x[0])+'"><span>'+esc(x[1])+'</span></button>'; }).join('')+'</div>';
       body += '<div class="ui-optgrp">보기</div><label class="ui-sw rc" data-r="inset"><span>카드로 크게 보기</span><input type="checkbox" id="msBig"'+(MS.big?' checked':'')+'></label><label class="ui-sw rc" data-r="inset"><span>관심 의원만 ('+stars.length+'명)</span><input type="checkbox" id="msStarOnly"'+(MS.star?' checked':'')+'></label>';
       body += '<div class="ui-list rowset" style="margin-top:12px">'+UI.row({href:'#/내의원', t:'관심 의원 소식', s:'별표한 의원의 최근 기록', cls:'sm'})+'</div>';
       UI.sheet({title:'정렬·보기', body:body, onOpen:function(bd){
