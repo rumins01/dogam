@@ -1890,18 +1890,18 @@ function open(x){
       </details>
     </section>
     <section class="sec" data-p="b" hidden>
-      <div data-inline-group="bills">${billCharts(x)}</div>
+      <div data-inline-group="bills">${dgRepLaw(x)}${billCharts(x)}</div>
       <div data-inline-group="votes">${voteCharts(x)}</div>
-      <div class="note">발의와 표결을 시간순으로 합쳤어요 · 제목을 누르면 쉬운 설명이 열려요 · 발의는 <b>최근 25건까지</b>만 실려요(총 건수는 위 숫자)</div>
+      <div class="note">발의와 표결을 시간순으로 합쳤어요 · 제목을 누르면 쉬운 설명이 열려요 · 전체 보기에서는 최근 발의와 표결을 함께 봐요. 발의나 처리 결과를 고르면 해당 법안을 모두 봐요.</div>
       <div class="sesf" id="actf">
         <button data-f="">전체</button>
-        <button data-f="발의"><i></i>발의 최근 ${x.bills.length}</button>
+        <button data-f="발의"><i></i>발의 ${x.rep?.b.length??x.bills.length}</button>
         ${(()=>{const fv=fullVotesOf(x.cd);
           return `<button data-f="찬성"><i></i>찬성 ${nf(fv.filter(v=>v.r==='찬성').length)}</button>
         <button data-f="반대"><i></i>반대 ${nf(fv.filter(v=>v.r==='반대').length)}</button>
         <button data-f="기권"><i></i>기권 ${nf(fv.filter(v=>v.r==='기권').length)}</button>`;})()}
       </div>
-      <div id="actsbox">${mergedActs(x)}</div>
+      <div data-dg-rep-bsort${x.rep?.b.length?'':' hidden'}>${dgRepSort('b')}</div><div id="actsbox">${mergedActs(x)}</div>
     </section>
     <section class="sec" data-p="w" hidden>${renderAssets(x)}</section>
     <section class="sec" data-p="n" hidden>${renderNews(x)}</section>
@@ -1921,11 +1921,11 @@ function open(x){
     <section class="sec" data-p="s" hidden>
       <div class="note">국정감사 회의록 발언 구간 ${nf(x.speech.n)}건 · 상한 없는 전체 집계</div>
       ${(()=>{ const my=(D.quotes||[]).filter(z=>z.c===x.cd);
-        return my.length? `<h4 style="margin-top:4px">국정감사 발언 원문 ${nf(my.length)}건
+        return my.length? `${dgRepSpeech(x,my)}<h4 style="margin-top:4px">수록 발언 원문 ${nf(my.length)}건
           <a href="javascript:;" data-qmem="${esc(x.name)}" style="font-size:0.78125rem;font-weight:600;margin-left:8px;color:var(--accent)">발언 모음에서 보기 →</a></h4>
           <div class="cs" style="margin:-4px 0 8px">발언을 누르면 앞뒤 맥락이 열려요</div>
-          <div class="qtgrid" style="margin-bottom:20px">${my.slice(0,12).map((z,zi)=>`
-            <div class="qtc qclick" style="--pc4:${pc(x.party)}" data-qx="${zi}" data-qid="${esc(z.d+'|'+z.s.slice(0,24))}">
+          ${dgRepSort('q')}<div class="qtgrid dg-rep-quote-grid" style="margin-bottom:20px">${my.map((z,zi)=>`
+            <div class="qtc qclick" style="--pc4:${pc(x.party)}" data-qx="${zi}" data-rep-date="${esc(z.d||'')}" data-qid="${esc(z.d+'|'+z.s.slice(0,24))}">
               <div class="qs2">${esc(z.s)}</div>
               <div class="qtg">${z.t.map(t=>`<span data-qtag="${esc(t)}" style="cursor:pointer">#${esc(t)}</span>`).join('')}</div>
               <div class="qmt" style="font-size:0.65625rem;color:var(--ink3)">${esc(z.m)}위원회 · ${esc(z.d)}</div>
@@ -2099,7 +2099,7 @@ function billCharts(x){
   if(!resItems.length) return '';
   return `<div class="chartgrid" style="margin-bottom:12px">
     <div class="chart"><h5><svg class="ic" aria-hidden="true"><use href="#i-scale"/></svg>처리 결과</h5><div class="cs">눌러서 그 법안들만 봐요</div>${donut(resItems,52,'bf')}</div>
-    <div class="chart"><h5><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>어느 위원회 법안일까</h5><div class="cs">눌러서 그 위원회 법안만 봐요</div>${hbar(cmtItems, pc(x.party))}</div>
+    <div class="chart"><h5><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>어느 위원회 법안일까</h5><div class="cs">눌러서 그 위원회 법안만 봐요</div>${hbar(cmtItems, pc(x.party), 'cf')}</div>
   </div>`;
 }
 function voteCharts(x){
@@ -2810,7 +2810,8 @@ function fullVotesOf(cd){
 const ACTICO={'발의':'','찬성':'','반대':'','기권':'','불참':''};
 function mergedActs(x, f){
   const votes=fullVotesOf(x.cd);
-  let acts=[...x.bills.map(b=>({d:b.dt||'', ty:1, b})), ...votes.map(v=>({d:v.dt||'', ty:2, v}))];
+  const proposals=dgRepLawsActive(f) && x.rep?.b;
+  let acts=[...(proposals||x.bills).map((b,rank)=>({d:b.dt||'', ty:1, b,rank,date:b.dt,value:b.r})), ...votes.map(v=>({d:v.dt||'', ty:2, v}))];
   if(f==='발의') acts=acts.filter(a=>a.ty===1);
   else if(f&&f.startsWith('B:')){ const st=f.slice(2);
     acts=acts.filter(a=>{ if(a.ty!==1) return false; const pr=a.b.proc||'';
@@ -2822,13 +2823,13 @@ function mergedActs(x, f){
   else if(f&&f.startsWith('C:')){ const cm=f.slice(2);
     acts=acts.filter(a=>a.ty===1 && (a.b.cmt||'').includes(cm)); }
   else if(f) acts=acts.filter(a=>a.ty===2 && a.v.r===f);
-  acts=acts.sort((a,b)=>b.d.localeCompare(a.d)).slice(0,45);
+  acts=proposals?acts.sort((a,b)=>dgRepCompare(dgRepOrder('b'),a,b)):acts.sort((a,b)=>b.d.localeCompare(a.d)).slice(0,45);
   if(!acts.length) return '<div class="empty">기록이 없어요</div>';
   return acts.map((a,i)=>{
     if(a.ty===1){ const b=a.b; return `
       <div class="item"><div class="t" data-x="a${i}">
         <span class="tag" style="background:var(--accent);color:#fff">발의</span><span>${esc(b.name)}</span></div>
-      <div class="m"><span>${esc(b.dt||'')}</span><span>${esc(b.cmt||'')}</span>
+      <div class="m" data-dg-rep-day="${esc(b.dt||'')}" data-dg-rep-no="${esc(b.no||'')}"><span>${esc(b.dt||'')}</span><span>${esc(b.cmt||'')}</span>
         ${b.proc?`<span class="tag ${/가결|반영/.test(b.proc)?'ok':''}">${esc(b.proc)}</span>`:'<span class="tag">계류</span>'}</div>
       <div class="expand" id="a${i}">${tagChips(b)}${bulletize(D.sums[b.no], b)}
         <div class="lk">${(()=>{const bid2=(b.link||'').split('billId=')[1]||'';
@@ -3333,6 +3334,10 @@ let CURM=null, ACT_F=null;
 function renderActs(x){
   const box=document.getElementById('actsbox'); if(!box) return;
   box.innerHTML = mergedActs(x, ACT_F);
+  box.classList.toggle('dg-acts-proposals',dgRepLawsActive(ACT_F));
+  const sortBox=sheet.querySelector('[data-dg-rep-bsort]');
+  if(sortBox){const select=sortBox.querySelector('select'); if(select)select.value=dgRepOrder('b');}
+
   box.querySelectorAll('.t[data-x]').forEach(t=>t.onclick=()=>{
     const e=document.getElementById(t.dataset.x); if(e) e.classList.toggle('on'); });
   const f=document.getElementById('actf');
@@ -3449,7 +3454,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#vfClose')){ const b2=document.getElementById('vfSum'); if(b2){ b2.hidden=true; b2.innerHTML=''; } }
 });
 const _open0=open;
-open=function(m){ CURM=m; ACT_F=null; _open0(m); renderCal(m); renderActs(m); };
+open=function(m){ CURM=m; ACT_F=m.rep?.b.length?'발의':null; _open0(m); renderCal(m); renderActs(m); dgRepEngineQuotes(); };
 render();   // V3 래퍼 적용 재렌더
 
 /* ── 해시 라우터 ──
@@ -4362,6 +4367,7 @@ function a11yTips(){
       const contested=sheet.querySelector('.sec[data-p="p"] #vfSum')?.closest('.chart');
       if(votes&&contested)votes.append(contested);
       sheet.querySelectorAll('[data-inline-group]').forEach(n=>n.hidden=n.dataset.inlineGroup!==pending.key);
+      const sortBox=sheet.querySelector('[data-dg-rep-bsort]'); if(sortBox)sortBox.hidden=pending.key!=='bills'||!CURM.rep?.b.length;
       if(allowed[pending.key]==='b'){
         ACT_F=filters.has(pending.key)?filters.get(pending.key):pending.key==='bills'?'발의':null;
         renderActs(CURM);
@@ -4432,3 +4438,67 @@ function a11yTips(){
     css.textContent='.vf-bars{container-type:inline-size;--vf-ink:#586575;--vf-track:var(--bg2);min-width:0}.dark .vf-bars,[data-theme=dark] .vf-bars{--vf-ink:#B7C4D0;--vf-track:var(--bg2)}.vf-total{display:flex;align-items:start;justify-content:space-between;gap:8px}.vf-total summary,.vf-table summary{min-height:44px;cursor:pointer;align-content:center;text-decoration:underline;text-underline-offset:3px}.vf-row{display:grid;grid-template-columns:2.5em minmax(32px,1fr) max-content 4em;align-items:center;gap:6px;min-height:44px;width:100%;padding:5px 6px;border:1px solid transparent;border-radius:6px;color:var(--ink);background:transparent;font:inherit;text-align:start;cursor:pointer;font-variant-numeric:tabular-nums}.vf-row>span:nth-last-child(-n+2){text-align:end;white-space:nowrap}.vf-row[aria-pressed=true]{border-color:var(--vf-ink)}.vf-row[aria-pressed=true] b::after{content:"✓";font-size:.7em;margin-inline-start:.15em}.vf-row:focus-visible,.vf-bars summary:focus-visible,.vf-bars button:focus-visible{outline:2px solid var(--vf-ink);outline-offset:2px}.vf-track{height:8px;background:var(--vf-track);border-radius:2px}.vf-track i{display:block;height:100%;background:var(--vf-ink);border-radius:2px}.vf-table table{width:100%;font-variant-numeric:tabular-nums;text-align:start}.vf-table th,.vf-table td{padding:5px}.vf-table caption{text-align:start}.vf-bars .vfr{width:100%;min-height:44px;text-align:start;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}.vf-bars .vfx2{min-height:44px;min-width:44px}.vf-status{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}@container (max-width:269px){.vf-row{grid-template-columns:minmax(0,1fr) auto auto;gap:4px 6px}.vf-track{grid-row:2;grid-column:1/-1}}@media print{.vf-bars .vfsum,.vf-bars details,.vf-track{display:none!important}.vf-row{border:0!important;grid-template-columns:1fr auto 4em;min-height:0;break-inside:avoid}.vf-row b::after{display:none}}';
     document.head.append(css);
   }
+
+function dgRepOrder(kind) {
+  const modes=['recommended','latest','oldest',kind==='b'?'result':'news'];
+  try { const val=localStorage.getItem('dogam.rep.sort.'+kind); if(modes.includes(val)) return val; } catch {}
+  return modes[0];
+}
+function dgRepRemember(kind,value) { try { localStorage.setItem('dogam.rep.sort.'+kind,value); } catch {} }
+function dgRepSort(kind) {
+  const current=dgRepOrder(kind), opts=[['recommended','추천순'],['latest','최신순'],['oldest','오래된순'],kind==='b'?['result','처리 결과순']:['news','보도 많은 순']];
+  return '<label class="dg-rep-order"><span>정렬</span><select data-dg-rep-sort="'+kind+'" aria-label="'+(kind==='b'?'법안':'발언')+' 정렬">'+opts.map(([k,n])=>'<option value="'+k+'"'+(current===k?' selected':'')+'>'+n+'</option>').join('')+'</select></label>';
+}
+function dgRepCompare(mode,a,b) {
+  if(mode==='recommended') return a.rank-b.rank;
+  const ad=a.date||'',bd=b.date||'';
+  const chron=(!ad?-1:0)-(!bd?-1:0);
+  return (mode==='result'||mode==='news'?b.value-a.value:0) || -chron || (mode==='oldest'?ad.localeCompare(bd):bd.localeCompare(ad)) || a.rank-b.rank;
+}
+function dgRepBlock(kind, rows, point) {
+  if(!rows.length)return '';
+  const label=kind==='b'?'대표 법안':'대표 발언';
+  const why=kind==='b'?'이 의원이 다른 의원보다 자주 다룬 분야를 먼저 살피고, 처리 결과·관련 보도·제안 이유도 함께 봐요. 같은 법률은 한 번만 골라요.':'이 의원이 다른 의원보다 자주 다룬 분야와 키워드, 관련 보도 수, 문장의 완결성을 함께 봐요. 같은 회의는 한 번만 골라요.';
+  return '<div class="dg-reps"'+(point?' style="--dg-rep-point:'+esc(point)+'"':'')+'><div class="dg-rep-head"><h3>'+label+'</h3><details class="dg-rep-info"><summary aria-label="왜 이 순서인가요">ⓘ</summary><p>'+why+'</p></details></div><div class="dg-rep-cards">'+rows.join('')+'</div></div>';
+}
+function dgRepBody(title,sub,labels) {
+  return '<span class="dg-rep-title">'+esc(title)+'</span><span class="dg-rep-sub">'+esc(sub)+'</span>'+(labels?.length?'<span class="dg-rep-labels">'+labels.map(l=>'<span>'+esc(l)+'</span>').join('')+'</span>':'');
+}
+function dgRepMeeting(q) {
+  const m=q.m || (q.src==='언론'?'언론':'회의명 미상');
+  return m+(q.m&&!/(위원회|회의|본회의)$/u.test(m)?'위원회':'')+(q.d?' · '+q.d:'');
+}
+function dgRepQuoteItems(m, quotes) {
+  if(!m.rep?.q) return [];
+  return m.rep.q.map((r,rank)=>({...r,rank,value:r.n,q:quotes[r.i],date:quotes[r.i]?.d})).filter(r=>r.q);
+}
+
+function dgRepLaw(x) {
+  const rep=x.rep, point=isDarkNow()?(PC_DARK[x.party]||'#A8ADB8'):(PC[x.party]||'#8b8d93');
+  if(!rep?.bTop)return '';
+  return dgRepBlock('b',rep.b.slice(0,rep.bTop).map(b=>{
+    const body=dgRepBody(b.name,b.summary||[b.cmt,b.dt].filter(Boolean).join(' · '),b.labels);
+    return /^https?:\/\//iu.test(b.link||'')?'<a class="dg-rep-card" href="'+esc(b.link.replace(/^http:/,'https:'))+'" target="_blank" rel="noopener noreferrer">'+body+'</a>':'<div class="dg-rep-card">'+body+'</div>';
+  }),point);
+}
+function dgRepLawsActive(f) { return f==='발의' || /^[BC]:/u.test(f||''); }
+function dgRepSpeech(x, my) {
+  const point=isDarkNow()?(PC_DARK[x.party]||'#A8ADB8'):(PC[x.party]||'#8b8d93');
+  return dgRepBlock('q',dgRepQuoteItems(x,my).slice(0,x.rep?.qTop||0).map(r=>'<details class="dg-rep-card"><summary>'+dgRepBody(r.q.s,dgRepMeeting(r.q),r.labels)+'</summary><div class="dg-rep-context">'+ctxHTML(r.q)+'</div></details>'),point);
+}
+function dgRepEngineQuotes() {
+  const grid=sheet.querySelector('.dg-rep-quote-grid'); if(!grid||!CURM)return;
+  const map=new Map((CURM.rep?.q||[]).map((q,rank)=>[q.i,{rank,value:q.n}]));
+  const mode=dgRepOrder('q');
+  const els=Array.from(grid.children).map((node,i)=>({node,rank:i,value:0,...map.get(+node.dataset.qx),date:node.dataset.repDate}));
+  els.sort((a,b)=>dgRepCompare(mode,a,b)).forEach(r=>grid.append(r.node));
+}
+document.addEventListener('change', e=>{
+  const kind=e.target.dataset.dgRepSort;
+  if(!['b','q'].includes(kind)||!CURM)return;
+  dgRepRemember(kind,e.target.value);
+  if(kind==='b') { if(!dgRepLawsActive(ACT_F))ACT_F='발의'; renderActs(CURM); }
+  else dgRepEngineQuotes();
+});
+
+{ const s=document.createElement("style");s.textContent="\n.dg-reps{margin:0 0 18px;min-width:0;--dg-rep-color:var(--dg-rep-point,var(--pc,var(--accent)));color:var(--ink)}\n.dg-rep-head{display:flex;gap:8px;align-items:center;position:relative;margin-bottom:6px;min-height:36px}\n.dg-rep-head h3{margin:0;font-size:1.0625rem;line-height:1.25;letter-spacing:-.02em}\n.dg-rep-info{font-size:.8125rem;color:var(--ink2)}\n.dg-rep-info summary{display:grid;place-items:center;width:34px;min-height:34px;cursor:pointer;list-style:none;color:var(--dg-rep-color)}\n.dg-rep-info summary::-webkit-details-marker,.dg-rep-card summary::-webkit-details-marker{display:none}\n.dg-rep-info p{position:absolute;inset:100% 0 auto auto;z-index:3;max-width:340px;padding:8px 10px;margin:0;border:1px solid var(--line,var(--rule));border-radius:6px;background:var(--bg);line-height:1.5}\n.dg-rep-cards{display:grid;grid-template-columns:minmax(0,1fr);border-top:1px solid var(--line,var(--rule));border-bottom:1px solid var(--line,var(--rule))}\n.dg-rep-card{display:block;min-width:0;padding:10px 0;color:inherit;text-decoration:none;overflow-wrap:anywhere}\n.dg-rep-card+.dg-rep-card{border-top:1px solid var(--line,var(--rule))}\n.dg-rep-card summary{list-style:none;cursor:pointer}\n.msp .dg-rep-card>summary{padding:0;color:var(--ink)}\n.msp .dg-rep-info>summary{padding:0;color:var(--dg-rep-color)}\n.dg-rep-card>summary .dg-rep-title::after{content:'›';margin-inline-start:6px;color:var(--dg-rep-color);font-weight:500}\n.dg-rep-card[open]>summary .dg-rep-title::after{content:'⌄'}\n.dg-rep-title,.dg-rep-sub,.dg-rep-labels{display:block;min-width:0}\n.dg-rep-title{font-size:.9375rem;font-weight:700;line-height:1.4}\n.dg-rep-card:is(a,details):hover .dg-rep-title,.dg-rep-card[open] .dg-rep-title{color:var(--dg-rep-color);text-decoration:underline;text-underline-offset:3px}\n.dg-rep-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;color:var(--ink2);font-size:.8125rem;line-height:1.45}\n.dg-rep-labels{display:flex;flex-wrap:wrap;gap:2px 8px;margin-top:4px;color:var(--ink2);font-size:.75rem;line-height:1.4}\n.dg-rep-labels span+span::before{content:'·';margin-right:8px}\n.dg-rep-context{margin-top:8px;min-width:0;overflow-wrap:anywhere}\n.dg-rep-order{display:flex;justify-content:flex-end;align-items:center;gap:7px;margin:4px 0 8px;color:var(--ink2);font-size:.8125rem}\n.dg-rep-order select{min-height:38px;max-width:100%;color:var(--ink);border:1px solid var(--line,var(--rule));border-radius:6px;background:var(--bg2);padding:3px 6px;font:inherit}\n:is(.dg-rep-card,.dg-rep-card summary,.dg-rep-info summary,.dg-rep-order select):focus-visible{outline:2px solid var(--accent);outline-offset:2px}\n.dg-inline [data-dg-rep-bsort][hidden]{display:none!important}\n.dg-acts-proposals .item .m .tag{background:transparent;color:var(--ink2)}\n";document.head.append(s); }

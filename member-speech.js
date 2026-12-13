@@ -43,6 +43,47 @@ function model({member={},slice={},report,reportMeta={}}){
  };
 }
 function filterQuotes(m,{committee='',year='',query=''}={}){return m.quotes.filter(q=>(!committee||(q.m||'위원회 미상')===committee)&&(!year||String(q.d).startsWith(year))&&(!query||[q.s,...(q.t||[])].join(' ').toLocaleLowerCase().includes(query.toLocaleLowerCase())));}
+
+function dgRepOrder(kind) {
+  const modes=['recommended','latest','oldest',kind==='b'?'result':'news'];
+  try { const val=localStorage.getItem('dogam.rep.sort.'+kind); if(modes.includes(val)) return val; } catch {}
+  return modes[0];
+}
+function dgRepRemember(kind,value) { try { localStorage.setItem('dogam.rep.sort.'+kind,value); } catch {} }
+function dgRepSort(kind) {
+  const current=dgRepOrder(kind), opts=[['recommended','추천순'],['latest','최신순'],['oldest','오래된순'],kind==='b'?['result','처리 결과순']:['news','보도 많은 순']];
+  return '<label class="dg-rep-order"><span>정렬</span><select data-dg-rep-sort="'+kind+'" aria-label="'+(kind==='b'?'법안':'발언')+' 정렬">'+opts.map(([k,n])=>'<option value="'+k+'"'+(current===k?' selected':'')+'>'+n+'</option>').join('')+'</select></label>';
+}
+function dgRepCompare(mode,a,b) {
+  if(mode==='recommended') return a.rank-b.rank;
+  const ad=a.date||'',bd=b.date||'';
+  const chron=(!ad?-1:0)-(!bd?-1:0);
+  return (mode==='result'||mode==='news'?b.value-a.value:0) || -chron || (mode==='oldest'?ad.localeCompare(bd):bd.localeCompare(ad)) || a.rank-b.rank;
+}
+function dgRepBlock(kind, rows, point) {
+  if(!rows.length)return '';
+  const label=kind==='b'?'대표 법안':'대표 발언';
+  const why=kind==='b'?'이 의원이 다른 의원보다 자주 다룬 분야를 먼저 살피고, 처리 결과·관련 보도·제안 이유도 함께 봐요. 같은 법률은 한 번만 골라요.':'이 의원이 다른 의원보다 자주 다룬 분야와 키워드, 관련 보도 수, 문장의 완결성을 함께 봐요. 같은 회의는 한 번만 골라요.';
+  return '<div class="dg-reps"'+(point?' style="--dg-rep-point:'+esc(point)+'"':'')+'><div class="dg-rep-head"><h3>'+label+'</h3><details class="dg-rep-info"><summary aria-label="왜 이 순서인가요">ⓘ</summary><p>'+why+'</p></details></div><div class="dg-rep-cards">'+rows.join('')+'</div></div>';
+}
+function dgRepBody(title,sub,labels) {
+  return '<span class="dg-rep-title">'+esc(title)+'</span><span class="dg-rep-sub">'+esc(sub)+'</span>'+(labels?.length?'<span class="dg-rep-labels">'+labels.map(l=>'<span>'+esc(l)+'</span>').join('')+'</span>':'');
+}
+function dgRepMeeting(q) {
+  const m=q.m || (q.src==='언론'?'언론':'회의명 미상');
+  return m+(q.m&&!/(위원회|회의|본회의)$/u.test(m)?'위원회':'')+(q.d?' · '+q.d:'');
+}
+function dgRepQuoteItems(m, quotes) {
+  if(!m.rep?.q) return [];
+  return m.rep.q.map((r,rank)=>({...r,rank,value:r.n,q:quotes[r.i],date:quotes[r.i]?.d})).filter(r=>r.q);
+}
+
+function dgRepNative(m, slice, name) {
+  const items=dgRepQuoteItems(slice.m||{},slice.set?.quotes||[]);
+  if(!items.length)return '';
+  return dgRepBlock('q',items.slice(0,slice.m?.rep?.qTop||0).map(({q,labels})=>'<details class="dg-rep-card"><summary>'+dgRepBody(q.s,dgRepMeeting(q),labels)+'</summary><div class="dg-rep-context">'+(q.x||[]).filter(Boolean).map((x,i)=>'<div class="msp-context"><b>'+(i===0?'앞 발언':'뒤 발언')+' · '+(x[0]===m.cd?name:'다른 발언자')+'</b><p>'+esc(x[1])+'</p></div>').join('')+(q.rid?'<a href="https://record.assembly.go.kr/assembly/viewer/minutes/xml.do?id='+encodeURIComponent(q.rid)+'&amp;type=view" target="_blank" rel="noopener noreferrer">국회 회의록 원문 ↗</a>':'<p>연결할 원문 주소가 없어요.</p>')+'</div></details>'));
+}
+
 function quarterChart(series) {
  const peak = Math.max(...series.map(row => row.n), 0);
  const years = new Map();
@@ -82,7 +123,8 @@ async function renderMemberSpeech(host,options={}){
  const period=m.period?.from&&m.period?.to?`${esc(m.period.from)} ~ ${esc(m.period.to)}`:'수록 자료 기준';
  const name=esc(options.member?.name||options.slice?.m?.name||'의원');
  const partialNote = m.series.filter(x => x.partial).map(x => `${x.year}년 ${x.quarter}분기는 ${x.coveredFrom}부터 ${x.coveredTo}까지`).join(', ');
- host.innerHTML=`<div class="msp">
+ const realSlice=options.slice||{}, items=dgRepQuoteItems(realSlice.m||{},realSlice.set?.quotes||[]), ranks=new Map(items.map(r=>[r.q,r]));
+ host.innerHTML=`<div class="msp">${dgRepNative(m,realSlice,name)}
 <section class="msp-overview" aria-label="영상회의록 발언 집계">
  <header class="msp-viz-head">
   <div><h3>회의 발언 기록</h3><p>영상회의록 <span>${period}</span></p></div>
@@ -116,7 +158,7 @@ async function renderMemberSpeech(host,options={}){
 <label>내용 찾기<input class="msp-search" type="search" placeholder="발언·주제 검색" autocomplete="off">
 </label>
 </div>
-<div class="msp-results">
+${dgRepSort('q')}<div class="msp-results">
 <span aria-live="polite" class="msp-result-count">
 </span>
 <button type="button" class="msp-reset">전체 보기</button>
@@ -149,11 +191,11 @@ async function renderMemberSpeech(host,options={}){
   quarterDetail.textContent=active ? `${row.year}년 ${row.quarter}분기 · ${nf(row.n)}구간 · ${row.coveredFrom} ~ ${row.coveredTo}` : '분기를 누르면 집계 기간을 볼 수 있어요.';
  }));
  const list=host.querySelector('.msp-list');
- function update(){if(!list)return;const qs=filterQuotes(m,{committee,year,query});
+ function update(){if(!list)return;const mode=dgRepOrder('q');const qs=filterQuotes(m,{committee,year,query}).sort((a,b)=>dgRepCompare(mode,{rank:1e6,value:0,...ranks.get(a),date:a.d},{rank:1e6,value:0,...ranks.get(b),date:b.d}));
  host.querySelector('.msp-result-count').textContent=(committee?committee+' · ':'')+nf(qs.length)+'건';
  host.querySelector('.msp-reset').hidden=!committee&&!year&&!query;
  host.querySelectorAll('[data-group]').forEach(b=>b.setAttribute('aria-pressed',String(m.groups[Number(b.dataset.group)][0]===committee)));
- list.innerHTML=qs.slice(0,limit).map(q=>`<article class="msp-quote">
+ list.innerHTML=qs.slice(0,limit).map(q=>`<article class="msp-quote" data-dg-rep-day="${esc(q.d)}">
 <div class="msp-quote-meta">
 <span>${esc(q.m||'위원회 미상')}${q.m&&!q.m.endsWith('위원회')?'위원회':''}</span>
 <time>${esc(q.d)}</time>
@@ -178,6 +220,7 @@ async function renderMemberSpeech(host,options={}){
  host.querySelector('.msp-year').value='';
  host.querySelector('.msp-search').value='';
  update();});
+ host.querySelector('[data-dg-rep-sort]')?.addEventListener('change',e=>{dgRepRemember('q',e.target.value);limit=8;update();});
  host.querySelector('.msp-more')?.addEventListener('click',()=>{limit+=8;
  update();});
  update();
