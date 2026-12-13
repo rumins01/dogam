@@ -987,7 +987,7 @@ function drawMatch(MT, M, L){
     var rAns = st.order.slice((round-1)*MX_PER, round*MX_PER).filter(function(id){ return st.ans[id]===1||st.ans[id]===-1; }).length;
     if (nAns) h += '<section class="mxres2 pg-list" aria-label="의원별 표결 비교"></section>';
     h += '<div class="mxreshd"><h2 class="ui-h1" style="margin:8px 0 2px">'+n+'건에 답했어요</h2><div class="ui-fine" style="margin-top:0">'+(fin?'최종 결과':round+'단계 결과')+(nAns<n?' · 모르겠어요 '+(n-nAns)+'건은 빼고 비교했어요':'')+'</div>';
-    if (!fin) h += '<div class="mxtop"><button class="ui-btn pri full" type="button" data-more="1">3문항 더 답하기</button></div>';
+    if (!fin) h += matchContinue(n, nAns, q);
     if (!nAns) h += '<h2 class="mxt">아직 찬성·반대로 고른 법안이 없어요</h2><p class="muted">'+(fin?'모르겠어요만 고르면 비교할 수 없어요. 마지막 문항을 다시 답하거나 처음부터 다시 해 주세요.':'모르겠어요만 고르면 비교할 수 없어요. 다음 3문항에서 하나라도 찬성이나 반대를 골라 주세요.')+'</p>';
     else {
       h += '<div class="pg-viz mx-overview" data-notrack></div>';
@@ -1047,14 +1047,29 @@ function drawMatch(MT, M, L){
   var rs = document.getElementById('mxReset'); if (rs) rs.addEventListener('click', function(){ st = {ans:{}, order:[], ties:[]}; mSave(st); drawMatch(MT, M, L); window.scrollTo({top:0}); });
   APP.querySelectorAll('.mxbill').forEach(function(b){ b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); var bb = MT.bills.filter(function(z){ return z.id===b.dataset.bill; })[0]; try{ if (window.dgTrack) dgTrack('match_bill_open', {}); }catch(x){} openBillOverlay(b.dataset.bill, bb); }); });
 }
+function matchContinue(visited, answered, next) {
+  const total = MX_PER * MX_ROUNDS;
+  const step = Math.floor(visited / MX_PER);
+  const preview = next.shortTitle || next.topic;
+  return `<section class="mxtop mx-next" aria-label="다음 문항">
+    <div class="mx-next-progress">
+      <span>${visited} / ${total}문항 진행</span>
+      <span class="mx-next-meter" aria-hidden="true">${Array.from({length:MX_ROUNDS}, (_, i) => `<i class="${i < step ? 'is-done' : ''}"></i>`).join('')}</span>
+    </div>
+    ${preview ? `<strong class="mx-next-title">다음 문항은 ${esc(preview)}</strong>` : ''}
+    <p>${MX_PER}문항 더 답하면 최대 ${answered + MX_PER}건의 표결을 비교해요.</p>
+    <button class="ui-btn pri full" type="button" data-more="1">3문항 더 답하기 <span aria-hidden="true">→</span></button>
+  </section>`;
+}
+
 const matchMarks = {
   same: ['✓', '같은 선택'], diff: ['×', '다른 선택'],
-  abstain: ['○', '기권'], none: ['–', '비교할 표결 없음']
+  abstain: ['○', '기권'], absent: ['–', '불참'], none: ['·', '기록 없음']
 };
 
 function matchVote(code, answer) {
   const vote = {'1':'찬성', '2':'반대', '3':'기권', '0':'불참'}[code] || '기록 없음';
-  const mark = code === '3' ? 'abstain' : code !== '1' && code !== '2' ? 'none'
+  const mark = code === '3' ? 'abstain' : code === '0' ? 'absent' : code !== '1' && code !== '2' ? 'none'
     : (code === '1') === (answer === 1) ? 'same' : 'diff';
   return {vote, mark};
 }
@@ -1066,18 +1081,38 @@ function matchCohort(rows, count, complete) {
   return {eligible, bins, highest:bins.findLastIndex(Boolean)};
 }
 
-function mRow(row, answered, state, {preview = false, eager = false} = {}) {
+function matchComparison(rows, answered, state) {
+  const members = rows.slice(0,3);
+  return `<table class="mx-compare" aria-label="법안별 상위 의원 표결">
+    <thead><tr><th scope="col">법안 <small>내 선택</small></th>
+      ${members.map(({m,k,n}) => `<th scope="col">
+        ${m.ph ? `<img src="local/${esc(m.ph)}" alt="" width="42" height="52">` : '<span class="mx-portrait" aria-hidden="true"></span>'}
+        <span class="mx-compare-name">${esc(m.name)}</span>
+        <span class="mx-agree"><b aria-hidden="true">${k}<small>/ ${answered.length}</small></b><span class="mx-sr">답한 ${answered.length}건 중 같은 선택 ${k}건</span><span>${n}건 비교</span></span>
+      </th>`).join('')}
+    </tr></thead>
+    <tbody>${answered.map(bill => {
+      const answer = state.ans[bill.id];
+      const name = bill.shortTitle || bill.title || bill.name;
+      return `<tr>
+        <th scope="row" title="${esc(bill.title || bill.name)}">${esc(name)}<small>나 ${answer === 1 ? '찬성' : '반대'}</small></th>
+        ${members.map(({j}) => {
+          const {vote, mark} = matchVote(bill.v.charAt(j), answer);
+          const [symbol,label] = matchMarks[mark];
+          const status = mark === 'same' || mark === 'diff' ? `<span class="mx-sr">, ${label}</span>` : '';
+          return `<td><span class="mx-compare-vote mx-mark--${mark}"><i aria-hidden="true">${symbol}</i><span>${vote}${status}</span></span></td>`;
+        }).join('')}
+      </tr>`;
+    }).join('')}</tbody>
+  </table><p class="mx-compare-key">✓ 같은 선택 <span>× 다른 선택</span></p>`;
+}
+
+function mRow(row, answered, state, {eager = false} = {}) {
   const m = row.m;
   const votes = answered.map(bill => {
     const answer = state.ans[bill.id];
     return {bill, answer, ...matchVote(bill.v.charAt(row.j), answer)};
   });
-  const matched = preview ? votes.filter(({mark}) => mark === 'same') : [];
-  const matches = !preview ? '' : matched.length ? `<span class="mx-matched" role="list" aria-label="같은 선택을 한 법안">
-    ${matched.map(({bill}) => `<span role="listitem" title="${esc(bill.title || bill.name)}">
-      <i aria-hidden="true">✓</i>${esc(bill.shortTitle || bill.title || bill.name)}
-    </span>`).join('')}
-  </span>` : '<span class="mx-matched mx-matched-empty">같은 선택 없음</span>';
   const detail = votes.map(({bill, answer, vote, mark}) => `<li>
     <span class="mx-index">${bill.position}</span>
     <span class="mx-vote-title">${esc(bill.title || bill.name)}<small>나 ${answer === 1 ? '찬성' : '반대'} · 의원 ${vote}</small></span>
@@ -1094,7 +1129,6 @@ function mRow(row, answered, state, {preview = false, eager = false} = {}) {
       </span>
       <span class="mx-agree"><b aria-hidden="true">${row.k}<small>/ ${answered.length}</small></b><span class="mx-sr">답한 ${answered.length}건 중 같은 선택 ${row.k}건</span><span>${row.n}건 비교</span></span>
       <span class="mx-chevron" aria-hidden="true"></span>
-      ${matches}
     </summary>
     <div class="mxdet">
       <p>비교한 ${row.n}건 중 ${row.k}건이 같아요. 일치 점수 ${Math.round(row.sim * 100)}점</p>
@@ -1108,10 +1142,11 @@ function bindMatchResults(rows, answered, state) {
   const count = answered.length;
   const overview = APP.querySelector('.mx-overview');
   const list = APP.querySelector('.mxres2');
+  const nextCard = APP.querySelector('.mxreshd>.mx-next');
   const narrow = matchMedia('(max-width:720px)');
   const compact = () => narrow.matches;
   const initialLimit = () => compact() ? 3 : 10;
-  let complete = false, filter = null, weighted = false, limit = initialLimit();
+  let complete = false, filter = null, weighted = false, memberDetails = false, limit = initialLimit();
   const all = matchCohort(rows, count, false);
   const full = matchCohort(rows, count, true);
 
@@ -1136,6 +1171,12 @@ function bindMatchResults(rows, answered, state) {
     <p class="mx-chart-note">찬성·반대·기권 기록이 하나 이상 있는 의원을 셌어요. 건수를 누르면 목록이 바뀝니다.</p>`;
   }
 
+  function placeNextCard() {
+    if (!nextCard) return;
+    if (compact()) list.querySelector('.mx-inline-next').append(nextCard);
+    else overview.before(nextCard);
+  }
+
   function drawList() {
     let visible = (complete ? full : all).eligible.filter(row => filter === null || row.k === filter);
     if (!weighted) visible.sort((a,b) => b.k - a.k || b.n - a.n || b.sim - a.sim || a.m.name.localeCompare(b.m.name, 'ko'));
@@ -1152,10 +1193,14 @@ function bindMatchResults(rows, answered, state) {
       </select></label>
     </div>
     <div class="mx-legend">${[...Object.entries(matchMarks)].map(([key, [icon, label]]) => `<span><i class="mx-mark mx-mark--${key}" aria-hidden="true">${icon}</i>${label}</span>`).join('')}</div>
+    ${visible.length ? matchComparison(visible, answered, state) : '<p class="mx-empty">이 조건에 맞는 의원이 없어요.</p>'}
+    <div class="mx-inline-next"></div>
     ${visible.length ? `<div class="mx-matrix-head" aria-hidden="true"><span>의원</span><span class="mx-marks" style="--mx-columns:${count}">${answered.map(bill => `<span title="${esc(bill.title || bill.name)}">${bill.position}<small>${esc(bill.topic || '')}</small></span>`).join('')}</span><span>같은 선택</span></div>
-      <div class="mx-matrix">${visible.slice(0,limit).map((row, i) => mRow(row, answered, state, {preview:true, eager:i < 3})).join('')}</div>`
-      : '<p class="mx-empty">이 조건에 맞는 의원이 없어요.</p>'}
+      <button type="button" class="mx-member-details" data-mx-members aria-controls="mx-person-records" aria-expanded="${memberDetails}">${memberDetails ? '상위 의원 기록 접기' : '상위 의원 기록 펼치기'}</button>
+      <div class="mx-matrix" id="mx-person-records"${memberDetails ? ' data-expanded' : ''}>${visible.slice(0,limit).map((row, i) => mRow(row, answered, state, {eager:i < 3})).join('')}</div>`
+      : ''}
     ${visible.length > limit ? `<button type="button" class="ui-btn full mx-load" data-mx-load>의원 더 보기 <small>${limit} / ${visible.length}명</small></button>` : ''}`;
+    placeNextCard();
   }
 
   function announce() {
@@ -1178,7 +1223,13 @@ function bindMatchResults(rows, answered, state) {
     }
   });
   list.addEventListener('click', event => {
-    if (event.target.closest('[data-mx-clear]')) {
+    const details = event.target.closest('[data-mx-members]');
+    if (details) {
+      memberDetails = !memberDetails;
+      details.setAttribute('aria-expanded', String(memberDetails));
+      details.textContent = memberDetails ? '상위 의원 기록 접기' : '상위 의원 기록 펼치기';
+      list.querySelector('.mx-matrix').toggleAttribute('data-expanded', memberDetails);
+    } else if (event.target.closest('[data-mx-clear]')) {
       const previous = filter;
       filter = null; limit = initialLimit(); announce(); drawList();
       if (compact()) list.querySelector('.mx-list-head h2').focus();
@@ -1205,7 +1256,7 @@ function bindMatchResults(rows, answered, state) {
     if (limit === previousDefault) {
       limit = nextDefault;
       drawList();
-    }
+    } else placeNextCard();
     previousDefault = nextDefault;
   });
   resize.observe(list);

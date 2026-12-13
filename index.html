@@ -757,7 +757,20 @@ body.eng-on footer,body.eng-on main#app{display:none}
 .mx-index {color:var(--ink2);font-size:12px;font-weight:700}
 .mx-vote-title {font-size:13px;overflow-wrap:anywhere}
 .mx-vote-title small {display:block;color:var(--ink2);font-size:12px}
-.mx-matched,.mx-result-lead {display:none}
+.mx-compare,.mx-compare-key,.mx-member-details,.mx-result-lead,.mx-inline-next {display:none}
+.mx-mark--absent {color:var(--ink2);background:var(--bg2);border-color:var(--rule)}
+.mx-mark--none {background:transparent;border-color:var(--rule2)}
+.mx-next {
+  width:min(100%,340px);display:grid;gap:4px;padding:13px 15px;
+  border:1px solid var(--rule);border-radius:var(--web-radius,8px);background:var(--panel);color:var(--ink);
+}
+.mx-next-progress {display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--ink2);font-size:12px}
+.mx-next-meter {display:grid;grid-template-columns:repeat(3,17px);gap:3px}
+.mx-next-meter i {height:4px;background:var(--rule);border-radius:2px}
+.mx-next-meter i.is-done {background:var(--accent)}
+.mx-next-title {line-height:1.4;font-size:16px;letter-spacing:-.025em}
+.mx-next p {margin:0;color:var(--ink2);font-size:13px}
+.mx-next .ui-btn {margin-top:5px;min-height:44px;display:flex;justify-content:space-between;gap:10px}
 .mx-load {margin:9px 0 0}
 .mx-load small,.mx-empty {color:var(--ink2)}
 .mx-sr {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
@@ -771,7 +784,7 @@ body.eng-on footer,body.eng-on main#app{display:none}
 }
 @media(max-width:720px) {
   html[data-ui="web"] #app .pg[data-pg="match"][data-notrack]:has(>.mxwrap>.mxres2) {
-    grid-template-areas:'hd' 'results' 'viz' 'act' 'list' 'side' 'foot';
+    grid-template-areas:'hd' 'results' 'act' 'viz' 'list' 'side' 'foot';
   }
   html[data-ui="web"] #app .pg[data-pg="match"][data-notrack]:has(>.mxwrap>.mxres2) .mxreshd>.mxtop {grid-area:act}
   .pg[data-pg="match"]:has(.mxres2) .mxhero {padding:10px 0 0}
@@ -789,18 +802,48 @@ body.eng-on footer,body.eng-on main#app{display:none}
   .mxres2 .mx-person-id img,.mxres2 .mx-portrait {width:42px;height:52px}
   .mxres2 .mx-person-id b {font-size:17px}
   .mxres2 .mx-agree b {font-size:27px}
-  .mxres2 .mx-matched {
-    grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;
-    color:var(--accent);font-size:12px;line-height:1.4;
+  .mx-compare {
+    display:table;width:100%;table-layout:fixed;border-collapse:collapse;
+    margin-top:8px;font-size:13px;line-height:1.35;
   }
-  .mxres2 .mx-matched>span {
-    display:inline-flex;align-items:center;gap:4px;max-width:100%;
-    border-radius:4px;padding:3px 6px;background:var(--accent-soft);font-weight:650;
+  .mx-compare :is(th,td) {padding:7px 2px;border-bottom:1px solid var(--rule2);vertical-align:middle}
+  .mx-compare thead th {font-weight:650;text-align:center;vertical-align:bottom;border-bottom-color:var(--rule)}
+  .mx-compare :is(thead,tbody) th:first-child {width:33%;text-align:left;padding-right:4px;overflow-wrap:anywhere}
+  .mx-compare th>small {display:block;color:var(--ink2);font-size:11px;font-weight:500;margin-top:3px}
+  .mx-compare td {text-align:center}
+  .mx-compare :is(img,.mx-portrait) {
+    display:block;width:42px;height:52px;object-fit:cover;object-position:center top;
+    margin:0 auto 4px;border-radius:4px;background:var(--bg2);
   }
-  .mxres2 .mx-matched i {font-size:11px;font-style:normal}
-  .mxres2 .mx-matched-empty {color:var(--ink2)}
+  .mx-compare-name {display:block;font-size:13px;overflow-wrap:anywhere}
+  .mx-compare .mx-agree {margin-top:4px}
+  .mx-compare .mx-agree b {font-size:22px}
+  .mx-compare .mx-agree b small {font-size:11px}
+  .mx-compare-vote {
+    display:inline-flex;align-items:center;justify-content:center;gap:3px;
+    max-width:100%;padding:3px 4px;min-height:28px;font-size:12px;font-weight:650;
+    border:1px solid transparent;border-radius:4px;line-height:1.25;
+  }
+  .mx-compare-vote i {font-style:normal}
+  .mx-compare-vote.mx-mark--same {color:var(--accent);background:var(--accent-soft)}
+  .mx-compare-vote.mx-mark--diff {border-color:var(--ink3)}
+  .mx-compare-vote.mx-mark--abstain {border-color:var(--rule);border-style:dashed}
+  .mx-compare-vote.mx-mark--absent {background:var(--bg2)}
+  .mx-compare-vote.mx-mark--none i {display:none}
+  .mx-compare-key {display:block;margin:8px 0 0;font-size:12px;color:var(--accent)}
+  .mx-compare-key span {color:var(--ink2);margin-left:10px}
+  .mx-member-details {
+    display:inline-flex;align-items:center;min-height:44px;margin-top:1px;padding:0 1px;
+    border:0;background:none;color:var(--ink2);font:inherit;font-size:13px;cursor:pointer;
+    text-decoration:underline;text-underline-offset:3px;
+  }
+  .mx-matrix:not([data-expanded])>.mxr:nth-child(-n+3) {display:none}
+  .mx-matrix:not([data-expanded]):not(:has(>.mxr:nth-child(4))) {display:none}
+  .mxres2 .mx-load {margin-top:4px}
+  .mx-next {width:100%;max-width:none}
+  .mx-inline-next:not(:empty) {display:block;margin:9px 0 0}
+  .mx-inline-next .mx-next {padding:10px 0 5px;border-width:1px 0 0;border-radius:0}
   .mxres2+.mxreshd .mxtop {margin:0 0 10px}
-  .mxres2+.mxreshd .mxtop .ui-btn {min-height:44px}
   .mx-overview {margin-bottom:8px}
   .mx-overview-head {gap:8px}
   .mx-distribution {grid-template-columns:repeat(var(--mx-bins-mobile),minmax(0,1fr));gap:4px;margin-top:11px}
@@ -1377,7 +1420,7 @@ html[data-ui=web] header.top:has(#iaMenu) #iaMenu{flex:none}
     }).then(function(){
       // 동시에 내려받되 의존하는 순서대로 실행한다. 부분 로드 후 재시도는 새 문서에서 한다.
       const files=['viz.js?v=10','ui.js?v=41','ui-app.js?v=16','ui-web.js?v=16','match-questions.js?v=2',
-        'member-speech.js?v=2','member-assets.js?v=2','member-news.js?v=2','member-records.js?v=1','member-leadership.js?v=1','local.js?v=115','directory.js?v=1',
+        'member-speech.js?v=2','member-assets.js?v=2','member-news.js?v=2','member-records.js?v=1','member-leadership.js?v=1','local.js?v=116','directory.js?v=1',
         'front.js?v=1','fx_report.js?v=13','fx_budget.js?v=15','fx_council.js?v=11','app.js?v=127'];
       function script(src, independent=false){
         return new Promise(function(resolve,reject){
