@@ -2667,12 +2667,7 @@ function bindLocalRepPicker(root, local, cd, districts, badDong = null) {
     UI.sheet({
       title:'우리 국회의원 고르기',
       body:repChooser(cd, districts, local, badDong),
-      onOpen(body) {
-        bindRepChooser(body);
-        body.addEventListener('click', event => {
-          if (event.target.closest('a[href^="#"]')) UI.close(true);
-        });
-      }
+      onOpen:bindRepChooser
     });
   });
 }
