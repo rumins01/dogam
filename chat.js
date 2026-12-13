@@ -33,7 +33,9 @@
   const icon = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
   root.innerHTML = `
     <button type="button" class="dc-launch" aria-controls="dc-panel" aria-label="라이브 채팅 열기" aria-expanded="false">
-      ${icon('<path fill="currentColor" stroke="none" d="M12 3a9 9 0 0 0-7.5 14L3 21l4.5-1.4A9 9 0 1 0 12 3Z"/><path class="dc-bubble-lines" d="M8 10h8m-8 4h5"/>')}
+      <svg class="dc-ico" viewBox="0 0 32 32" aria-hidden="true"><path class="dc-ico-back" d="M21 4H6a3 3 0 0 0-3 3v9a3 3 0 0 0 3 3h1v4l4.6-4H13v-6a4 4 0 0 1 4-4h7V7a3 3 0 0 0-3-3Z"/><path class="dc-ico-front" d="M17 12h9a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-1v3.5L21 25h-4a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3Z"/><circle class="dc-ico-dot" cx="18.6" cy="18.5" r="1.25"/><circle class="dc-ico-dot" cx="21.5" cy="18.5" r="1.25"/><circle class="dc-ico-dot" cx="24.4" cy="18.5" r="1.25"/></svg>
+      <span class="dc-launch-t" aria-hidden="true">라이브 채팅</span>
+      <span class="dc-live" aria-hidden="true"><i></i>LIVE</span>
       <span class="dc-badge" hidden aria-hidden="true"></span>
     </button>
     <dialog id="dc-panel" aria-labelledby="dc-title">

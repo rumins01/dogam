@@ -68,3 +68,22 @@ html[data-ui=app] #dg-chat .dc-foot{padding-bottom:calc(12px + env(safe-area-ins
 @keyframes dc-rise{from{transform:translateY(100%)}}
 @media(prefers-reduced-motion:reduce){#dg-chat .dc-launch{transition:none}html[data-ui] #dc-panel[open]{animation:none}}
 @media print{#dg-chat{display:none!important}}
+
+/* 2026-12-13 소유자 지시: 런처가 라이브 채팅처럼 보이게. 겹친 말풍선 두 개(대화) + 빨간 LIVE 표시(깜빡이는 점), 웹은 '라이브 채팅' 글자가 든 알약 */
+#dg-chat{--dc-on:#fff;--dc-live:#D7263D}
+:root[data-theme=dark] #dg-chat{--dc-on:#14130F;--dc-live:#FF5A6E}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #dg-chat{--dc-on:#14130F;--dc-live:#FF5A6E}}
+#dg-chat .dc-launch{color:var(--dc-on);overflow:visible}
+#dg-chat .dc-launch svg.dc-ico{width:32px;height:32px}
+#dg-chat .dc-ico-back{fill:currentColor;opacity:.55}
+#dg-chat .dc-ico-front{fill:currentColor;stroke:var(--dc-blue);stroke-width:1.6}
+#dg-chat .dc-ico-dot{fill:var(--dc-blue)}
+#dg-chat .dc-launch-t{display:none}
+#dg-chat .dc-live{position:absolute;top:-7px;left:-6px;display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 6px 0 5px;border:2px solid var(--bg);border-radius:10px;background:var(--dc-live);color:#fff;font-size:10px;font-weight:800;letter-spacing:.04em;line-height:1}
+#dg-chat .dc-live i{width:6px;height:6px;border-radius:50%;background:#fff;animation:dcPulse 1.6s ease-in-out infinite}
+@keyframes dcPulse{0%,100%{opacity:1}50%{opacity:.25}}
+html[data-ui=web] #dg-chat .dc-launch{width:auto;height:52px;grid-auto-flow:column;gap:8px;padding:0 20px 0 14px;border-radius:26px}
+html[data-ui=web] #dg-chat .dc-launch-t{display:inline;font-size:15px;font-weight:700;white-space:nowrap}
+html[data-ui=web] #dg-chat .dc-live{left:12px;top:-9px}
+@media(prefers-reduced-motion:reduce){#dg-chat .dc-live i{animation:none}}
+html[data-ui=app] #dg-chat .dc-live{top:auto;bottom:-8px;left:50%;transform:translateX(-50%)}
