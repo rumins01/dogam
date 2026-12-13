@@ -24,7 +24,9 @@ function model({member={},slice={},report,reportMeta={}}){
    const from = new Date(Date.UTC(year, (quarter - 1) * 3, 1)).toISOString().slice(0, 10);
    const to = new Date(Date.UTC(year, quarter * 3, 0)).toISOString().slice(0, 10);
    if ((period?.from && to < period.from) || (period?.to && from > period.to)) return null;
-   return { label, n, from, to, partial: !!(period?.from > from || period?.to < to) };
+   const coveredFrom = period?.from > from ? period.from : from;
+   const coveredTo = period?.to < to ? period.to : to;
+   return { label, n, year, quarter, from, to, coveredFrom, coveredTo, partial: coveredFrom !== from || coveredTo !== to };
   }).filter(Boolean)
   : [];
  return {
@@ -41,45 +43,57 @@ function model({member={},slice={},report,reportMeta={}}){
  };
 }
 function filterQuotes(m,{committee='',year='',query=''}={}){return m.quotes.filter(q=>(!committee||(q.m||'위원회 미상')===committee)&&(!year||String(q.d).startsWith(year))&&(!query||[q.s,...(q.t||[])].join(' ').toLocaleLowerCase().includes(query.toLocaleLowerCase())));}
+function quarterChart(series) {
+ const peak = Math.max(...series.map(row => row.n), 0);
+ const years = new Map();
+ series.forEach((row, index) => {
+  if (!years.has(row.year)) years.set(row.year, new Map());
+  years.get(row.year).set(row.quarter, {row, index});
+ });
+ const peaks = series.filter(row => row.n > 0 && row.n === peak);
+ const missing = [...years.values()].some(quarters => quarters.size < 4);
+ const peakText = peaks.length === 1 ? `${peaks[0].year}년 ${peaks[0].quarter}분기` : `공동 최다 ${nf(peaks.length)}개 분기`;
+ return `
+ <div class="msp-chart-head">
+  <h4 id="msp-quarter-title">분기별 위원 발언</h4>
+  ${peaks.length ? `<span class="msp-peak-text"><b>${peakText}</b> · ${nf(peak)}구간${peaks.length === 1 ? ' 최다' : ''}</span>` : ''}
+ </div>
+ <table class="msp-heatmap" aria-labelledby="msp-quarter-title">
+  <colgroup><col class="msp-year-col"><col span="4"></colgroup>
+  <thead><tr><td></td>${[1, 2, 3, 4].map(quarter => `<th scope="col">${quarter}분기</th>`).join('')}</tr></thead>
+  <tbody>${[...years].sort((a, b) => a[0] - b[0]).map(([year, quarters]) => `<tr>
+   <th scope="row">${year}</th>
+   ${[1, 2, 3, 4].map(quarter => {
+    const cell = quarters.get(quarter);
+    if (!cell) return '<td><span class="msp-heat-empty" role="img" aria-label="집계 자료 없음">—</span></td>';
+    const {row, index} = cell;
+    const level = row.n ? Math.ceil(row.n / peak * 5) : 0;
+    const high = row.n > 0 && row.n === peak;
+    const label = `${year}년 ${quarter}분기, ${nf(row.n)}구간${high ? ', 가장 많음' : ''}${row.partial ? ', 분기 일부만 집계' : ''}`;
+    return `<td><button type="button" class="msp-heat-cell" data-quarter="${index}" data-level="${level}"${high ? ' data-peak' : ''}${row.partial ? ' data-partial' : ''} aria-label="${label}" aria-pressed="false">${nf(row.n)}</button></td>`;
+   }).join('')}
+  </tr>`).join('')}</tbody>
+ </table>
+ <div class="msp-heat-keys">${peak ? `<span class="msp-heat-scale">적음 <span aria-hidden="true">${[1, 2, 3, 4, 5].map(level => `<i data-level="${level}"></i>`).join('')}</span> 많음</span>` : ''}${missing ? '<span>— 집계 자료 없음</span>' : ''}${series.some(row => row.partial) ? '<span class="msp-partial-key">분기 일부만 집계</span>' : ''}</div>
+ <p class="msp-quarter-detail" aria-live="polite">분기를 누르면 집계 기간을 볼 수 있어요.</p>`;
+}
 async function renderMemberSpeech(host,options={}){
  const m=model(options);let committee='',year='',query='',limit=8;
- const period=m.period?.from&&m.period?.to?`${esc(m.period.from)} – ${esc(m.period.to)}`:'수집본 기준';
- const max=Math.max(1,...m.series.map(x=>x.n));
- const byYear = new Map();
- for (const x of m.series) {
-   const year=x.from.slice(0,4);
-   if (!byYear.has(year)) byYear.set(year,[]);
-   byYear.get(year).push(x);
- }
- const bars = [...byYear].map(([year,quarters])=>`
-   <div class="msp-year-group" style="--quarters:${quarters.length}">
-     <div class="msp-year-bars">${quarters.map(x=>`
-       <div class="msp-column">
-         <strong>${nf(x.n)}</strong>
-         <div class="msp-track"><i style="height:${x.n/max*100}%"></i></div>
-         <span>${esc(x.label.match(/(\d)분기$/)?.[1] || '')}</span>
-       </div>`).join('')}</div>
-     <b class="msp-year-label">${esc(year)}년</b>
-   </div>`).join('');
+ const period=m.period?.from&&m.period?.to?`${esc(m.period.from)} ~ ${esc(m.period.to)}`:'수록 자료 기준';
  const name=esc(options.member?.name||options.slice?.m?.name||'의원');
- const partialNote = m.series.filter(x => x.partial).map(x => `${x.label}는 ${x.from < m.period.from ? m.period.from : x.from}부터 ${x.to > m.period.to ? m.period.to : x.to}까지`).join(' · ');
+ const partialNote = m.series.filter(x => x.partial).map(x => `${x.year}년 ${x.quarter}분기는 ${x.coveredFrom}부터 ${x.coveredTo}까지`).join(', ');
  host.innerHTML=`<div class="msp">
 <section class="msp-overview" aria-label="영상회의록 발언 집계">
-<div class="msp-eyebrow">영상회의록 · ${period}</div>
-<div class="msp-lead">
-<div>
-<h3>회의에서 얼마나 발언했을까</h3>
-<div class="msp-total">${m.memberCount===null?'—':nf(m.memberCount)}<span>위원으로 발언한 구간</span>
-</div>
-</div>
-<div class="msp-roles">
-<span>회의 진행 <b>${m.chair===null?'—':nf(m.chair)}</b>
-</span>
-<span>장관 등 다른 자리 <b>${m.other===null?'—':nf(m.other)}</b>
-</span>
-</div>
-</div>${m.ambiguous?'<p class="msp-empty">동명이인 기록을 구분할 수 없어 영상회의록 집계를 표시하지 않아요.</p>':m.series.length?`<div class="msp-series" role="img" aria-label="분기별 위원 발언 구간. ${esc(m.series.map(x=>x.label+' '+nf(x.n)+'건').join(', '))}">${bars}</div>
-<p class="msp-caption">분기별 위원 발언 구간${partialNote ? ` · ${esc(partialNote)}의 기록이에요.` : ''}</p>`:'<p class="msp-empty">분기별 발언 자료를 아직 확인하지 못했어요.</p>'}<p class="msp-note">한 번의 회의에서도 여러 구간으로 나뉘어요. 발언 시간이나 활동의 질을 뜻하지 않아요.</p>
+ <header class="msp-viz-head">
+  <div><h3>회의 발언 기록</h3><p>영상회의록 <span>${period}</span></p></div>
+  ${!m.ambiguous && m.memberCount !== null ? `<div class="msp-total"><strong>${nf(m.memberCount)}</strong><span>위원 발언 구간</span></div>` : ''}
+ </header>
+ <div class="msp-viz-body">
+  ${m.ambiguous ? '<p class="msp-empty">동명이인 기록을 구분할 수 없어 영상회의록 집계를 표시하지 않아요.</p>' : m.series.length ? quarterChart(m.series) : '<p class="msp-empty">분기별 발언 집계 자료가 아직 없어요.</p>'}
+  ${partialNote ? `<p class="msp-caption">${esc(partialNote)} 집계했어요.</p>` : ''}
+  ${!m.ambiguous && (m.chair !== null || m.other !== null) ? `<p class="msp-roles">${m.chair !== null ? `<span>회의 진행 <b>${nf(m.chair)}구간</b></span>` : ''}${m.other !== null ? `<span>장관 등 다른 자격 <b>${nf(m.other)}구간</b></span>` : ''}</p>` : ''}
+  ${m.series.length ? '<p class="msp-note">한 회의에서도 여러 발언 구간을 집계해요.</p>' : ''}
+ </div>
 </section>
 <section class="msp-quotes">
 <div class="msp-section-head">
@@ -126,6 +140,14 @@ async function renderMemberSpeech(host,options={}){
 <blockquote>${esc(q.s)}</blockquote>${url(q.mu)?`<a href="${url(q.mu)}" target="_blank" rel="noopener noreferrer">${esc(q.mt||'기사 원문')} ↗</a>`:''}</article>`).join('')}</details>`:''}<footer class="msp-source">출처 · 열린국회정보 영상회의록, 국회 국정감사 회의록<br>인용문은 전체 발언 중 수록된 일부예요. 원문에서 앞뒤 맥락을 함께 확인해 주세요.<a href="https://record.assembly.go.kr" target="_blank" rel="noopener noreferrer">국회 회의록 검색 ↗</a>
 </footer>
 </div>`;
+ const cells=host.querySelectorAll('[data-quarter]');
+ const quarterDetail=host.querySelector('.msp-quarter-detail');
+ cells.forEach(cell=>cell.addEventListener('click',()=>{
+  const active=cell.getAttribute('aria-pressed') !== 'true';
+  cells.forEach(button=>button.setAttribute('aria-pressed',String(active && button === cell)));
+  const row=m.series[Number(cell.dataset.quarter)];
+  quarterDetail.textContent=active ? `${row.year}년 ${row.quarter}분기 · ${nf(row.n)}구간 · ${row.coveredFrom} ~ ${row.coveredTo}` : '분기를 누르면 집계 기간을 볼 수 있어요.';
+ }));
  const list=host.querySelector('.msp-list');
  function update(){if(!list)return;const qs=filterQuotes(m,{committee,year,query});
  host.querySelector('.msp-result-count').textContent=(committee?committee+' · ':'')+nf(qs.length)+'건';

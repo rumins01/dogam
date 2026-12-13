@@ -955,7 +955,9 @@ function drawMatch(MT, M, L){
   var phase = (!q && n) ? 'final' : (n && n%MX_PER===0 && !st.cont) ? 'result' : 'q';
   var round = phase==='q' ? Math.floor(n/MX_PER)+1 : Math.min(MX_ROUNDS, Math.ceil(n/MX_PER));
   var stepsHtml = '<p class="ui-fine">국민연금, 학교, 주거처럼 실제 본회의에서 찬반이 갈린 안건을 골랐어요. 3문항마다 내 답을 의원들의 표결과 비교해요. 답은 이 기기에만 남아요.</p><ol class="mxsteps" aria-label="진행 단계">'+[1,2,3].map(function(r){ var done = n >= r*MX_PER || (phase==='final' && r<=round); var cur = r===round && !done; return '<li class="'+(done?'done':cur?'cur':'')+'"><b>'+r+'단계</b><span>'+(done?'완료':cur?'진행 중':'3문항')+'</span></li>'; }).join('')+'</ol>';
-  var h = '<section class="mxhero pg-hd"><h1 class="ui-h1" style="margin-bottom:2px">나와 같은 표결을 한 의원 찾기</h1><p class="ui-fine" style="margin-top:0">쟁점 법안 3개에 답하고 내 선택을 의원들의 표결과 비교해요 · '+Math.min(round,3)+'/3단계</p></section>';
+  const matchIntro = phase === 'q' ? '쟁점 법안 3개에 답하고 내 선택을 의원들의 표결과 비교해요'
+    : `${nAns}건 비교${nAns < n ? ' · 모르겠어요 ' + (n - nAns) + '건 제외' : ''}`;
+  var h = '<section class="mxhero pg-hd"><h1 class="ui-h1" style="margin-bottom:2px">나와 같은 표결을 한 의원 찾기</h1><p class="ui-fine" style="margin-top:0">'+matchIntro+' · '+Math.min(round,3)+'/3단계</p></section>';
   var howHtml = '';
   h += '<div class="mxwrap">';
   if (phase==='q'){
@@ -976,47 +978,39 @@ function drawMatch(MT, M, L){
     var ranked = sc.slice().sort(function(a,b){ return b.sim-a.sim || b.n-a.n || a.m.name.localeCompare(b.m.name,'ko'); });
     var tie = mTie(sc); if (st.ties[round-1] !== tie){ st.ties[round-1] = tie; st.ties.length = round; mSave(st); }
     var fin = phase==='final';
+    var answered = st.order.flatMap((id, index) => {
+      const bill = MT.bills.find(bill => bill.id === id);
+      return bill && Math.abs(st.ans[id]) === 1 ? [{...bill, position:index + 1}] : [];
+    });
+    var results = ranked.filter(row => row.n > 0);
     var rAns = st.order.slice((round-1)*MX_PER, round*MX_PER).filter(function(id){ return st.ans[id]===1||st.ans[id]===-1; }).length;
     h += '<div class="mxreshd"><h2 class="ui-h1" style="margin:8px 0 2px">'+n+'건에 답했어요</h2><div class="ui-fine" style="margin-top:0">'+(fin?'최종 결과':round+'단계 결과')+(nAns<n?' · 모르겠어요 '+(n-nAns)+'건은 빼고 비교했어요':'')+'</div>';
     if (!fin) h += '<div class="mxtop"><button class="ui-btn pri full" type="button" data-more="1">3문항 더 답하기</button></div>';
     if (!nAns) h += '<h2 class="mxt">아직 찬성·반대로 고른 법안이 없어요</h2><p class="muted">'+(fin?'모르겠어요만 고르면 비교할 수 없어요. 마지막 문항을 다시 답하거나 처음부터 다시 해 주세요.':'모르겠어요만 고르면 비교할 수 없어요. 다음 3문항에서 하나라도 찬성이나 반대를 골라 주세요.')+'</p>';
     else {
-      /* 대표 그림: 같은 선택 수 분포 (기기 안에서만 계산, 아무것도 보내지 않아요) */
-      var A = MT.bills.filter(function(b0){ var a0 = st.ans[b0.id]; return a0===1 || a0===-1; }).length, full = sc.filter(function(x){ return x.n===A; }), part = sc.length - full.length, szm = UI.vizSize('hist');
-      UI.note('mtHist', '같은 선택을 한 수', {how:['가로는 같은 선택 건수, 세로는 의원 수예요.'], basis:[A+'건 모두 비교할 수 있는 의원 '+full.length+'명 기준이에요.'].concat(part ? ['그때 의원이 아니었거나 불참한 표결이 있는 '+part+'명은 따로 셌어요.'] : []), caution:['답과 결과는 이 기기 안에서만 계산하고 아무것도 보내지 않아요.']});
-      h += '<div class="pg-viz" data-notrack>'+(full.length ? vzCard({title:A+'건 중 같은 선택을 한 수', big:full.length+'명', body:vzHist(full.map(function(x){ return x.k; }), {w:szm.w, h:szm.h, discrete:true, min:0, max:A, suf:'건', median:null, label:A+'건 모두 비교 가능한 의원 '+full.length+'명이 나와 같은 선택을 한 건수 분포'}), info:'mtHist', meta:A+'건 모두 견줄 수 있는 '+full.length+'명', table:vzTable('같은 선택 건수별 의원 수', ['같은 선택','의원'], vzHistRows(full.map(function(x){ return x.k; }), {discrete:true, min:0, max:A, suf:'건'}))}) : '<p class="vz-na">'+A+'건 모두 비교할 수 있는 의원이 없어요</p>')+'</div>';
-      h += '<p class="ui-sub" style="margin:10px 0 0">응답별 비교 기록</p>';
+      h += '<div class="pg-viz mx-overview" data-notrack></div>';
       var tl = st.ties.slice(0, round).filter(function(x){ return x; });
       howHtml += '<p class="mxtie">일치 점수가 가장 높은 의원과 3점 안쪽인 의원이 <b>'+tie+'명</b>이에요'+(tl.length>1?' <span class="muted">('+tl.map(function(x){ return x+'명'; }).join(' → ')+(tl[tl.length-1]<tl[tl.length-2]?', 좁혀졌어요':tl[tl.length-1]>tl[tl.length-2]?', 새 답으로 비슷한 의원이 늘었어요':'')+')</span>':'')+(round>1&&!rAns?' <span class="muted">이번 단계는 모두 모르겠어요라서 결과가 그대로예요.</span>':'')+'.</p>';
     }
     howHtml += stepsHtml;
     h += '</div>';
-    if (nAns){
-      h += '<div class="mxres2 pg-list">';
-      ranked.slice(0,30).forEach(function(x, i){ h += (i===10?'<div class="mxmorerows" hidden>':'') + mRow(x, null, MT, st); });
-      if (ranked.length>10) h += '</div><button class="ui-btn full" id="mxRows" style="margin:8px 0">다른 의원 20명 더 보기 (10/30)</button>';
-      h += '</div>';
-    }
-    if (false){
-      h += '<div class="mxcta"><div><b>3문항 더 답하면 더 좁혀 볼 수 있어요</b><span class="muted">'+(round+1)+'단계 / 3단계 · 지금 상위 의원들 사이에서 선택이 갈렸던 법안을 골라 물어봐요</span></div><button class="mxgo" id="mxMore" data-more="1">3문항 더 답하기</button></div>';
-    }
+    if (nAns) h += '<section class="mxres2 pg-list" aria-label="의원별 표결 비교"></section>';
     if (nAns){
       var P = {}; sc.forEach(function(x){ if (!x.n) return; var p=x.m.party; (P[p]=P[p]||{s:0,c:0}); P[p].s+=x.sim; P[p].c++; });
       var pl = Object.keys(P).map(function(p){ return {p:p, v:P[p].s/P[p].c, c:P[p].c}; }).sort(function(a,b){ return b.v-a.v; });
-      var mineH = '';
       howHtml += '<div class="mxcols"><div class="rule-card"><div class="muted mxsec" style="margin-top:0">정당별 평균 일치도</div>';
       pl.forEach(function(x){ howHtml += '<div class="mxpb"><span class="mxpn">'+esc(x.p)+' <span class="muted">'+x.c+'명</span></span><span class="mxbar"><i style="width:'+(x.v*100).toFixed(1)+'%; background:var(--ink2)"></i></span><b class="tn">'+Math.round(x.v*100)+'%</b></div>'; });
       howHtml += '</div></div>';
       h += '<div class="rule-card" style="margin-top:14px"><div class="muted mxsec" style="margin-top:0">우리 동네 국회의원과 나</div>';
       var mySg = null; try{ mySg = localStorage.getItem('dg_my_sg'); }catch(e){}
       var mine = mySg && L && L.reps[mySg] && !L.reps[mySg].vacant ? sc.filter(function(x){ return x.m.cd===L.reps[mySg].cd; })[0] : null;
-      if (mine) h += mRow(mine, null, MT, st);
+      if (mine) h += mRow(mine, answered, st);
       else h += '<div class="ui-list rowset">'+UI.row({href:'#/my', t:'내 지역구 의원과 견주기', s:'동을 고르면 나와요', cls:'sm'})+'</div>';
       h += '</div>';
     }
     if (fin){
       var byCd = {}; M.list.forEach(function(m){ byCd[m.cd] = m; });
-      var top5 = ranked.slice(0,5);
+      var top5 = results.slice(0,5);
       h += '<details class="ui-acc mxmine" style="border-top:1px solid var(--rule2);margin-top:18px"><summary><span class="ui-tx"><span class="ui-t">내가 답한 법안 '+n+'건</span><span class="ui-s">정당별·비슷한 의원 5명의 실제 선택</span></span>'+UI.CHEV+'</summary><div class="ui-accb"><p class="muted" style="font-size:14px">오른쪽 화살표를 누르면 정당별로, 그리고 나와 가장 비슷한 의원 5명이 실제로 어떻게 투표했는지 펼쳐져요. 법안 이름을 누르면 법안 탭의 표결 내용이 열려요. 정당은 지금 소속 기준이고, 기록 없음은 그 표결 때 의원이 아니었던 경우예요.</p>';
       st.order.forEach(function(id, i){
         var b = MT.bills.filter(function(z){ return z.id===id; })[0]; if (!b) return;
@@ -1035,7 +1029,7 @@ function drawMatch(MT, M, L){
       });
       h += '</div></details>';
     }
-    h += '<div class="ui-accs" style="margin-top:'+(fin?'0':'18px')+'">'+UI.acc('어떻게 좁혀졌나요', '단계, 정당별 평균, 비슷한 의원 수', howHtml)+UI.acc('같은 선택은 어떻게 세나요', '점수와 계산 방법', '<p class="fine">점수는 내가 찬성·반대로 답한 법안에서 의원과 같은 선택을 한 정도예요(100점 만점). 찬반이 팽팽했던 표결일수록 크게 셈하고, 기권은 절반으로, 불참·기록 없음은 빼고 셌어요. 같이 표결한 건수가 적은 의원은 50점 쪽으로 보정해서, 3건 중 3건이 같아도 100점이 아니에요. 목록 순서는 이 점수로 정했고, 순서는 잘하고 못함을 뜻하지 않아요. 각 의원을 누르면 그 의원의 점수가 나와요.</p>')+'</div>';
+    h += '<div class="ui-accs" style="margin-top:'+(fin?'0':'18px')+'">'+UI.acc('어떻게 좁혀졌나요', '단계, 정당별 평균, 비슷한 의원 수', howHtml)+UI.acc('같은 선택은 어떻게 세나요', '점수와 계산 방법', '<p class="fine">점수는 내가 찬성·반대로 답한 법안에서 의원과 같은 선택을 한 정도예요(100점 만점). 찬반이 팽팽했던 표결일수록 크게 셈하고, 기권은 절반으로, 불참·기록 없음은 빼고 셌어요. 같이 표결한 건수가 적은 의원은 50점 쪽으로 보정해서, 3건 중 3건이 같아도 100점이 아니에요. 목록은 같은 선택이 많은 순으로 보여요. 일치 점수 순으로도 볼 수 있어요. 각 의원을 누르면 그 의원의 점수가 나와요.</p>')+'</div>';
     h += '<div class="mxsub" style="margin:18px 0 0">'+(n?'<button class="footnote-btn" id="mxUndo">마지막 문항 다시</button>':'')+'<button class="footnote-btn" id="mxReset">처음부터 다시</button></div>';
   }
   h += '</div>';
@@ -1046,25 +1040,145 @@ function drawMatch(MT, M, L){
     try{ if (window.dgTrack){ dgTrack('match_answered', {n: st.order.length}); if (st.order.length%MX_PER===0) dgTrack('match_round_done', {r: st.order.length/MX_PER}); } }catch(e){}
     drawMatch(MT, M, L); mxScroll();
   }); });
-  var mr = document.getElementById('mxRows'); if (mr) mr.addEventListener('click', function(){ var hh = APP.querySelector('.mxmorerows'); if (hh) hh.hidden = false; mr.remove(); });
+  if (phase !== 'q' && nAns) bindMatchResults(results, answered, st);
   APP.querySelectorAll('[data-more]').forEach(function(mo){ mo.addEventListener('click', function(){ st.cont = true; mSave(st); try{ if (window.dgTrack) dgTrack('match_more', {r: Math.ceil(st.order.length/MX_PER)+1}); }catch(e){} drawMatch(MT, M, L); mxScroll(); }); });
   var u = document.getElementById('mxUndo'); if (u) u.addEventListener('click', function(){ var id = st.order.pop(); if (id) delete st.ans[id]; st.cont = false; mSave(st); drawMatch(MT, M, L); mxScroll(); });
   var rs = document.getElementById('mxReset'); if (rs) rs.addEventListener('click', function(){ st = {ans:{}, order:[], ties:[]}; mSave(st); drawMatch(MT, M, L); window.scrollTo({top:0}); });
   APP.querySelectorAll('.mxbill').forEach(function(b){ b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); var bb = MT.bills.filter(function(z){ return z.id===b.dataset.bill; })[0]; try{ if (window.dgTrack) dgTrack('match_bill_open', {}); }catch(x){} openBillOverlay(b.dataset.bill, bb); }); });
 }
-function mRow(x, rank, MT, st){
-  var m = x.m, pctv = Math.round(x.sim*100);
-  var ord = (st.order||[]).slice();
-  var h = '<details class="mxr rc-acc"><summary class="rc" data-r="compact">'+(m.ph?'<img src="local/'+esc(m.ph)+'" alt="" width="30" height="38" loading="lazy">':'')+'<span class="mxnm"><b>'+esc(m.name)+'</b> <span class="muted">'+UI.psq(m.party)+esc(m.party)+' · '+esc(m.prop?'비례대표':m.dist)+'</span><br><span class="mxd" style="font-size:15px;color:var(--ink)">'+x.n+'건 중 '+x.k+'건 같은 선택</span> '+vzMarks(ord.filter(function(id){ var a1 = st.ans[id]; return a1===1||a1===-1; }).map(function(id){ var b1 = MT.bills.filter(function(z){ return z.id===id; })[0]; if (!b1) return 'none'; var c1 = b1.v.charAt(x.j), a1 = st.ans[id]; return (c1==='1'&&a1===1)||(c1==='2'&&a1===-1) ? 'same' : (c1==='1'||c1==='2'||c1==='3') ? 'diff' : 'none'; }), {label:'법안별 같음(채움)·다름(테두리)·기록 없음(옅음)'})+'</span></summary>';
-  h += '<div class="mxdet"><div class="ui-fine" style="margin:0 0 6px">일치 점수 '+pctv+'점 · 팽팽했던 표결은 크게, 기권은 절반으로 세고 건수가 적으면 50점 쪽으로 보정한 값이에요.</div>';
-  ord.map(function(id){ return MT.bills.filter(function(z){ return z.id===id; })[0]; }).filter(Boolean).forEach(function(b){
-    var a = st.ans[b.id]; if (a!==1 && a!==-1) return;
-    var c = b.v.charAt(x.j), mv = c==='1'?'찬성':c==='2'?'반대':c==='3'?'기권':c==='0'?'불참':'기록 없음', mine = a===1?'찬성':'반대';
-    var same = (c==='1'&&a===1)||(c==='2'&&a===-1);
-    h += '<div class="mxline"><span class="'+(same?'mx-same':'muted')+'">'+(same?'✓':(c==='1'||c==='2')?'✕':'·')+'</span> '+esc(b.title||b.name)+' <span class="muted">나 '+mine+' · 의원 '+mv+'</span></div>';
+const matchMarks = {
+  same: ['✓', '같은 선택'], diff: ['×', '다른 선택'],
+  abstain: ['○', '기권'], none: ['–', '비교할 표결 없음']
+};
+
+function matchVote(code, answer) {
+  const vote = {'1':'찬성', '2':'반대', '3':'기권', '0':'불참'}[code] || '기록 없음';
+  const mark = code === '3' ? 'abstain' : code !== '1' && code !== '2' ? 'none'
+    : (code === '1') === (answer === 1) ? 'same' : 'diff';
+  return {vote, mark};
+}
+
+function matchCohort(rows, count, complete) {
+  const eligible = rows.filter(row => row.n && (!complete || row.n === count));
+  const bins = Array(count + 1).fill(0);
+  for (const row of eligible) bins[row.k]++;
+  return {eligible, bins, highest:bins.findLastIndex(Boolean)};
+}
+
+function mRow(row, answered, state) {
+  const m = row.m;
+  const votes = answered.map(bill => {
+    const answer = state.ans[bill.id];
+    return {bill, answer, ...matchVote(bill.v.charAt(row.j), answer)};
   });
-  h += '<a class="chip sm" href="'+memHref(m)+'" style="margin-top:8px">'+esc(m.name)+' 의원 기록</a></div></details>';
-  return h;
+  const detail = votes.map(({bill, answer, vote, mark}) => `<li>
+    <span class="mx-index">${bill.position}</span>
+    <span class="mx-vote-title">${esc(bill.title || bill.name)}<small>나 ${answer === 1 ? '찬성' : '반대'} · 의원 ${vote}</small></span>
+    <span class="mx-mark mx-mark--${mark}" aria-hidden="true">${matchMarks[mark][0]}</span>
+  </li>`).join('');
+  return `<details class="mxr">
+    <summary class="mx-person">
+      <span class="mx-person-id">
+        ${m.ph ? `<img src="local/${esc(m.ph)}" alt="" width="36" height="44" loading="lazy">` : '<span class="mx-portrait" aria-hidden="true"></span>'}
+        <span><b>${esc(m.name)}</b><small>${esc(m.party)} · ${esc(m.prop ? '비례대표' : m.dist)}</small></span>
+      </span>
+      <span class="mx-marks" style="--mx-columns:${answered.length}">
+        ${votes.map(({bill, vote, mark}) => `<span class="mx-mark mx-mark--${mark}" title="${esc(bill.title || bill.name)} · ${vote}"><span aria-hidden="true">${matchMarks[mark][0]}</span><span class="mx-sr">${bill.position}번 ${esc(bill.title || bill.name)} ${vote}, ${matchMarks[mark][1]}</span></span>`).join('')}
+      </span>
+      <span class="mx-agree"><b aria-hidden="true">${row.k}<small>/ ${answered.length}</small></b><span class="mx-sr">답한 ${answered.length}건 중 같은 선택 ${row.k}건</span><span>${row.n}건 비교</span></span>
+      <span class="mx-chevron" aria-hidden="true"></span>
+    </summary>
+    <div class="mxdet">
+      <p>비교한 ${row.n}건 중 ${row.k}건이 같아요. 일치 점수 ${Math.round(row.sim * 100)}점</p>
+      <ol class="mx-votes">${detail}</ol>
+      <a class="chip sm" href="${memHref(m)}">${esc(m.name)} 의원 기록 ↗</a>
+    </div>
+  </details>`;
+}
+
+function bindMatchResults(rows, answered, state) {
+  const count = answered.length;
+  const overview = APP.querySelector('.mx-overview');
+  const list = APP.querySelector('.mxres2');
+  let complete = false, filter = null, weighted = false, limit = 10;
+  const all = matchCohort(rows, count, false);
+  const full = matchCohort(rows, count, true);
+
+  function drawOverview() {
+    const {eligible, bins, highest} = complete ? full : all;
+    const max = Math.max(1, ...bins);
+    const lead = highest < 0 ? '비교할 의원이 없어요' : highest === 0 ? '같은 선택을 한 의원이 없어요'
+      : `최다 <strong>${highest}<small> / ${count}</small></strong>건 일치`;
+    overview.innerHTML = `<div class="mx-overview-head">
+      <div><h2>${lead}</h2><p>${highest > 0 ? `같은 선택을 가장 많이 한 의원 ${bins[highest]}명` : `비교할 수 있는 의원 ${eligible.length}명`}</p></div>
+      <div class="mx-scope" role="group" aria-label="비교 범위">
+        <button type="button" data-scope="all" aria-pressed="${!complete}">전체 <b>${all.eligible.length}명</b></button>
+        <button type="button" data-scope="full" aria-pressed="${complete}">${count}건 모두 비교 <b>${full.eligible.length}명</b></button>
+      </div>
+    </div>
+    <div class="mx-distribution" style="--mx-bins:${bins.length};--mx-bins-mobile:${bins.length > 7 ? Math.ceil(bins.length / 2) : bins.length}" role="group" aria-label="같은 선택 건수로 의원 찾아보기">
+      ${bins.map((n, k) => `<button type="button" data-match-count="${k}" aria-pressed="${filter === k}" ${n ? '' : 'disabled'}
+        class="${k === highest && n ? 'mx-peak' : ''}" aria-label="같은 선택 ${k}건인 의원 ${n}명">
+        <b>${n}<small>명</small></b><span class="mx-bin-track" aria-hidden="true"><i style="width:${n / max * 100}%"></i></span><span>${k}건</span>
+      </button>`).join('')}
+    </div>
+    <p class="mx-chart-note">찬성·반대·기권 기록이 하나 이상 있는 의원을 셌어요. 건수를 누르면 목록이 바뀝니다.</p>`;
+  }
+
+  function drawList() {
+    let visible = (complete ? full : all).eligible.filter(row => filter === null || row.k === filter);
+    if (!weighted) visible.sort((a,b) => b.k - a.k || b.n - a.n || b.sim - a.sim || a.m.name.localeCompare(b.m.name, 'ko'));
+    list.innerHTML = `<div class="mx-list-head">
+      <div><h2>${filter === null ? '의원별 선택' : `같은 선택 ${filter}건`} <small>${visible.length}명</small></h2>
+      ${filter === null ? '' : '<button class="mx-clear" type="button" data-mx-clear>건수 선택 해제</button>'}</div>
+      <label><span class="mx-sr">의원 정렬</span><select data-mx-sort>
+        <option value="count" ${weighted ? '' : 'selected'}>같은 선택 많은 순</option>
+        <option value="weighted" ${weighted ? 'selected' : ''}>일치 점수 순</option>
+      </select></label>
+    </div>
+    <div class="mx-legend">${[...Object.entries(matchMarks)].map(([key, [icon, label]]) => `<span><i class="mx-mark mx-mark--${key}" aria-hidden="true">${icon}</i>${label}</span>`).join('')}</div>
+    ${visible.length ? `<div class="mx-matrix-head" aria-hidden="true"><span>의원</span><span class="mx-marks" style="--mx-columns:${count}">${answered.map(bill => `<span title="${esc(bill.title || bill.name)}">${bill.position}<small>${esc(bill.topic || '')}</small></span>`).join('')}</span><span>같은 선택</span></div>
+      <div class="mx-matrix">${visible.slice(0,limit).map(row => mRow(row, answered, state)).join('')}</div>`
+      : '<p class="mx-empty">이 조건에 맞는 의원이 없어요.</p>'}
+    ${visible.length > limit ? `<button type="button" class="ui-btn full mx-load" data-mx-load>의원 더 보기 <small>${limit} / ${visible.length}명</small></button>` : ''}`;
+  }
+
+  function announce() {
+    overview.querySelectorAll('[data-match-count]').forEach(button =>
+      button.setAttribute('aria-pressed', String(Number(button.dataset.matchCount) === filter)));
+  }
+  overview.addEventListener('click', event => {
+    const scope = event.target.closest('[data-scope]');
+    const bin = event.target.closest('[data-match-count]');
+    if (scope) {
+      complete = scope.dataset.scope === 'full'; filter = null; limit = 10;
+      drawOverview(); drawList();
+      overview.querySelector(`[data-scope="${scope.dataset.scope}"]`).focus({preventScroll:true});
+    } else if (bin) {
+      const value = Number(bin.dataset.matchCount);
+      filter = filter === value ? null : value; limit = 10;
+      announce(); drawList();
+    }
+  });
+  list.addEventListener('click', event => {
+    if (event.target.closest('[data-mx-clear]')) {
+      const previous = filter;
+      filter = null; limit = 10; announce(); drawList();
+      overview.querySelector(`[data-match-count="${previous}"]`)?.focus();
+    } else if (event.target.closest('[data-mx-load]')) {
+      const first = limit;
+      limit += 20; drawList();
+      list.querySelectorAll('.mx-person')[first]?.focus();
+    }
+  });
+  list.addEventListener('change', event => {
+    if (!event.target.matches('[data-mx-sort]')) return;
+    weighted = event.target.value === 'weighted'; limit = 10;
+    drawList();
+    list.querySelector('[data-mx-sort]').focus({preventScroll:true});
+  });
+  drawOverview();
+  drawList();
 }
 
 /* ---------- 홈(우리 동네) 안의 국회의원 299명: 정치인 도감 카드 기능 전부 ----------
