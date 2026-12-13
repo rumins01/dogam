@@ -838,6 +838,9 @@ function loadMatch(){
   return window.MATCH_P = fetch('local/match.json?v='+LOCAL_V).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).then(function(j){
     j.bills.forEach(function(b){ var p = b.yes/Math.max(1,b.yes+b.nay); b.w = Math.max(0.25, 4*p*(1-p)); });
     MATCH = j; return j;
+  }).catch(function(error){
+    window.MATCH_P = null;
+    throw error;
   });
 }
 function mState(){ try{ var s = JSON.parse(localStorage.getItem(MKEY)||'null'); if (s && s.ans) return s; }catch(e){} return {ans:{}, order:[]}; }
@@ -881,7 +884,12 @@ function renderMatch(){
   Promise.all([loadMatch(), loadMembers(), loadLocal().catch(function(){ return null; })]).then(function(a){
     if (!stillOn(/^#\/매칭/)) return;
     drawMatch(a[0], a[1], a[2]);
-  }).catch(function(){ APP.innerHTML = '<div class="skel">표결 매칭 데이터를 불러오지 못했어요.</div>'; });
+  }).catch(function(){
+    if (!stillOn(/^#\/매칭/)) return;
+    APP.innerHTML = UI.empty('쟁점 법안을 불러오지 못했어요', '연결을 확인하고 다시 열어 주세요.',
+      '<button type="button" class="ui-btn" id="mxRetry">다시 불러오기</button>');
+    document.getElementById('mxRetry').onclick = renderMatch;
+  });
 }
 /* ---------- 나와 같은 표결: 3문항씩 3단계 (최대 9문항) ----------
    단계마다 결과를 보여 주고 "3문항 더 답하면 더 좁혀져요"로 다음 단계를 권한다.
@@ -909,8 +917,8 @@ function drawMatch(MT, M, L){
   var q = n < MX_PER*MX_ROUNDS ? mNext(MT, sc, st) : null;
   var phase = (!q && n) ? 'final' : (n && n%MX_PER===0 && !st.cont) ? 'result' : 'q';
   var round = phase==='q' ? Math.floor(n/MX_PER)+1 : Math.min(MX_ROUNDS, Math.ceil(n/MX_PER));
-  var stepsHtml = '<p class="ui-fine">국회에서 실제로 찬반이 갈렸던 법안에 답하면, 299명의 실제 표결과 비교해 나와 같은 선택을 한 의원을 찾아요. 3문항씩 답하고 결과를 보는 걸 3번까지 할 수 있어요. 답은 이 기기에만 남아요.</p><ol class="mxsteps" aria-label="진행 단계">'+[1,2,3].map(function(r){ var done = n >= r*MX_PER || (phase==='final' && r<=round); var cur = r===round && !done; return '<li class="'+(done?'done':cur?'cur':'')+'"><b>'+r+'단계</b><span>'+(done?'완료':cur?'진행 중':'3문항')+'</span></li>'; }).join('')+'</ol>';
-  var h = '<section class="mxhero pg-hd"><h1 class="ui-h1" style="margin-bottom:2px">내 표결과 비교</h1><p class="ui-fine" style="margin-top:0">실제로 찬반이 갈린 법안에 답해요 · '+Math.min(round,3)+'/3단계</p></section>';
+  var stepsHtml = '<p class="ui-fine">국회에서 실제로 찬반이 갈린 법안에 답하면 의원들의 표결 기록과 비교해요. 3문항마다 결과를 볼 수 있어요. 최대 9문항이고, 내 답은 이 기기에만 남아요.</p><ol class="mxsteps" aria-label="진행 단계">'+[1,2,3].map(function(r){ var done = n >= r*MX_PER || (phase==='final' && r<=round); var cur = r===round && !done; return '<li class="'+(done?'done':cur?'cur':'')+'"><b>'+r+'단계</b><span>'+(done?'완료':cur?'진행 중':'3문항')+'</span></li>'; }).join('')+'</ol>';
+  var h = '<section class="mxhero pg-hd"><h1 class="ui-h1" style="margin-bottom:2px">나와 같은 표결을 한 의원 찾기</h1><p class="ui-fine" style="margin-top:0">쟁점 법안 3개에 답하고 내 선택을 의원들의 표결과 비교해요 · '+Math.min(round,3)+'/3단계</p></section>';
   var howHtml = '';
   h += '<div class="mxwrap">';
   if (phase==='q'){
@@ -933,11 +941,11 @@ function drawMatch(MT, M, L){
     var fin = phase==='final';
     var rAns = st.order.slice((round-1)*MX_PER, round*MX_PER).filter(function(id){ return st.ans[id]===1||st.ans[id]===-1; }).length;
     h += '<div class="mxreshd"><h2 class="ui-h1" style="margin:8px 0 2px">'+n+'건에 답했어요</h2><div class="ui-fine" style="margin-top:0">'+(fin?'최종 결과':round+'단계 결과')+(nAns<n?' · 모르겠어요 '+(n-nAns)+'건은 빼고 비교했어요':'')+'</div>';
+    if (!fin) h += '<div class="mxtop"><button class="ui-btn pri full" type="button" data-more="1">3문항 더 답하기</button></div>';
     if (!nAns) h += '<h2 class="mxt">아직 찬성·반대로 고른 법안이 없어요</h2><p class="muted">'+(fin?'모르겠어요만 고르면 비교할 수 없어요. 마지막 문항을 다시 답하거나 처음부터 다시 해 주세요.':'모르겠어요만 고르면 비교할 수 없어요. 다음 3문항에서 하나라도 찬성이나 반대를 골라 주세요.')+'</p>';
     else {
       /* 대표 그림: 같은 선택 수 분포 (기기 안에서만 계산, 아무것도 보내지 않아요) */
       var A = MT.bills.filter(function(b0){ var a0 = st.ans[b0.id]; return a0===1 || a0===-1; }).length, full = sc.filter(function(x){ return x.n===A; }), part = sc.length - full.length, szm = UI.vizSize('hist');
-      if (!fin) h += '<div class="mxtop"><button class="ui-btn pri full" type="button" data-more="1">3문항 더 답하기</button><p class="ui-fine" style="margin:4px 0 0">'+(round+1)+'/3단계 · 답이 늘면 더 좁혀져요</p></div>';
       UI.note('mtHist', '같은 선택을 한 수', {how:['가로는 같은 선택 건수, 세로는 의원 수예요.'], basis:[A+'건 모두 비교할 수 있는 의원 '+full.length+'명 기준이에요.'].concat(part ? ['그때 의원이 아니었거나 불참한 표결이 있는 '+part+'명은 따로 셌어요.'] : []), caution:['답과 결과는 이 기기 안에서만 계산하고 아무것도 보내지 않아요.']});
       h += '<div class="pg-viz" data-notrack>'+(full.length ? vzCard({title:A+'건 중 같은 선택을 한 수', big:full.length+'명', body:vzHist(full.map(function(x){ return x.k; }), {w:szm.w, h:szm.h, discrete:true, min:0, max:A, suf:'건', median:null, label:A+'건 모두 비교 가능한 의원 '+full.length+'명이 나와 같은 선택을 한 건수 분포'}), info:'mtHist', meta:A+'건 모두 견줄 수 있는 '+full.length+'명', table:vzTable('같은 선택 건수별 의원 수', ['같은 선택','의원'], vzHistRows(full.map(function(x){ return x.k; }), {discrete:true, min:0, max:A, suf:'건'}))}) : '<p class="vz-na">'+A+'건 모두 비교할 수 있는 의원이 없어요</p>')+'</div>';
       h += '<p class="ui-sub" style="margin:10px 0 0">응답별 비교 기록</p>';
@@ -1132,8 +1140,13 @@ function hubEntries(owner){
     leaderQuotes:['언론 발언','M3 4h18v13H10l-5 4v-4H3z M7 9h10 M7 13h6'],
     favorites:['관심 의원','M12 3l2.8 5.6 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.5l6.2-.9z']
   };
-  if(owner==='asm') it.push(['favorites',navHref('favorites',null,'#/내의원'),'관심 의원']);
-  return '<nav class="hub-rec" aria-label="'+(owner==='asm'?'국회의원':'단체장')+' 기록 찾기">'+it.map(([id,href,label])=>{
+  let matchLink = '';
+  if (owner==='asm') {
+    matchLink = '<a class="dir-match" href="'+esc(navHref('matching',null,'#/매칭'))+'" data-nav="matching">'+
+      '<span><strong>나와 같은 표결을 한 의원 찾기</strong><small>쟁점 법안 3개로 첫 결과 보기</small></span>'+UI.CHEV+'</a>';
+    it.push(['favorites',navHref('favorites',null,'#/내의원'),'관심 의원']);
+  }
+  return '<nav class="hub-rec" aria-label="'+(owner==='asm'?'국회의원':'단체장')+' 기록 찾기">'+matchLink+it.map(([id,href,label])=>{
     const [text,path]=actions[id]||[label,''];
     return '<a href="'+esc(href)+'" data-nav="'+esc(id)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>'+esc(text)+'</a>';
   }).join('')+'</nav>';
@@ -2360,17 +2373,17 @@ function renderAssembly(){
   document.title = '국회의원 299명 · 정치인 도감';
   var mySg = null; try{ mySg = localStorage.getItem('dg_my_sg'); }catch(e){}
   var h = '<section class="pg" data-pg="asm"><div id="mcards" class="pg-c" style="display:contents"><header class="pg-hd"><h1 class="ui-h1">국회의원</h1></header><div class="pg-viz" style="min-height:220px"></div><div class="pg-list"><div class="skel" style="padding:30px 0">불러오는 중이에요</div></div></div>';
-  h += '<aside class="pg-side"><div class="ui-list rowset hub-card">'+UI.row({href:navHref('matching', null, '#/매칭'), variant:'card', lead:{value:3, unit:'문항'}, t:esc(navLabel('matching','내 표결과 비교')), s:'실제 찬반이 갈린 법안으로 의원과 견줘요', attrs:' data-nav="matching"'})+'</div><div id="uiMoreSlot"></div>';
-  /* 목록 위에 있던 바로 가기 3개와 숫자 카드는 "국회의원 299명의 기록" 접힌 묶음으로 */
+  h += '<aside class="pg-side"><div id="uiMoreSlot"></div>';
+  /* 지역구 의원과 전국 통계는 목록 뒤에서 펼쳐 볼 수 있다. */
   h += '<section class="ui-accs" style="margin-top:26px"><details class="ui-acc" id="asmGlance"><summary><span class="ui-tx"><span class="ui-t">국회의원 299명의 기록</span><span class="ui-s" id="asmGlanceS">쟁점 표결 · 표결 참여 · 당과 다른 표</span></span>'+UI.CHEV+'</summary><div class="ui-accb">';
-  h += '<div class="ctarow"><a class="ctac" href="#/매칭"><b>내 표결과 비교</b><span class="muted">3문항부터</span></a><a class="ctac" id="asmMine" href="#/my"><b>우리 지역구 의원</b><span class="muted">사는 동을 고르면 바로 보여요</span></a><a class="ctac" href="#/내의원"><b>관심 의원 소식</b><span class="muted">별표한 의원의 발의·표결·발언</span></a></div>';
+  h += '<div class="ctarow"><a class="ctac" id="asmMine" href="#/my"><b>우리 지역구 의원</b><span class="muted">사는 동을 고르면 바로 보여요</span></a><a class="ctac" href="#/내의원"><b>관심 의원 소식</b><span class="muted">별표한 의원의 발의·표결·발언</span></a></div>';
   h += '<div class="kpirow kp3" id="insights"></div></div></details></section>';
   h += '<section id="asmFoot"></section></aside><div class="pg-detail" data-empty="1"></div></section>';
   APP.innerHTML = h;
   homeInsights('insights', 'asm');
   membersSection('mcards');
   assemblyFoot('asmFoot');
-  loadMembers().then(function(M){ var S = M.meta.stats||{}, el = document.getElementById('asmGlanceS'); if (el && S.medPart!=null) el.textContent = '표결 참여 중앙값 '+S.medPart+'% · 바로 가기 3개'; }).catch(function(){});
+  loadMembers().then(function(M){ var S = M.meta.stats||{}, el = document.getElementById('asmGlanceS'); if (el && S.medPart!=null) el.textContent = '표결 참여 중앙값 '+S.medPart+'%'; }).catch(function(){});
   if (mySg) loadLocal().then(function(L){ var r = L.reps[mySg], a = document.getElementById('asmMine'); if (!r || !a) return; if (r.vacant){ a.innerHTML = '<b>우리 지역구: 지금 공석</b><span class="muted">'+esc(r.dn||'')+'</span>'; return; } a.href = '#/의원/'+encodeURIComponent(r.name); a.innerHTML = '<b>우리 지역구 의원 '+esc(r.name)+'</b><span class="muted">'+esc(r.party)+' · '+esc(r.dn||'')+'</span>'; }).catch(function(){});
 }
 /* ---------- 공약 탭 ---------- */

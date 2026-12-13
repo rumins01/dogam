@@ -509,7 +509,7 @@ const NAV = (()=>{
     item('partyVotes','home','#/홈/votes','정당별 표결',['표결','찬반이 갈린 표결','정당은 어떻게 투표했나'],{menu:'records'}),
     item('pledges','head','#/공약','단체장 공약',['공약','공약 찾기','선거 공약'],{hub:true,menu:'records'}),
     item('leaderQuotes','head','#/단체장발언','단체장 언론 발언',['실린 말','단체장 발언','언론 발언','시장 발언'],{hub:true,menu:'records'}),
-    item('matching','asm','#/매칭','내 표결과 비교',['나와 같은 의원','표결 매칭','매칭'],{menu:'tools'}),
+    item('matching','asm','#/매칭','내 표결과 비교',['나와 같은 의원','나와 같은 투표','같은 표결','쟁점 법안으로 의원 찾기','표결 매칭','매칭'],{menu:'tools'}),
     item('favorites','asm','#/내의원','관심 의원',['관심 의원 소식','내 의원','별표'],{menu:'tools'}),
     item('compare',null,'#/compare','동네 비교',['비교','비교함','비교 화면','동네 비교함'],{menu:'tools'}),
     item('report','asm','#/성적표','의원별 활동표',['의정 활동표','성적표','활동표'],{menu:'tools'}),

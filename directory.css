@@ -13,6 +13,17 @@ html[data-ui] #app>.directory .hub-rec {display:flex;gap:clamp(18px,2.3vw,38px);
 .dir-mast .hub-rec a{display:inline-flex;align-items:center;gap:7px;min-height:44px;color:var(--ink2);font-size:15px;font-weight:570;letter-spacing:-.025em}
 .dir-mast .hub-rec a:hover{text-decoration:underline;text-underline-offset:4px;color:var(--accent)}
 .dir-mast .hub-rec svg{width:19px;height:19px;color:var(--accent)}
+html[data-ui] #app>.directory .dir-match {
+  display:flex; justify-content:space-between; gap:12px; padding:7px 12px;
+  border:1px solid var(--accent); border-radius:8px; color:var(--accent);
+  background:var(--accent-soft); text-decoration:none; min-height:50px;
+}
+.dir-match strong,.dir-match small {display:block; line-height:1.4}
+.dir-match strong {font-size:15px; font-weight:700; word-break:keep-all}
+.dir-match small {font-size:12px; color:var(--ink2); margin-top:2px; font-weight:500}
+.dir-match svg {flex:none}
+html[data-ui] #app>.directory .dir-match:hover strong {text-decoration:underline;text-underline-offset:3px}
+.directory #asmGlance .ctarow {grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
 html[data-ui] #app>.directory .pg-hd:has(.ui-fchips) {display:flex;flex-direction:column;gap:0;min-width:0;padding:0}
 html[data-ui] #app>.directory .pg-hd:has(.ui-fchips)>.searchbox {margin:0;width:100%;max-width:none}
 html[data-ui] #app>.directory .pg-hd .searchbox :is(#msq,#hlq) {
@@ -121,6 +132,9 @@ html[data-ui] #app>.directory :is(#hlout,#msList) .rc[data-r=compact] .ui-tx {ga
   html[data-ui] #app>.directory .dir-mast {justify-content:space-between;margin-bottom:12px}
   html[data-ui=app] body.ia-hub-on:has(#app>.directory) #iaHubTitle::after {content:attr(data-count);font-size:14px;margin-left:6px;letter-spacing:-.025em;color:var(--ink2);font-weight:500}
   html[data-ui=app] #app>.directory .dir-mast {margin:0 0 5px}
+  html[data-ui] #app>.directory[data-pg=asm] .dir-mast {flex-direction:column;align-items:stretch;gap:8px}
+  html[data-ui] #app>.directory[data-pg=asm] .hub-rec {flex-wrap:wrap;justify-content:space-between;gap:2px 6px}
+  html[data-ui] #app>.directory .dir-match {flex:1 0 100%;box-sizing:border-box}
   html[data-ui=app] #app>.directory .dir-mast h1 {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;margin:0}
   html[data-ui=app] #app>.directory .dir-mast .hub-rec {flex:1;justify-content:space-between;gap:4px}
   html[data-ui=app] #app>.directory[data-pg=head] .dir-mast .hub-rec{justify-content:flex-start;gap:24px}
