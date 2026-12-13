@@ -803,12 +803,23 @@ body.eng-on footer,body.eng-on main#app{display:none}
   .mxres2 .mx-person-id b {font-size:17px}
   .mxres2 .mx-agree b {font-size:27px}
   .mx-compare {
-    display:table;width:100%;table-layout:fixed;border-collapse:collapse;
-    margin-top:8px;font-size:13px;line-height:1.35;
+    display:table;width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;
+    margin-top:8px;font-size:13px;line-height:1.35;scroll-margin-top:var(--navH,56px);
   }
+  .mx-compare thead {position:sticky;top:var(--navH,56px);z-index:2;background:var(--panel)}
+  .mx-compare [hidden] {display:none}
   .mx-compare :is(th,td) {padding:7px 2px;border-bottom:1px solid var(--rule2);vertical-align:middle}
   .mx-compare thead th {font-weight:650;text-align:center;vertical-align:bottom;border-bottom-color:var(--rule)}
   .mx-compare :is(thead,tbody) th:first-child {width:33%;text-align:left;padding-right:4px;overflow-wrap:anywhere}
+  .mx-compare .mx-compare-controls td {padding:3px 0;border-color:var(--rule)}
+  .mx-compare-filter {display:flex;gap:4px}
+  .mx-compare-filter button {
+    min-height:44px;padding:5px 8px;border:1px solid transparent;border-radius:4px;background:var(--panel);
+    color:var(--ink2);font:inherit;font-size:12px;font-weight:650;cursor:pointer;
+  }
+  .mx-compare-filter button b {font-size:11px}
+  .mx-compare-filter button[aria-pressed=true] {background:var(--accent-soft);color:var(--accent)}
+  .mx-compare [data-mx-vote-empty] td {padding:16px 4px;color:var(--ink2)}
   .mx-compare th>small {display:block;color:var(--ink2);font-size:11px;font-weight:500;margin-top:3px}
   .mx-compare td {text-align:center}
   .mx-compare :is(img,.mx-portrait) {
@@ -1420,7 +1431,7 @@ html[data-ui=web] header.top:has(#iaMenu) #iaMenu{flex:none}
     }).then(function(){
       // 동시에 내려받되 의존하는 순서대로 실행한다. 부분 로드 후 재시도는 새 문서에서 한다.
       const files=['viz.js?v=10','ui.js?v=41','ui-app.js?v=16','ui-web.js?v=16','match-questions.js?v=2',
-        'member-speech.js?v=2','member-assets.js?v=2','member-news.js?v=2','member-records.js?v=1','member-leadership.js?v=1','local.js?v=116','directory.js?v=1',
+        'member-speech.js?v=2','member-assets.js?v=2','member-news.js?v=2','member-records.js?v=1','member-leadership.js?v=1','local.js?v=117','directory.js?v=1',
         'front.js?v=1','fx_report.js?v=13','fx_budget.js?v=15','fx_council.js?v=11','app.js?v=127'];
       function script(src, independent=false){
         return new Promise(function(resolve,reject){

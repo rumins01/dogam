@@ -1081,8 +1081,15 @@ function matchCohort(rows, count, complete) {
   return {eligible, bins, highest:bins.findLastIndex(Boolean)};
 }
 
-function matchComparison(rows, answered, state) {
+function matchComparison(rows, answered, state, differentOnly = false) {
   const members = rows.slice(0,3);
+  const bills = answered.map(bill => {
+    const answer = state.ans[bill.id];
+    const votes = members.map(({j}) => matchVote(bill.v.charAt(j), answer));
+    return {bill, answer, votes, different:votes.some(({mark}) => mark === 'diff')};
+  });
+  const differentCount = bills.filter(({different}) => different).length;
+  const colspan = members.length + 1;
   return `<table class="mx-compare" aria-label="법안별 상위 의원 표결">
     <thead><tr><th scope="col">법안 <small>내 선택</small></th>
       ${members.map(({m,k,n}) => `<th scope="col">
@@ -1090,20 +1097,24 @@ function matchComparison(rows, answered, state) {
         <span class="mx-compare-name">${esc(m.name)}</span>
         <span class="mx-agree"><b aria-hidden="true">${k}<small>/ ${answered.length}</small></b><span class="mx-sr">답한 ${answered.length}건 중 같은 선택 ${k}건</span><span>${n}건 비교</span></span>
       </th>`).join('')}
-    </tr></thead>
-    <tbody>${answered.map(bill => {
-      const answer = state.ans[bill.id];
+    </tr><tr class="mx-compare-controls"><td colspan="${colspan}">
+      <div class="mx-compare-filter" role="group" aria-label="비교할 법안">
+        <button type="button" data-mx-vote-filter="all" aria-pressed="${!differentOnly}">전체 <b>${bills.length}건</b></button>
+        <button type="button" data-mx-vote-filter="different" aria-pressed="${differentOnly}">다른 선택만 <b>${differentCount}건</b></button>
+      </div>
+      <span class="mx-sr" data-mx-vote-status aria-live="polite"></span>
+    </td></tr></thead>
+    <tbody>${bills.map(({bill,answer,votes,different}) => {
       const name = bill.shortTitle || bill.title || bill.name;
-      return `<tr>
+      return `<tr data-mx-different="${different}"${differentOnly && !different ? ' hidden' : ''}>
         <th scope="row" title="${esc(bill.title || bill.name)}">${esc(name)}<small>나 ${answer === 1 ? '찬성' : '반대'}</small></th>
-        ${members.map(({j}) => {
-          const {vote, mark} = matchVote(bill.v.charAt(j), answer);
+        ${votes.map(({vote,mark}) => {
           const [symbol,label] = matchMarks[mark];
           const status = mark === 'same' || mark === 'diff' ? `<span class="mx-sr">, ${label}</span>` : '';
           return `<td><span class="mx-compare-vote mx-mark--${mark}"><i aria-hidden="true">${symbol}</i><span>${vote}${status}</span></span></td>`;
         }).join('')}
       </tr>`;
-    }).join('')}</tbody>
+    }).join('')}<tr data-mx-vote-empty${differentOnly && differentCount === 0 ? '' : ' hidden'}><td colspan="${colspan}">다른 선택을 한 법안이 없어요.</td></tr></tbody>
   </table><p class="mx-compare-key">✓ 같은 선택 <span>× 다른 선택</span></p>`;
 }
 
@@ -1147,6 +1158,7 @@ function bindMatchResults(rows, answered, state) {
   const compact = () => narrow.matches;
   const initialLimit = () => compact() ? 3 : 10;
   let complete = false, filter = null, weighted = false, memberDetails = false, limit = initialLimit();
+  let differentOnly = false;
   const all = matchCohort(rows, count, false);
   const full = matchCohort(rows, count, true);
 
@@ -1193,7 +1205,7 @@ function bindMatchResults(rows, answered, state) {
       </select></label>
     </div>
     <div class="mx-legend">${[...Object.entries(matchMarks)].map(([key, [icon, label]]) => `<span><i class="mx-mark mx-mark--${key}" aria-hidden="true">${icon}</i>${label}</span>`).join('')}</div>
-    ${visible.length ? matchComparison(visible, answered, state) : '<p class="mx-empty">이 조건에 맞는 의원이 없어요.</p>'}
+    ${visible.length ? matchComparison(visible, answered, state, differentOnly) : '<p class="mx-empty">이 조건에 맞는 의원이 없어요.</p>'}
     <div class="mx-inline-next"></div>
     ${visible.length ? `<div class="mx-matrix-head" aria-hidden="true"><span>의원</span><span class="mx-marks" style="--mx-columns:${count}">${answered.map(bill => `<span title="${esc(bill.title || bill.name)}">${bill.position}<small>${esc(bill.topic || '')}</small></span>`).join('')}</span><span>같은 선택</span></div>
       <button type="button" class="mx-member-details" data-mx-members aria-controls="mx-person-records" aria-expanded="${memberDetails}">${memberDetails ? '상위 의원 기록 접기' : '상위 의원 기록 펼치기'}</button>
@@ -1223,8 +1235,29 @@ function bindMatchResults(rows, answered, state) {
     }
   });
   list.addEventListener('click', event => {
+    const voteFilter = event.target.closest('[data-mx-vote-filter]');
     const details = event.target.closest('[data-mx-members]');
-    if (details) {
+    if (voteFilter) {
+      const showDifferent = voteFilter.dataset.mxVoteFilter === 'different';
+      if (showDifferent === differentOnly) return;
+      differentOnly = showDifferent;
+      const table = voteFilter.closest('.mx-compare');
+      const header = table.tHead;
+      const stickyTop = parseFloat(getComputedStyle(header).top);
+      if (table.getBoundingClientRect().top < stickyTop) {
+        table.scrollIntoView({block:'start',behavior:'instant'});
+      }
+      let shown = 0;
+      table.querySelectorAll('[data-mx-different]').forEach(row => {
+        row.hidden = differentOnly && row.dataset.mxDifferent !== 'true';
+        if (!row.hidden) shown++;
+      });
+      table.querySelector('[data-mx-vote-empty]').hidden = shown !== 0;
+      table.querySelectorAll('[data-mx-vote-filter]').forEach(button =>
+        button.setAttribute('aria-pressed', String(button === voteFilter)));
+      table.querySelector('[data-mx-vote-status]').textContent =
+        (differentOnly ? '다른 선택이 있는 법안 ' : '전체 법안 ') + shown + '건';
+    } else if (details) {
       memberDetails = !memberDetails;
       details.setAttribute('aria-expanded', String(memberDetails));
       details.textContent = memberDetails ? '상위 의원 기록 접기' : '상위 의원 기록 펼치기';
