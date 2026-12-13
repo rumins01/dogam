@@ -887,7 +887,7 @@ var STAR_SVG = function(on){ return '<svg viewBox="0 0 20 20" width="22" height=
 var LINK_SVG = '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 12a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1 1"/><path d="M12 8a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1-1"/></svg>';
 let personMountId = 0;
 const personTabs = {
-  mem:[['votes','표결 기록'],['bills','대표발의 법안'],['speech','발언'],['assets','재산'],['news','뉴스'],['report','의정 활동표']],
+  mem:[['votes','표결 기록'],['bills','법안'],['speech','발언'],['assets','재산'],['news','뉴스'],['report','의정 활동표']],
   leader:[['pledges','약속'],['quotes','언론 발언'],['budget','살림'],['council','의회'],['people','다른 정치인'],['sources','자료와 기준']],
 };
 function personUrl(raw = location.hash) {

@@ -60,11 +60,11 @@ function dgRepCompare(mode,a,b) {
   const chron=(!ad?-1:0)-(!bd?-1:0);
   return (mode==='result'||mode==='news'?b.value-a.value:0) || -chron || (mode==='oldest'?ad.localeCompare(bd):bd.localeCompare(ad)) || a.rank-b.rank;
 }
-function dgRepBlock(kind, rows, point) {
+function dgRepBlock(kind, rows, point, override) {
   if(!rows.length)return '';
   const label=kind==='b'?'대표 법안':'대표 발언';
   const why=kind==='b'?'이 의원이 다른 의원보다 자주 다룬 분야를 먼저 살피고, 처리 결과·관련 보도·제안 이유도 함께 봐요. 같은 법률은 한 번만 골라요.':'이 의원이 다른 의원보다 자주 다룬 분야와 키워드, 관련 보도 수, 문장의 완결성을 함께 봐요. 같은 회의는 한 번만 골라요.';
-  return '<div class="dg-reps"'+(point?' style="--dg-rep-point:'+esc(point)+'"':'')+'><div class="dg-rep-head"><h3>'+label+'</h3><details class="dg-rep-info"><summary aria-label="왜 이 순서인가요">ⓘ</summary><p>'+why+'</p></details></div><div class="dg-rep-cards">'+rows.join('')+'</div></div>';
+  return '<div class="dg-reps"'+(point?' style="--dg-rep-point:'+esc(point)+'"':'')+'><div class="dg-rep-head"><h3>'+label+'</h3><details class="dg-rep-info"><summary aria-label="왜 이 순서인가요">ⓘ</summary><p>'+esc(override||why)+'</p></details></div><div class="dg-rep-cards">'+rows.join('')+'</div></div>';
 }
 function dgRepBody(title,sub,labels) {
   return '<span class="dg-rep-title">'+esc(title)+'</span><span class="dg-rep-sub">'+esc(sub)+'</span>'+(labels?.length?'<span class="dg-rep-labels">'+labels.map(l=>'<span>'+esc(l)+'</span>').join('')+'</span>':'');
@@ -76,6 +76,55 @@ function dgRepMeeting(q) {
 function dgRepQuoteItems(m, quotes) {
   if(!m.rep?.q) return [];
   return m.rep.q.map((r,rank)=>({...r,rank,value:r.n,q:quotes[r.i],date:quotes[r.i]?.d})).filter(r=>r.q);
+}
+
+function dgPressLink(q) {
+  const title=q.mt||'기사 원문';
+  return /^https?:\/\//iu.test(q.mu||'')?'<a class="dg-press-link" href="'+esc(q.mu)+'" target="_blank" rel="noopener noreferrer" title="'+esc(title)+'">'+esc(title)+' ↗</a>':'<span class="dg-press-link">'+esc(title)+'</span>';
+}
+function dgPressItems(member,quotes){
+  return (member.rep?.press?.rows || []).map((r,rank)=>({...r,rank,q:quotes[r.i]})).filter(r=>r.q?.src==='언론');
+}
+function dgPressGroup(rows) {
+  const grouped=new Map();
+  for(const r of rows){if(!grouped.has(r.g))grouped.set(r.g,[]);grouped.get(r.g).push(r);}
+  return [...grouped.values()];
+}
+function dgPressCard(group) {
+  const q=group[0].q;
+  return '<article class="dg-rep-card dg-press-card" data-press-day="'+esc(q.d||'')+'">'+group.map(({q,tag})=>'<div class="dg-press-quote"><span class="dg-rep-title">'+esc(q.s)+'</span>'+(tag?'<span class="dg-rep-labels">'+esc(tag)+'</span>':'')+'</div>').join('')+'<span class="dg-rep-sub">'+esc([q.ms||'언론',q.d].filter(Boolean).join(' · '))+'</span>'+dgPressLink(q)+'</article>';
+}
+function dgPressSection(member,quotes,point='') {
+  const items=dgPressItems(member,quotes), accepted=items.filter(r=>!r.why), unsure=items.filter(r=>r.why);
+  const selected=new Set(member.rep?.press?.top || []);
+  const reps=accepted.filter(r=>selected.has(r.i));
+  const years=[...new Set(accepted.map(r=>String(r.q.d||'').slice(0,4)).filter(y=>/^\d{4}$/.test(y)))].sort().reverse();
+  return '<section class="dg-press"'+(point?' style="--dg-rep-point:'+esc(point)+'"':'')+'><header class="dg-press-head"><h3>언론 발언</h3><p>기사에서 발췌한 인용 '+accepted.length.toLocaleString('ko-KR')+'건 · 발언자는 기사 원문에서 확인할 수 있어요.</p></header>'
+    +dgRepBlock('q',reps.map(r=>dgPressCard([r])),point,'다른 기사에 실린 발언 가운데 이 의원이 자주 다룬 주제, 인용문의 길이, 수록 매체 수를 함께 봤어요.')
+    +(accepted.length?'<div class="msp-filters dg-press-filters"><label>발언 연도<select data-press-year><option value="">전체 연도</option>'+years.map(y=>'<option value="'+y+'">'+y+'년</option>').join('')+'</select></label><label>내용 찾기<input type="search" data-press-search placeholder="발언·기사 검색" autocomplete="off"></label><label>정렬<select data-press-sort><option value="recommended">추천순</option><option value="latest">최신순</option><option value="oldest">오래된순</option></select></label></div><p class="dg-press-count" aria-live="polite"></p><div class="dg-rep-cards dg-press-list"></div><button class="msp-more dg-press-more" type="button">발언 더 보기</button>':'<p class="msp-empty">'+(items.length?'본인 발언으로 바로 보여 줄 수 있는 인용이 없어요.':'수록된 언론 발언이 없어요.')+'</p>')
+    +(unsure.length?'<details class="dg-press-uncertain"><summary>본인 발언인지 확실하지 않은 인용 '+unsure.length.toLocaleString('ko-KR')+'건 보기</summary><p>다른 사람이 이 의원을 두고 한 말이나 전달 문장일 수 있어요.</p><div class="dg-rep-cards">'+dgPressGroup(unsure).map(dgPressCard).join('')+'</div></details>':'')+'</section>';
+}
+function dgPressMount(host,member,quotes) {
+  const root=host.querySelector('.dg-press'), list=root?.querySelector('.dg-press-list'); if(!list)return;
+  const items=dgPressItems(member,quotes).filter(r=>!r.why);
+  const year=root.querySelector('[data-press-year]'), query=root.querySelector('[data-press-search]'), sort=root.querySelector('[data-press-sort]');
+  const more=root.querySelector('.dg-press-more'), count=root.querySelector('.dg-press-count');
+  let limit=8;
+  try { const saved=localStorage.getItem('dogam.press.sort');if(['recommended','latest','oldest'].includes(saved))sort.value=saved; } catch {}
+  function draw(){
+    const s=query.value.trim().toLocaleLowerCase('ko-KR'), mode=sort.value;
+    const filtered=items.filter(({q,tag})=>(!year.value||String(q.d||'').startsWith(year.value))&&(!s||[q.s,q.ms,q.mt,tag].join(' ').toLocaleLowerCase('ko-KR').includes(s)));
+    const groups=dgPressGroup(filtered);
+    if(mode!=='recommended')groups.sort((a,b)=>dgRepCompare(mode,{rank:a[0].rank,date:a[0].q.d},{rank:b[0].rank,date:b[0].q.d}));
+    list.innerHTML=groups.slice(0,limit).map(dgPressCard).join('')||'<p class="msp-empty">조건에 맞는 언론 발언이 없어요.</p>';
+    count.textContent='기사 '+groups.length.toLocaleString('ko-KR')+'건 · 인용 '+filtered.length.toLocaleString('ko-KR')+'건';
+    more.hidden=groups.length<=limit; more.textContent='발언 더 보기 · '+Math.min(limit,groups.length)+' / '+groups.length+' 기사';
+  }
+  const reset=()=>{limit=8;draw();};
+  year.addEventListener('change',reset);query.addEventListener('input',reset);
+  sort.addEventListener('change',()=>{try{localStorage.setItem('dogam.press.sort',sort.value);}catch{}reset();});
+  more.addEventListener('click',()=>{limit+=8;draw();});
+  draw();
 }
 
 function dgRepNative(m, slice, name) {
@@ -124,7 +173,7 @@ async function renderMemberSpeech(host,options={}){
  const name=esc(options.member?.name||options.slice?.m?.name||'의원');
  const partialNote = m.series.filter(x => x.partial).map(x => `${x.year}년 ${x.quarter}분기는 ${x.coveredFrom}부터 ${x.coveredTo}까지`).join(', ');
  const realSlice=options.slice||{}, items=dgRepQuoteItems(realSlice.m||{},realSlice.set?.quotes||[]), ranks=new Map(items.map(r=>[r.q,r]));
- host.innerHTML=`<div class="msp">${dgRepNative(m,realSlice,name)}
+ host.innerHTML=`<div class="msp">${dgPressSection(realSlice.m||{},realSlice.set?.quotes||[])}${realSlice.m?.rep?.press?.top.length?'':dgRepNative(m,realSlice,name)}
 <section class="msp-overview" aria-label="영상회의록 발언 집계">
  <header class="msp-viz-head">
   <div><h3>회의 발언 기록</h3><p>영상회의록 <span>${period}</span></p></div>
@@ -171,17 +220,13 @@ ${dgRepSort('q')}<div class="msp-results">
 </summary>${m.recent.length?m.recent.map(s=>url(s.u)?`<a href="${url(s.u)}" target="_blank" rel="noopener noreferrer">
 <span>${esc(s.t)}</span>
 <small>${esc(s.d)} · 국회 영상 ↗</small>
-</a>`:'').join(''):'<p class="msp-empty">연결할 영상 자료가 없어요.</p>'}</details>${m.press.length?`<details class="msp-videos">
-<summary>언론에 인용된 발언 <span>${nf(m.press.length)}건 수록</span>
-</summary>
-<p class="msp-caption">기사에서 발췌한 인용이에요. 위 국정감사 분포에는 포함하지 않았어요.</p>${m.press.map(q=>`<article class="msp-quote">
-<div class="msp-quote-meta">
-<span>${esc(q.ms||'언론')}</span>
-<time>${esc(q.d)}</time>
-</div>
-<blockquote>${esc(q.s)}</blockquote>${url(q.mu)?`<a href="${url(q.mu)}" target="_blank" rel="noopener noreferrer">${esc(q.mt||'기사 원문')} ↗</a>`:''}</article>`).join('')}</details>`:''}<footer class="msp-source">출처 · 열린국회정보 영상회의록, 국회 국정감사 회의록<br>인용문은 전체 발언 중 수록된 일부예요. 원문에서 앞뒤 맥락을 함께 확인해 주세요.<a href="https://record.assembly.go.kr" target="_blank" rel="noopener noreferrer">국회 회의록 검색 ↗</a>
+</a>`:'').join(''):'<p class="msp-empty">연결할 영상 자료가 없어요.</p>'}</details><footer class="msp-source">출처 · 열린국회정보 영상회의록, 국회 국정감사 회의록<br>인용문은 전체 발언 중 수록된 일부예요. 원문에서 앞뒤 맥락을 함께 확인해 주세요.<a href="https://record.assembly.go.kr" target="_blank" rel="noopener noreferrer">국회 회의록 검색 ↗</a>
 </footer>
 </div>`;
+ const overview=host.querySelector('.msp-overview');
+ const audit=host.querySelector('.msp-quotes');
+ if(overview&&audit)audit.after(overview);
+ dgPressMount(host,realSlice.m||{},realSlice.set?.quotes||[]);
  const cells=host.querySelectorAll('[data-quarter]');
  const quarterDetail=host.querySelector('.msp-quarter-detail');
  cells.forEach(cell=>cell.addEventListener('click',()=>{
