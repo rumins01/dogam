@@ -15,7 +15,9 @@
   }
   window.dgTrackScreen=screen;
   // Withdraw old unrestricted match/click instrumentation without affecting its callers.
-  window.dgTrack=function(){};
+  window.dgTrack=function(event){
+    if (event === "chat_open" || event === "chat_send") emit(event,{});
+  };
   addEventListener('hashchange',screen);
   document.addEventListener('click',event=>{
     const action=event.target.closest?.('#iaMenu,#iaMenuEntry,.ia-menu [data-nav-id]');if(!action)return;
