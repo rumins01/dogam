@@ -5,6 +5,7 @@
 (function(){
 var A = 'html[data-ui="app"] ';
 var CSS = [
+'html[data-ui="app"]{scrollbar-gutter:stable}',
 '/* 지도: 지도 아래 붙은 선택 패널(높이 고정 132). 지도 위에는 범례 상자도 겹치지 않아요(범례는 패널 기본 화면에) */',
 A+'#upanel:not(.geo-explorer #upanel){position:fixed;left:0;right:0;bottom:var(--tabbarH,0px);z-index:44;height:132px;min-height:0;margin:0;border-radius:12px 12px 0 0;border:0;border-top:1px solid var(--rule);background:var(--bg);padding:12px 20px;overflow:auto;box-sizing:border-box;overscroll-behavior:contain}',
 A+'.umwrap{display:block}',

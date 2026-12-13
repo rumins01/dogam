@@ -501,8 +501,41 @@ function engineFit(){
 }
 function engineTheme(){
   if (!ENG.ready) return;
-  try{ var t = document.documentElement.getAttribute('data-theme'), r = ENG.frame.contentDocument.documentElement;
-    if (t) r.setAttribute('data-theme', t); else r.removeAttribute('data-theme'); }catch(e){}
+  try{
+    var doc = ENG.frame.contentDocument, r = doc.documentElement;
+    var t = document.documentElement.getAttribute('data-theme');
+    if (t) r.setAttribute('data-theme', t); else r.removeAttribute('data-theme');
+    var route = decodeURIComponent(location.hash || '');
+    var record = !ENG.sheet && /^#\/(법안|발언)(\/|\?|$)/.test(route);
+    r.classList.toggle('dg-record-shell', record);
+    r.dataset.recordKind = /^#\/법안/.test(route) ? 'bills' : 'speech';
+    r.dataset.shellUi = document.documentElement.dataset.ui || 'app';
+    if (!record) return;
+    var shell = getComputedStyle(document.documentElement);
+    ['bg','panel','ink','ink2','ink3','accent'].forEach(function(k){ r.style.setProperty('--shell-'+k, shell.getPropertyValue('--'+k)); });
+    r.style.setProperty('--shell-line', shell.getPropertyValue('--rule'));
+    r.style.setProperty('--shell-line2', shell.getPropertyValue('--rule2'));
+    r.style.setProperty('--shell-font', getComputedStyle(document.body).fontFamily);
+    r.style.setProperty('--shell-width', shell.getPropertyValue('--web-width') || '1280px');
+    if (!doc.getElementById('dgRecordShell')){
+      var st = doc.createElement('style'); st.id = 'dgRecordShell';
+      st.textContent = [
+        'html.dg-record-shell:not(.sheetmode){scrollbar-width:none;--bg:var(--shell-bg);--panel:var(--shell-panel);--ink:var(--shell-ink);--ink2:var(--shell-ink2);--ink3:var(--shell-ink3);--accent:var(--shell-accent);--line:var(--shell-line);--line2:var(--shell-line2)}',
+        'html.dg-record-shell:not(.sheetmode) body{font-family:var(--shell-font);background:var(--bg)}',
+        'html.dg-record-shell:not(.sheetmode) body>.toolbar{padding:20px 20px 0;margin:0 auto 12px;max-width:1280px;box-sizing:border-box;box-shadow:none;background:var(--bg);position:static}',
+        'html.dg-record-shell:not(.sheetmode)[data-record-kind="bills"] :is(#qtCtl,#qtMeta):empty{display:none!important}',
+        'html.dg-record-shell:not(.sheetmode) #alphaNav:empty{display:none}',
+        'html.dg-record-shell:not(.sheetmode) main.wrap{padding:0 20px 32px}',
+        'html.dg-record-shell:not(.sheetmode) :is(.seslist,.sesmain,.qthead,.qtc){box-shadow:none;border-radius:8px}',
+        'html.dg-record-shell:not(.sheetmode) .sesmain{max-height:none;overflow:visible}',
+        'html.dg-record-shell:not(.sheetmode) .seswrap{margin-top:0}',
+        'html.dg-record-shell:not(.sheetmode)[data-shell-ui="web"] :is(body>.toolbar,main.wrap){width:var(--shell-width);max-width:none;padding-inline:0}',
+        'html.dg-record-shell:not(.sheetmode)[data-shell-ui="app"] .seslist{max-height:180px}',
+        '@media(min-width:600px) and (max-width:839px){html.dg-record-shell:not(.sheetmode)[data-shell-ui="app"] :is(body>.toolbar,main.wrap){max-width:600px}}'
+      ].join('\n');
+      doc.head.appendChild(st);
+    }
+  }catch(e){}
 }
 function engineHook(){
   var cw = ENG.frame.contentWindow;
@@ -562,7 +595,7 @@ function renderEngine(hash){
     ENG.frame.addEventListener('load', engineHook);
     host.appendChild(ENG.frame);
     window.addEventListener('resize', engineFit);
-    new MutationObserver(engineTheme).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+    new MutationObserver(engineTheme).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme','data-ui']});
   } else if (ENG.ready){
     var cw = ENG.frame.contentWindow;
     if (cw.location.hash !== hash){
@@ -571,6 +604,7 @@ function renderEngine(hash){
       ENG.mute = false;
     }
   }
+  engineTheme();
   requestAnimationFrame(engineFit);
 }
 function hideEngine(){
@@ -831,7 +865,7 @@ function unifiedMap(mode, zoomSido, L, M, topic){
    쟁점 법안 = 본회의 기명표결에서 반대가 10표 이상 나온 법안 (local/match.json)
    정밀도: ① 다음 문항은 지금 상위 후보 40명 사이에서 찬반이 가장 갈리는 법안 ② 팽팽했던 표결일수록 가중치↑
            ③ 같이 표결한 건수가 적은 의원은 0.5 쪽으로 당겨 과장 방지 */
-var MATCH = null, MKEY = 'dg_match_v2';
+var MATCH = null, MKEY = 'dg_match_v3';
 function loadMatch(){
   if (MATCH) return Promise.resolve(MATCH);
   if (window.MATCH_P) return window.MATCH_P;
@@ -862,10 +896,11 @@ function mScores(MT, M, st){
 function mNext(MT, sc, st){
   var left = MT.bills.filter(function(b){ return !(b.id in st.ans); });
   if (!left.length) return null;
-  /* 쉬운 설명이 충분한 법안부터 (근거가 약한 7건은 마지막에) */
-  var withEasy = left.filter(function(b){ return b.easy && b.enote!=='근거 부족'; }); if (withEasy.length) left = withEasy;
-  var nAns = Object.keys(st.ans).filter(function(k){ return st.ans[k]===1||st.ans[k]===-1; }).length;
-  if (!nAns){ var law = left.filter(function(b){ return /법률안/.test(b.name); }); return (law.length?law:left).slice().sort(function(a,b){ return b.w-a.w; })[0]; }   /* 첫 문항: 찬반이 가장 팽팽했던 법률안 */
+  const opening = left.find(bill => bill.opening);
+  if (opening) return opening;
+  const usedTopics = new Set(MT.bills.filter(bill => Object.hasOwn(st.ans, bill.id)).map(bill => bill.topic));
+  const newTopics = left.filter(bill => !usedTopics.has(bill.topic));
+  if (newTopics.length) left = newTopics;
   var top = sc.slice().sort(function(a,b){ return b.sim-a.sim; }).slice(0,40);
   var best=null, bestS=-1;
   left.forEach(function(b){
@@ -883,7 +918,9 @@ function renderMatch(){
   APP.innerHTML = '<div class="skel">쟁점 법안을 불러오는 중이에요…</div>';
   Promise.all([loadMatch(), loadMembers(), loadLocal().catch(function(){ return null; })]).then(function(a){
     if (!stillOn(/^#\/매칭/)) return;
-    drawMatch(a[0], a[1], a[2]);
+    const quiz = MatchQuestions.from(a[0]);
+    if (quiz.bills.length < MX_PER * MX_ROUNDS) throw new Error('쟁점 표결 기록 부족');
+    drawMatch(quiz, a[1], a[2]);
   }).catch(function(){
     if (!stillOn(/^#\/매칭/)) return;
     APP.innerHTML = UI.empty('쟁점 법안을 불러오지 못했어요', '연결을 확인하고 다시 열어 주세요.',
@@ -917,18 +954,18 @@ function drawMatch(MT, M, L){
   var q = n < MX_PER*MX_ROUNDS ? mNext(MT, sc, st) : null;
   var phase = (!q && n) ? 'final' : (n && n%MX_PER===0 && !st.cont) ? 'result' : 'q';
   var round = phase==='q' ? Math.floor(n/MX_PER)+1 : Math.min(MX_ROUNDS, Math.ceil(n/MX_PER));
-  var stepsHtml = '<p class="ui-fine">국회에서 실제로 찬반이 갈린 법안에 답하면 의원들의 표결 기록과 비교해요. 3문항마다 결과를 볼 수 있어요. 최대 9문항이고, 내 답은 이 기기에만 남아요.</p><ol class="mxsteps" aria-label="진행 단계">'+[1,2,3].map(function(r){ var done = n >= r*MX_PER || (phase==='final' && r<=round); var cur = r===round && !done; return '<li class="'+(done?'done':cur?'cur':'')+'"><b>'+r+'단계</b><span>'+(done?'완료':cur?'진행 중':'3문항')+'</span></li>'; }).join('')+'</ol>';
+  var stepsHtml = '<p class="ui-fine">국민연금, 학교, 주거처럼 실제 본회의에서 찬반이 갈린 안건을 골랐어요. 3문항마다 내 답을 의원들의 표결과 비교해요. 답은 이 기기에만 남아요.</p><ol class="mxsteps" aria-label="진행 단계">'+[1,2,3].map(function(r){ var done = n >= r*MX_PER || (phase==='final' && r<=round); var cur = r===round && !done; return '<li class="'+(done?'done':cur?'cur':'')+'"><b>'+r+'단계</b><span>'+(done?'완료':cur?'진행 중':'3문항')+'</span></li>'; }).join('')+'</ol>';
   var h = '<section class="mxhero pg-hd"><h1 class="ui-h1" style="margin-bottom:2px">나와 같은 표결을 한 의원 찾기</h1><p class="ui-fine" style="margin-top:0">쟁점 법안 3개에 답하고 내 선택을 의원들의 표결과 비교해요 · '+Math.min(round,3)+'/3단계</p></section>';
   var howHtml = '';
   h += '<div class="mxwrap">';
   if (phase==='q'){
     var inR = n % MX_PER;
     h += '<div class="rule-card mxq" id="mxq"><div class="mxqhd"><span class="mxqst">'+round+'단계 · 3문항 중 '+(inR+1)+'번째</span><span class="mxdots">'+[0,1,2].map(function(i){ return '<i class="'+(i<inR?'on':i===inR?'cur':'')+'"></i>'; }).join('')+'</span></div>';
-    h += '<div class="muted mxmeta">'+esc(q.dt)+' 본회의 · '+esc(q.cmt||'')+'</div>';
-    h += '<h2 class="mxt">'+esc(q.title || q.name.replace(/\(.*?\)\s*$/,''))+'</h2>';
+    h += '<div class="muted mxmeta">'+(q.topic ? esc(q.topic)+' · ' : '')+esc(q.dt)+' 본회의</div>';
+    h += '<h2 class="mxt">'+esc(q.question || q.title || q.name)+'</h2>';
     if (q.easy && q.easy.length) h += '<ul class="mxeasy">'+q.easy.map(function(t){ return '<li>'+easyHTML(t)+'</li>'; }).join('')+'</ul>';
     else h += '<p class="muted">이 법안은 쉬운 설명을 아직 준비하지 못했어요. 원문을 확인해 주세요.</p>';
-    h += '<div class="fine">법안 이름: '+esc(q.name)+' · <a class="lk" href="'+esc(q.link)+'" target="_blank" rel="noopener">국회 의안 원문↗</a></div>';
+    h += '<div class="fine">'+esc(q.name)+' · <a class="lk" href="'+esc(q.link)+'" target="_blank" rel="noopener">국회 의안 원문↗</a></div>';
     h += '<div class="mxbtns"><button class="mxb yes" data-a="1">찬성할래요</button><button class="mxb no" data-a="-1">반대할래요</button><button class="mxb skip" data-a="0">잘 모르겠어요</button></div>';
     if (n) h += '<div class="mxsub"><button class="footnote-btn" id="mxUndo">앞 문항 다시</button><button class="footnote-btn" id="mxReset">처음부터</button></div>';
     h += '</div>';
@@ -2127,7 +2164,7 @@ function renderEngineFrameOnly(hash, mcd){
   ENG.frame.addEventListener('load', engineHook);
   host.appendChild(ENG.frame);
   window.addEventListener('resize', engineFit);
-  new MutationObserver(engineTheme).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+  new MutationObserver(engineTheme).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme','data-ui']});
   loadMembers();
 }
 /* 겹친 상세 창: Esc로 닫기 (포커스가 바깥에 있어도) */

@@ -14,6 +14,7 @@
   const css = document.createElement('style');
   css.id = 'uiWebCss';
   css.textContent = `
+html[data-ui="web"]{scrollbar-gutter:stable}
 html[data-ui="web"]{--web-width:min(calc(100% - 80px),1200px);--web-gap:24px;--web-pad:24px;--web-radius:16px;--web-surface:var(--panel);--web-sticky:calc(var(--navH,108px) + 20px)}
 html[data-ui="web"] :is(header.top>.wrap,nav.tabs>.wrap,#foot.wrap){width:var(--web-width);max-width:none;padding-inline:0}
 html[data-ui="web"] header.top{background:var(--bg);z-index:41}
@@ -750,7 +751,7 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
     matchRuns.add(pg);
     const [data,state] = await Promise.all([loadMatch(),Promise.resolve(mState())]);
     if (!pg.isConnected || !web()) return;
-    const by = new Map(data.bills.map(b=>[b.id,b]));
+    const by = new Map(MatchQuestions.from(data).bills.map(b=>[b.id,b]));
     const list = state.order.filter(id=>by.has(id)).map(id => `<li>${UI.e(by.get(id).title || by.get(id).name)}<small>내 답: ${state.ans[id]===1?'찬성':state.ans[id]===-1?'반대':'모르겠어요'}</small></li>`);
     const side = document.createElement('aside'); side.className = 'web-answers';
     side.innerHTML = `<h2 class="ui-h2">내가 답한 법안 ${list.length}건</h2><ol>${list.join('')}</ol>`;
