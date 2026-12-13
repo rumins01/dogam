@@ -363,7 +363,7 @@ function profileCharts(x){
 
     <div class="chart">
       <h5>쟁점 표결만</h5>
-      <div class="cs">반대 10표 이상 갈린 ${nf(totC)}건. 전체의 6.8%만 실제로 의견이 나뉩니다.</div>
+      <div class="cs">반대 10표 이상 갈린 ${nf(totC)}건. 전체의 9.8%만 실제로 의견이 나뉩니다.</div>
       ${totC? donut([{k:'찬성',v:C.y,c:'var(--pos)'},{k:'반대',v:C.n,c:'var(--neg)'},
                {k:'기권',v:C.a,c:'var(--neu)'},{k:'불참',v:C.x,c:'var(--absent)'}])
             : '<div class="empty">쟁점 표결 기록이 없어요</div>'}
@@ -602,8 +602,8 @@ function tagLeaderHTML(ti){
 
 /* 지표 정의 — 무엇을/어떻게 셌는지 항상 확인 가능하게 */
 const METRIC_DOC = [
- ['표결 참여율','본회의 기명표결 1,656건 중 찬성·반대·기권 중 하나라도 던진 비율',
-  '출석률이 아니에요. 국회는 본회의 출석률 API를 제공하지 않아요. 임기 중 재보궐로 늦게 온 의원도 분모는 같은 1,656건이라 낮게 보일 수 있어요.'],
+ ['표결 참여율','본회의 기명표결 1,969건 중 찬성·반대·기권 중 하나라도 던진 비율',
+  '출석률이 아니에요. 국회는 본회의 출석률 API를 제공하지 않아요. 임기 중 재보궐로 늦게 온 의원도 분모는 같은 1,969건이라 낮게 보일 수 있어요.'],
  ['대표발의','의원이 대표로 낸 법안 수 (공동발의는 제외)','제22대 국회 임기 시작(2024-05-30) 이후 수집 시점까지.'],
  ['발의 성사율','대표발의 중 「원안가결·수정가결·대안반영」이 된 비율',
   '대안반영은 내 법안이 통째로 통과된 게 아니라 위원회 통합안에 내용이 들어간 경우예요. 성사로 넓게 잡은 값이에요.'],
@@ -613,7 +613,7 @@ const METRIC_DOC = [
  ['신고 재산','본인·배우자·직계존비속 재산 합계에서 채무를 뺀 금액',
   '2026년 3월 공개, 2025-12-31 기준이에요. 그 뒤에 의원이 된 15명(2026년 1월 승계 1명, 6월 재보궐 14명)과 장관 겸직 등으로 정부공직자윤리위원회가 따로 공개하는 8명은 여기 없어요. 비교는 자료가 있는 276명 기준이에요.'],
  ['쟁점 의안','본회의 기명표결에서 반대가 10표 이상 나온 의안',
-  '전체 1,656건 중 113건(6.8%)이에요. 나머지 중 1,098건은 반대표가 0표, 445건은 1~9표라 성향 비교에 쓰기 어려워요.'],
+  '전체 1,969건 중 192건(9.8%)이에요. 나머지 중 1,264건은 반대표가 0표, 513건은 1~9표라 성향 비교에 쓰기 어려워요.'],
  ['뉴스','구글 뉴스에서 「의원명 의원」으로 검색한 최근 5년 기사',
   '구간당 상위 6건씩만 모아 최대 30건이에요. 동명이인이 섞일 수 있고, 보도량 비교는 상한 때문에 부정확해요.']
 ];
@@ -634,7 +634,7 @@ function insightCards(){
   const defTop=M.filter(m=>m.cdefect&&m.cdefect.n>=20).sort((a,b)=>b.cdefect.rate-a.cdefect.rate)[0];
   const gain=Object.entries(A).map(([cd,a])=>({cd,g:a.t-a.p})).sort((a,b)=>b.g-a.g)[0];
   const gainM=gain?M.find(m=>m.cd===gain.cd):null;
-  // 표결 1,656건 중 찬반이 갈린 건 113건뿐 — 이 대시보드의 전제
+  // 표결 1,969건 중 찬반이 갈린 건 192건뿐 — 이 대시보드의 전제
   const allV=(D.bills||[]).length, cV=(D.bills||[]).filter(b=>b.c).length;
   const unan=allV?Math.round((allV-cV)/allV*100):0;
   const unanZero=(D.bills||[]).filter(b=>(b.n||0)===0).length;   // 반대 0표 = 진짜 만장일치
@@ -1028,7 +1028,7 @@ function quizRender(){
       <h3>나와 가장 가까운 국회의원 찾기</h3>
       <p>실제 본회의에서 <b>의견이 갈렸던 법안</b>입니다. 어려운 법조문 대신 <b>핵심만 3~5줄</b>로 정리했습니다.
          내가 국회의원이었다면 어떻게 했을지 골라 보세요. 답한 문항만으로 299명 전원과의 일치율을 계산합니다.</p>
-      <div class="why">제22대 기명표결 ${nf(D.meta.nVoteBill)}건 중 반대가 10표 이상 나온 <b>쟁점은 ${nf((D.contested||[]).length)}건, 6.8%</b>뿐입니다.
+      <div class="why">제22대 기명표결 ${nf(D.meta.nVoteBill)}건 중 반대가 10표 이상 나온 <b>쟁점은 ${nf((D.contested||[]).length)}건, 9.8%</b>뿐입니다.
         나머지는 반대표가 거의 없어요. 아래 ${Q.length}문항은 그 쟁점에서 골고루 뽑았어요.</div>
       <div class="qbar"><i style="width:${Q.length?done/Q.length*100:0}%"></i></div>
     </div>
@@ -3856,7 +3856,7 @@ function payloadJSON(){
 const DATA_DICT=[
  ['meta','수집일(gen)·대수(age)·소스별 건수 요약'],
  ['members[299]','의원. cd=의원코드(조인 키), name, party, dist(지역구), sido, sgg(선거구코드), reele(선수), bth(출생), cmt/cmts(위원회), vote{part,tot,yes,no,abs,absent}, cvote(쟁점표결), prop{n,pass,rate}, propD(발의 상세분포), cdefect{n,d,rate}(당론이탈·자체계산), speech{n,recent}(국감 발언구간), sessVote(회기별), rankAll/rankParty(백분위), bills/votes(최근 25건), ptt/pttN(청원), occ(겸직), bio, photo(base64)'],
- ['bills[1,656]','기명표결 의안. id=의안ID(PRC_…, likms 링크와 조인), name, dt, kind, res(결과), y/n/b(공식집계), cmt, tags'],
+ ['bills[1,969]','기명표결 의안. id=의안ID(PRC_…, likms 링크와 조인), name, dt, kind, res(결과), y/n/b(공식집계), cmt, tags'],
  ['vfull','의안ID → 299자 표결 문자열 (1=찬성 2=반대 3=기권 0=불참 -=기록없음), midx의 순서와 대응'],
  ['midx[299]','vfull 문자열의 자리 순서 = 의원 cd 배열'],
  ['quotes[14,211]','발언. c=의원cd, s=발언문, t=주제태그, kw=키워드, m=위원회, d=날짜, rid=회의록ID, x=[앞발언,뒤발언], nq=관련보도 인덱스, src=감사(8,892)|언론(5,319) · 둘 다 의원당 최대 40건'],

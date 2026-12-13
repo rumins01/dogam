@@ -20,7 +20,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="정치인 도감">
 <meta property="og:title" content="정치인 도감 · 제22대 국회">
-<meta property="og:description" content="의원 299명 · 법안 18,770건 · 표결 490,950행 — 국회 공공데이터로 검증하는 대시보드">
+<meta property="og:description" content="의원 299명 · 법안 21,778건 · 표결 585,991행 — 국회 공공데이터로 검증하는 대시보드">
 <meta property="og:url" content="https://rumins01.github.io/dogam/">
 <meta property="og:image" content="https://rumins01.github.io/dogam/og.png">
 <meta property="og:image:width" content="1200">
@@ -2171,7 +2171,7 @@ html.dg-summary-sheet.dg-sheet-staged #scrim{opacity:0;transition:none}
       <ul>
         <li><b>표결 참여율</b>은 본회의 출석률이 아니라 기명표결에 실제 참여한 비율이에요. 국회는 출석률 API를 제공하지 않아요.</li>
         <li><b>당론 이탈률</b>은 같은 정당 다수와 다르게 투표한 비율로, 공식 지표가 아니라 이 대시보드가 계산한 값이에요.</li>
-        <li><b>쟁점 법안</b>은 반대표가 10표 이상 나온 113건(6.8%)이에요. 기명표결 1,656건 중 반대표가 한 표도 없는 건 1,098건(66.3%), 1~9표는 445건(26.9%)이라 의원 간 변별력이 거의 없어 비교에서 뺐어요.</li>
+        <li><b>쟁점 법안</b>은 반대표가 10표 이상 나온 192건(9.8%)이에요. 기명표결 1,969건 중 반대표가 한 표도 없는 건 1,264건(64.2%), 1~9표는 513건(26.1%)이라 의원 간 변별력이 거의 없어 비교에서 뺐어요.</li>
         <li><b>재산 미수록 22명</b>은 장관 등을 겸직해 정부공직자윤리위원회가 따로 공개해요.</li>
         <li><b>발언은 두 가지 수치예요.</b> 정렬·순위에 쓰는 <b>발언 구간 수</b>는 회의록 전체 집계(상한 없음)이고, 발언 탭에 실리는 <b>발언문</b>은 의원당 최대 40건이에요(98명이 40건 상한). 그래서 수록 발언문 <u>개수</u>로는 의원을 줄 세우지 않아요.</li>
         <li>의원 상세 '의정활동' 타임라인의 발의 목록은 <b>최근 25건까지만</b> 실려요. 카드의 대표발의 총건수와 다른 이유예요. 표결 목록은 전체가 실려요.</li>
@@ -2201,9 +2201,9 @@ html.dg-summary-sheet.dg-sheet-staged #scrim{opacity:0;transition:none}
   // GitHub Pages가 JSON에 cache-control: max-age=600을 주므로, 버전이 없으면
   // 재방문자가 배포 직후 최대 10분간 어제 데이터를 본다(2026-08-20 실측).
   // 매일 09시에 갱신되는 사이트라 매일 같은 일이 생긴다.
-  var V='b7509d76596c';
+  var V='1bb98a505d1f';
   var FILES=['dogam-a.json?v='+V,'dogam-b.json?v='+V];
-  var TOTAL_RAW=47973174;                 // 압축 해제 기준 총 바이트(진행률 분모)
+  var TOTAL_RAW=48156306;                 // 압축 해제 기준 총 바이트(진행률 분모)
   var bar=document.getElementById('bootBar'), txt=document.getElementById('bootTxt'),
       rb=document.getElementById('bootRetry');
   var got=[0,0];
@@ -2231,7 +2231,7 @@ html.dg-summary-sheet.dg-sheet-staged #scrim{opacity:0;transition:none}
   /* 의원 모드(&m={의원코드}): 공통 묶음(core.json)과 그 의원 조각(p/{코드}.json)만 받아 D를 만든다.
      조각을 못 받거나 버전이 다르면 아래 전체 데이터로 되돌아간다. (neighborhood-data scripts/build_engine_slices.mjs) */
   var SM=(/[?&]m=([A-Za-z0-9]{4,16})(?:&|$)/.exec(location.search)||[])[1]||null;
-  var EMPTY={"quotes":[],"nvn":{"p":[],"dm":[],"a":[],"t":{},"mo":[],"meta":{}},"qnews":[],"vsums":{},"assets":{},"bills":[],"vfull":{},"sums":{},"members":[],"news5":{},"blog":{},"cal":{},"geo":{"type":"","features":[],"outlines":{},"labels":{"sido":[],"dist":[]}},"btag":{},"contested":[],"vtag":{},"quiz":[],"midx":[],"sessions":[],"tagGroups":{"경제":[],"노동·복지":[],"교육·미디어":[],"산업·인프라":[],"외교·안보":[],"정치·사법":[]},"tags":[],"meta":{},"acats":[],"ameta":{"src":"","unit":"","by":"","n":0},"arels":[],"qnmeta":{"src":"","q":"","win":"","n":0},"bmeta":{"src":"","n":0,"at":""}};
+  var EMPTY={"quotes":[],"nvn":{"p":[],"dm":[],"a":[],"t":{},"mo":[],"meta":{}},"qnews":[],"vsums":{},"assets":{},"bills":[],"vfull":{},"sums":{},"members":[],"news5":{},"blog":{},"cal":{},"geo":{"type":"","features":[],"outlines":{},"labels":{"sido":[],"dist":[]}},"contested":[],"btag":{},"vtag":{},"quiz":[],"midx":[],"sessions":[],"tagGroups":{"경제":[],"노동·복지":[],"교육·미디어":[],"산업·인프라":[],"외교·안보":[],"정치·사법":[]},"tags":[],"meta":{},"acats":[],"ameta":{"src":"","unit":"","by":"","n":0},"arels":[],"qnmeta":{"src":"","q":"","win":"","n":0},"bmeta":{"src":"","n":0,"at":""}};
   function mergeSlice(EMPTY, C, P, V, cd){
   if(!C||!P||C.v!==V||P.cd!==cd||!C.d||!C.d.members) throw new Error('slice version');
   var D=JSON.parse(JSON.stringify(EMPTY)), k, s, i;
