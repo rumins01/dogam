@@ -749,9 +749,11 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
   async function matchAnswers(pg) {
     if (matchRuns.has(pg)) return;
     matchRuns.add(pg);
-    const [data,state] = await Promise.all([loadMatch(),Promise.resolve(mState())]);
+    const data = MatchQuestions.from(await loadMatch());
     if (!pg.isConnected || !web()) return;
-    const by = new Map(MatchQuestions.from(data).bills.map(b=>[b.id,b]));
+    const state = MatchShare.friend(data.bills) ? MatchShare.friendState() : mState();
+    if (!state) return;
+    const by = new Map(data.bills.map(b=>[b.id,b]));
     const list = state.order.filter(id=>by.has(id)).map(id => `<li>${UI.e(by.get(id).title || by.get(id).name)}<small>내 답: ${state.ans[id]===1?'찬성':state.ans[id]===-1?'반대':'모르겠어요'}</small></li>`);
     const side = document.createElement('aside'); side.className = 'web-answers';
     side.innerHTML = `<h2 class="ui-h2">내가 답한 법안 ${list.length}건</h2><ol>${list.join('')}</ol>`;

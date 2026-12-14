@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 113;
+var LOCAL_V = 114;
 var LOCAL_P = null;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
@@ -893,11 +893,15 @@ function mScores(MT, M, st){
     return {m: byCd[cd], j:j, sim:(num+0.5*ALPHA)/(den+ALPHA), n:n, k:k};
   }).filter(function(x){ return x.m; });
 }
-function mNext(MT, sc, st){
+function mNext(MT, sc, st, friend){
   var left = MT.bills.filter(function(b){ return !(b.id in st.ans); });
   if (!left.length) return null;
   const opening = left.find(bill => bill.opening);
   if (opening) return opening;
+  if (friend){
+    const byId = new Map(left.map(bill => [bill.id,bill]));
+    for (const id of friend.keys()) if (byId.has(id)) return byId.get(id);
+  }
   const usedTopics = new Set(MT.bills.filter(bill => Object.hasOwn(st.ans, bill.id)).map(bill => bill.topic));
   const newTopics = left.filter(bill => !usedTopics.has(bill.topic));
   if (newTopics.length) left = newTopics;
@@ -937,32 +941,37 @@ function mTie(sc){ var r = sc.slice().sort(function(a,b){ return b.sim-a.sim; })
 /* 답한 뒤: 질문 카드가 화면 위로 올라가 있을 때만, 고정 메뉴 바로 아래로 맞춘다 (화면 맨 위에 있으면 그대로) */
 function mxScroll(){
   var el = document.querySelector('.mxwrap'); if (!el) return;
-  var t = el.querySelector('.mxt') || el.querySelector('.mx-list-head h2');
+  var t = el.querySelector('.mx-result-top h2, .mxt, .mx-list-head h2');
   if (t){ t.setAttribute('tabindex','-1'); try{ t.focus({preventScroll:true}); }catch(e){} }
   var navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--navH')) || 105, top = el.getBoundingClientRect().top;
   if (top >= navH + 4) return;
   window.scrollTo({top: Math.max(0, top + window.scrollY - navH - 12), behavior: 'smooth'});
 }
-function drawMatch(MT, M, L){
-  var st = mState(); st.ties = st.ties || [];
+function drawMatch(MT, M, L, justAnswered = false){
+  const friend = MatchShare.friend(MT.bills);
+  const save = friend ? value => MatchShare.saveFriend(value) : mSave;
+  let st = friend ? MatchShare.friendState() || {ans:{},order:[]} : mState();
+  st.ties = st.ties || [];
   /* 예전 저장값 정리: 순서에 없는 답은 버리고, 새 흐름의 최대 9문항까지만 남긴다 */
   var valid = {}; MT.bills.forEach(function(b){ valid[b.id] = 1; });
   st.order = (st.order||[]).filter(function(id, i, arr){ return (id in st.ans) && valid[id] && arr.indexOf(id)===i; }).slice(0, MX_PER*MX_ROUNDS);
   var keep = {}; st.order.forEach(function(id){ keep[id] = st.ans[id]; });
-  if (Object.keys(keep).length !== Object.keys(st.ans).length){ st.ans = keep; mSave(st); } else st.ans = keep;
+  if (Object.keys(keep).length !== Object.keys(st.ans).length){ st.ans = keep; save(st); } else st.ans = keep;
   var sc = mScores(MT, M, st);
   var n = st.order.length, nAns = Object.keys(st.ans).filter(function(k){ return st.ans[k]===1||st.ans[k]===-1; }).length;
-  var q = n < MX_PER*MX_ROUNDS ? mNext(MT, sc, st) : null;
+  var q = n < MX_PER*MX_ROUNDS ? mNext(MT, sc, st, friend) : null;
   var phase = (!q && n) ? 'final' : (n && n%MX_PER===0 && !st.cont) ? 'result' : 'q';
   var round = phase==='q' ? Math.floor(n/MX_PER)+1 : Math.min(MX_ROUNDS, Math.ceil(n/MX_PER));
-  var stepsHtml = '<p class="ui-fine">국민연금, 학교, 주거처럼 실제 본회의에서 찬반이 갈린 안건을 골랐어요. 3문항마다 내 답을 의원들의 표결과 비교해요. 답은 이 기기에만 남아요.</p><ol class="mxsteps" aria-label="진행 단계">'+[1,2,3].map(function(r){ var done = n >= r*MX_PER || (phase==='final' && r<=round); var cur = r===round && !done; return '<li class="'+(done?'done':cur?'cur':'')+'"><b>'+r+'단계</b><span>'+(done?'완료':cur?'진행 중':'3문항')+'</span></li>'; }).join('')+'</ol>';
+  var stepsHtml = '<p class="ui-fine">국민연금, 학교, 주거처럼 실제 본회의에서 찬반이 갈린 안건을 골랐어요. 3문항마다 내 답을 의원들의 표결과 비교해요. 공유하지 않으면 답은 이 기기에만 남아요.</p><ol class="mxsteps" aria-label="진행 단계">'+[1,2,3].map(function(r){ var done = n >= r*MX_PER || (phase==='final' && r<=round); var cur = r===round && !done; return '<li class="'+(done?'done':cur?'cur':'')+'"><b>'+r+'단계</b><span>'+(done?'완료':cur?'진행 중':'3문항')+'</span></li>'; }).join('')+'</ol>';
   const matchIntro = phase === 'q' ? '쟁점 법안 3개에 답하고 내 선택을 의원들의 표결과 비교해요'
     : `${nAns}건 비교${nAns < n ? ' · 모르겠어요 ' + (n - nAns) + '건 제외' : ''}`;
   var h = '<section class="mxhero pg-hd"><h1 class="ui-h1" style="margin-bottom:2px">나와 같은 표결을 한 의원 찾기</h1><p class="ui-fine" style="margin-top:0">'+matchIntro+' · '+Math.min(round,3)+'/3단계</p></section>';
   var howHtml = '';
+  let shareResult = null, comparison = null;
   h += '<div class="mxwrap">';
   if (phase==='q'){
     var inR = n % MX_PER;
+    if (friend) h += '<p class="mx-friend-banner">친구가 보낸 퀴즈예요 · 3문항 답하면 친구와 몇 건 같은지 알려줘요</p>';
     h += '<div class="rule-card mxq" id="mxq"><div class="mxqhd"><span class="mxqst">'+round+'단계 · 3문항 중 '+(inR+1)+'번째</span><span class="mxdots">'+[0,1,2].map(function(i){ return '<i class="'+(i<inR?'on':i===inR?'cur':'')+'"></i>'; }).join('')+'</span></div>';
     h += '<div class="muted mxmeta">'+(q.topic ? esc(q.topic)+' · ' : '')+esc(q.dt)+' 본회의</div>';
     h += '<h2 class="mxt">'+esc(q.question || q.title || q.name)+'</h2>';
@@ -973,11 +982,11 @@ function drawMatch(MT, M, L){
     if (n) h += '<div class="mxsub"><button class="footnote-btn" id="mxUndo">앞 문항 다시</button><button class="footnote-btn" id="mxReset">처음부터</button></div>';
     h += '</div>';
     var lastId = st.order[n-1], last = lastId && MT.bills.filter(function(b){ return b.id===lastId; })[0];
-    h += '<div class="ui-accs" style="margin-top:14px">'+UI.acc('어떻게 진행되나요', '3문항씩 3단계, 답은 이 기기에만', stepsHtml)+'</div>';
+    h += '<div class="ui-accs" style="margin-top:14px">'+UI.acc('어떻게 진행되나요', '3문항씩 3단계', stepsHtml)+'</div>';
     if (last && inR){ var la = st.ans[last.id]; h += '<div class="mxlast muted">방금 답한 「'+esc(last.title||last.name)+'」 실제 결과: 찬성 '+last.yes+' · 반대 '+last.nay+(la===1?' · 나는 찬성':la===-1?' · 나는 반대':' · 나는 모르겠어요')+'</div>'; }
   } else {
     var ranked = sc.slice().sort(function(a,b){ return b.sim-a.sim || b.n-a.n || a.m.name.localeCompare(b.m.name,'ko'); });
-    var tie = mTie(sc); if (st.ties[round-1] !== tie){ st.ties[round-1] = tie; st.ties.length = round; mSave(st); }
+    var tie = mTie(sc); if (st.ties[round-1] !== tie){ st.ties[round-1] = tie; st.ties.length = round; save(st); }
     var fin = phase==='final';
     var answered = st.order.flatMap((id, index) => {
       const bill = MT.bills.find(bill => bill.id === id);
@@ -985,24 +994,29 @@ function drawMatch(MT, M, L){
     });
     var results = ranked.filter(row => row.n > 0);
     var rAns = st.order.slice((round-1)*MX_PER, round*MX_PER).filter(function(id){ return st.ans[id]===1||st.ans[id]===-1; }).length;
-    if (nAns) h += '<section class="mxres2 pg-list" aria-label="의원별 표결 비교"></section>';
-    h += '<div class="mxreshd"><h2 class="ui-h1" style="margin:8px 0 2px">'+n+'건에 답했어요</h2><div class="ui-fine" style="margin-top:0">'+(fin?'최종 결과':round+'단계 결과')+(nAns<n?' · 모르겠어요 '+(n-nAns)+'건은 빼고 비교했어요':'')+'</div>';
-    if (!fin) h += matchContinue(n, nAns, q);
+    const first = results.slice().sort(matchCountOrder)[0];
+    comparison = MatchShare.compare(friend, st.ans);
+    shareResult = nAns ? {name:first?.m.name, total:nAns, same:first?.k||0, count:first?results.filter(row=>row.k===first.k).length:0, comparison} : null;
+    h += '<div class="mx-result-top"><div class="mxreshd"><h2 class="ui-h1" style="margin:8px 0 2px">'+n+'건에 답했어요</h2><div class="ui-fine" style="margin-top:0">'+(fin?'최종 결과':round+'단계 결과')+(nAns<n?' · 모르겠어요 '+(n-nAns)+'건은 빼고 비교했어요':'')+'</div>';
+    h += '</div>';
+    if (shareResult) h += MatchShare.card(shareResult);
+    if (!fin) h += matchContinue(tie);
+    if (!nAns && comparison) h += MatchShare.compareLine(comparison);
     if (!nAns) h += '<h2 class="mxt">아직 찬성·반대로 고른 법안이 없어요</h2><p class="muted">'+(fin?'모르겠어요만 고르면 비교할 수 없어요. 마지막 문항을 다시 답하거나 처음부터 다시 해 주세요.':'모르겠어요만 고르면 비교할 수 없어요. 다음 3문항에서 하나라도 찬성이나 반대를 골라 주세요.')+'</p>';
-    else {
-      h += '<div class="pg-viz mx-overview" data-notrack></div>';
+    h += '</div>';
+    if (nAns) {
+      h += '<div class="pg-viz mx-overview" data-notrack></div><section class="mxres2 pg-list" aria-label="의원별 표결 비교"></section>';
       var tl = st.ties.slice(0, round).filter(function(x){ return x; });
       howHtml += '<p class="mxtie">일치 점수가 가장 높은 의원과 3점 안쪽인 의원이 <b>'+tie+'명</b>이에요'+(tl.length>1?' <span class="muted">('+tl.map(function(x){ return x+'명'; }).join(' → ')+(tl[tl.length-1]<tl[tl.length-2]?', 좁혀졌어요':tl[tl.length-1]>tl[tl.length-2]?', 새 답으로 비슷한 의원이 늘었어요':'')+')</span>':'')+(round>1&&!rAns?' <span class="muted">이번 단계는 모두 모르겠어요라서 결과가 그대로예요.</span>':'')+'.</p>';
     }
     howHtml += stepsHtml;
-    h += '</div>';
     if (nAns){
       var P = {}; sc.forEach(function(x){ if (!x.n) return; var p=x.m.party; (P[p]=P[p]||{s:0,c:0}); P[p].s+=x.sim; P[p].c++; });
       var pl = Object.keys(P).map(function(p){ return {p:p, v:P[p].s/P[p].c, c:P[p].c}; }).sort(function(a,b){ return b.v-a.v; });
       howHtml += '<div class="mxcols"><div class="rule-card"><div class="muted mxsec" style="margin-top:0">정당별 평균 일치도</div>';
       pl.forEach(function(x){ howHtml += '<div class="mxpb"><span class="mxpn">'+esc(x.p)+' <span class="muted">'+x.c+'명</span></span><span class="mxbar"><i style="width:'+(x.v*100).toFixed(1)+'%; background:var(--ink2)"></i></span><b class="tn">'+Math.round(x.v*100)+'%</b></div>'; });
       howHtml += '</div></div>';
-      h += '<div class="rule-card" style="margin-top:14px"><div class="muted mxsec" style="margin-top:0">우리 동네 국회의원과 나</div>';
+      h += '<div class="rule-card" data-mx-local style="margin-top:14px"><div class="muted mxsec" style="margin-top:0">우리 동네 국회의원과 나</div>';
       var mySg = null; try{ mySg = localStorage.getItem('dg_my_sg'); }catch(e){}
       var mine = mySg && L && L.reps[mySg] && !L.reps[mySg].vacant ? sc.filter(function(x){ return x.m.cd===L.reps[mySg].cd; })[0] : null;
       if (mine) h += mRow(mine, answered, st);
@@ -1023,7 +1037,7 @@ function drawMatch(MT, M, L){
         pk.forEach(function(p){ var o = Pp[p], t = o.t||1; h += '<div class="mxvp"><span class="mxpn">'+esc(p)+'</span><span class="mxvbar"><i class="y" style="width:'+(o.y/t*100).toFixed(1)+'%"></i><i class="n" style="width:'+(o.n/t*100).toFixed(1)+'%"></i><i class="a" style="width:'+(o.a/t*100).toFixed(1)+'%"></i></span><span class="tn mxvc">찬 '+o.y+' · 반 '+o.n+(o.a?' · 기권 '+o.a:'')+(o.x?' · 불참 '+o.x:'')+(o.u?' · 기록 없음 '+o.u:'')+'</span></div>'; });
         if (nAns){
           h += '<div class="mxvsec">나와 비슷한 의원 5명의 선택</div><div class="mxvm">';
-          top5.forEach(function(x){ var c = b.v.charAt(x.j), mv = c==='1'?'찬성':c==='2'?'반대':c==='3'?'기권':c==='0'?'불참':'기록 없음'; var same = (c==='1'&&a===1)||(c==='2'&&a===-1); h += '<a href="'+memHref(x.m)+'" data-r="inset" class="rc mxvmc '+(c==='1'?'y':c==='2'?'n':'s')+(same?' same':'')+'"><b>'+esc(x.m.name)+'</b> '+mv+'</a>'; });
+          top5.forEach(function(x,rank){ var c = b.v.charAt(x.j), mv = c==='1'?'찬성':c==='2'?'반대':c==='3'?'기권':c==='0'?'불참':'기록 없음'; var same = (c==='1'&&a===1)||(c==='2'&&a===-1); h += '<a href="'+memHref(x.m)+'" data-mx-result-rank="'+(rank+1)+'" data-r="inset" class="rc mxvmc '+(c==='1'?'y':c==='2'?'n':'s')+(same?' same':'')+'"><b>'+esc(x.m.name)+'</b> '+mv+'</a>'; });
           h += '</div>';
         }
         h += '<button class="footnote-btn mxbill mxbill2 rc" data-r="link" data-bill="'+esc(id)+'">이 법안 표결 자세히 보기</button></div></details>';
@@ -1035,30 +1049,46 @@ function drawMatch(MT, M, L){
   }
   h += '</div>';
   APP.innerHTML = '<section class="pg" data-pg="match" data-notrack>'+h+'<div class="pg-detail" data-empty="1"></div></section>';
+  if (phase==='q' && n===0) window.dgTrack?.('quiz_started');
+  if (phase!=='q') {
+    if (justAnswered) window.dgTrack?.('quiz_round_completed', {round,decided_n:nAns,tie_n:tie,top_same:shareResult?.same||0});
+    window.dgTrack?.('quiz_result_viewed', {round,final:phase==='final'});
+    if (comparison) window.dgTrack?.('friend_compare_viewed',{both_n:comparison.both,same_n:comparison.same});
+    if (shareResult) MatchShare.bind(APP.querySelector('.mx-share'),MT.bills,st,shareResult,phase,round);
+  }
   APP.querySelectorAll('.mxb').forEach(function(b){ b.addEventListener('click', function(){
-    if (!q) return; st.ans[q.id] = +b.dataset.a; st.order.push(q.id); st.cont = false; mSave(st);
-    /* 찬성·반대 같은 정치적 선택은 통계로 보내지 않는다 (몇 번째 문항인지만) */
-    try{ if (window.dgTrack){ dgTrack('match_answered', {n: st.order.length}); if (st.order.length%MX_PER===0) dgTrack('match_round_done', {r: st.order.length/MX_PER}); } }catch(e){}
-    drawMatch(MT, M, L); mxScroll();
+    if (!q || st.order.includes(q.id)) return;
+    const answer=Number(b.dataset.a); st.ans[q.id]=answer; st.order.push(q.id); st.cont=false; save(st);
+    window.dgTrack?.('quiz_answered',{q_no:st.order.length,round,kind:answer===0?'unsure':'decided'});
+    drawMatch(MT,M,L,true); mxScroll();
   }); });
-  if (phase !== 'q' && nAns) bindMatchResults(results, answered, st);
-  APP.querySelectorAll('[data-more]').forEach(function(mo){ mo.addEventListener('click', function(){ st.cont = true; mSave(st); try{ if (window.dgTrack) dgTrack('match_more', {r: Math.ceil(st.order.length/MX_PER)+1}); }catch(e){} drawMatch(MT, M, L); mxScroll(); }); });
-  var u = document.getElementById('mxUndo'); if (u) u.addEventListener('click', function(){ var id = st.order.pop(); if (id) delete st.ans[id]; st.cont = false; mSave(st); drawMatch(MT, M, L); mxScroll(); });
-  var rs = document.getElementById('mxReset'); if (rs) rs.addEventListener('click', function(){ st = {ans:{}, order:[], ties:[]}; mSave(st); drawMatch(MT, M, L); window.scrollTo({top:0}); });
-  APP.querySelectorAll('.mxbill').forEach(function(b){ b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); var bb = MT.bills.filter(function(z){ return z.id===b.dataset.bill; })[0]; try{ if (window.dgTrack) dgTrack('match_bill_open', {}); }catch(x){} openBillOverlay(b.dataset.bill, bb); }); });
+  if (phase!=='q' && nAns) bindMatchResults(results,answered,st);
+  APP.querySelector('[data-more]')?.addEventListener('click',function(){
+    window.dgTrack?.('quiz_more_clicked',{from_round:round}); st.cont=true; save(st); drawMatch(MT,M,L); mxScroll();
+  });
+  APP.querySelector('#mxUndo')?.addEventListener('click',function(){
+    window.dgTrack?.('quiz_undo',{q_no:st.order.length}); const id=st.order.pop(); if(id)delete st.ans[id];
+    st.cont=false; save(st); drawMatch(MT,M,L); mxScroll();
+  });
+  APP.querySelector('#mxReset')?.addEventListener('click',function(){
+    window.dgTrack?.('quiz_reset',{q_no:st.order.length}); st={ans:{},order:[],ties:[]}; save(st); drawMatch(MT,M,L); window.scrollTo({top:0});
+  });
+  APP.querySelector('[data-pg="match"]').addEventListener('click',function(event){
+    const link=event.target.closest('a'); if(!link)return;
+    if(link.closest('[data-mx-local]'))window.dgTrack?.('result_local_rep_clicked');
+    else if(link.dataset.mxResultRank)window.dgTrack?.('result_member_clicked',{rank:Number(link.dataset.mxResultRank)});
+  });
+  APP.querySelectorAll('.mxbill').forEach(function(b){ b.addEventListener('click', function(e){
+    e.preventDefault(); e.stopPropagation(); const bill=MT.bills.find(z=>z.id===b.dataset.bill);
+    window.dgTrack?.('quiz_bill_opened'); openBillOverlay(b.dataset.bill,bill);
+  }); });
 }
-function matchContinue(visited, answered, next) {
-  const total = MX_PER * MX_ROUNDS;
-  const step = Math.floor(visited / MX_PER);
-  const preview = next.shortTitle || next.topic;
-  return `<section class="mxtop mx-next" aria-label="다음 문항">
-    <div class="mx-next-progress">
-      <span>${visited} / ${total}문항 진행</span>
-      <span class="mx-next-meter" aria-hidden="true">${Array.from({length:MX_ROUNDS}, (_, i) => `<i class="${i < step ? 'is-done' : ''}"></i>`).join('')}</span>
-    </div>
-    ${preview ? `<strong class="mx-next-title">다음 문항은 ${esc(preview)}</strong>` : ''}
-    <p>${MX_PER}문항 더 답하면 최대 ${answered + MX_PER}건의 표결을 비교해요.</p>
-    <button class="ui-btn pri full" type="button" data-more="1">3문항 더 답하기 <span aria-hidden="true">→</span></button>
+function matchCountOrder(a,b){return b.k-a.k||b.sim-a.sim||b.n-a.n||a.m.name.localeCompare(b.m.name,'ko');}
+function matchContinue(tie) {
+  return `<section class="mx-next" aria-label="다음 문항">
+    <h3 class="mx-next-title">더 정확하게 찾아보기</h3>
+    <p>지금 비슷한 의원 ${tie}명 · 3문항 더 답하면 좁혀져요</p>
+    <button class="ui-btn pri" type="button" data-more="1">3문항 더 답하기 <span aria-hidden="true">→</span></button>
   </section>`;
 }
 
@@ -1156,7 +1186,7 @@ function applyMatchVoteScope(table, scope, announce = false) {
   return scope;
 }
 
-function mRow(row, answered, state, {eager = false} = {}) {
+function mRow(row, answered, state, {eager = false, rank = 0} = {}) {
   const m = row.m;
   const votes = answered.map(bill => {
     const answer = state.ans[bill.id];
@@ -1182,7 +1212,7 @@ function mRow(row, answered, state, {eager = false} = {}) {
     <div class="mxdet">
       <p>비교한 ${row.n}건 중 ${row.k}건이 같아요. 일치 점수 ${Math.round(row.sim * 100)}점</p>
       <ol class="mx-votes">${detail}</ol>
-      <a class="chip sm" href="${memHref(m)}">${esc(m.name)} 의원 기록 ↗</a>
+      <a class="chip sm" href="${memHref(m)}"${rank ? ` data-mx-result-rank="${rank}"` : ''}>${esc(m.name)} 의원 기록 ↗</a>
     </div>
   </details>`;
 }
@@ -1191,7 +1221,6 @@ function bindMatchResults(rows, answered, state) {
   const count = answered.length;
   const overview = APP.querySelector('.mx-overview');
   const list = APP.querySelector('.mxres2');
-  const nextCard = APP.querySelector('.mxreshd>.mx-next');
   const narrow = matchMedia('(max-width:720px)');
   const compact = () => narrow.matches;
   const initialLimit = () => compact() ? 3 : 10;
@@ -1221,15 +1250,9 @@ function bindMatchResults(rows, answered, state) {
     <p class="mx-chart-note">찬성·반대·기권 기록이 하나 이상 있는 의원을 셌어요. 건수를 누르면 목록이 바뀝니다.</p>`;
   }
 
-  function placeNextCard() {
-    if (!nextCard) return;
-    if (compact()) list.querySelector('.mx-inline-next').append(nextCard);
-    else overview.before(nextCard);
-  }
-
   function drawList() {
     let visible = (complete ? full : all).eligible.filter(row => filter === null || row.k === filter);
-    if (!weighted) visible.sort((a,b) => b.k - a.k || b.n - a.n || b.sim - a.sim || a.m.name.localeCompare(b.m.name, 'ko'));
+    if (!weighted) visible.sort(matchCountOrder);
     const {highest, bins} = complete ? full : all;
     const mostMatched = !weighted && filter === null && highest > 0
       ? `<p class="mx-result-lead">최다 ${highest}건 일치 · ${bins[highest]}명</p>` : '';
@@ -1244,15 +1267,13 @@ function bindMatchResults(rows, answered, state) {
     </div>
     <div class="mx-legend">${[...Object.entries(matchMarks)].map(([key, [icon, label]]) => `<span><i class="mx-mark mx-mark--${key}" aria-hidden="true">${icon}</i>${label}</span>`).join('')}</div>
     ${visible.length ? matchComparison(visible, answered, state) : '<p class="mx-empty">이 조건에 맞는 의원이 없어요.</p>'}
-    <div class="mx-inline-next"></div>
     ${visible.length ? `<div class="mx-matrix-head" aria-hidden="true"><span>의원</span><span class="mx-marks" style="--mx-columns:${count}">${answered.map(bill => `<span title="${esc(bill.title || bill.name)}">${bill.position}<small>${esc(bill.topic || '')}</small></span>`).join('')}</span><span>같은 선택</span></div>
       <button type="button" class="mx-member-details" data-mx-members aria-controls="mx-person-records" aria-expanded="${memberDetails}">${memberDetails ? '상위 의원 기록 접기' : '상위 의원 기록 펼치기'}</button>
-      <div class="mx-matrix" id="mx-person-records"${memberDetails ? ' data-expanded' : ''}>${visible.slice(0,limit).map((row, i) => mRow(row, answered, state, {eager:i < 3})).join('')}</div>`
+      <div class="mx-matrix" id="mx-person-records"${memberDetails ? ' data-expanded' : ''}>${visible.slice(0,limit).map((row, i) => mRow(row, answered, state, {eager:i < 3,rank:i+1})).join('')}</div>`
       : ''}
     ${visible.length > limit ? `<button type="button" class="ui-btn full mx-load" data-mx-load>의원 더 보기 <small>${limit} / ${visible.length}명</small></button>` : ''}`;
     const table = list.querySelector('.mx-compare');
     voteScope = table ? applyMatchVoteScope(table, voteScope) : 'all';
-    placeNextCard();
   }
 
   function announce() {
@@ -1319,7 +1340,7 @@ function bindMatchResults(rows, answered, state) {
     if (limit === previousDefault) {
       limit = nextDefault;
       drawList();
-    } else placeNextCard();
+    }
     previousDefault = nextDefault;
   });
   resize.observe(list);
@@ -2543,7 +2564,7 @@ function assemblyFoot(elId){
     + '· 사진: 국회 홈페이지 프로필 · 지역구 경계: 오마이뉴스 2024_22_elec_map(MIT) · 뉴스: Google News 검색 결과 제목·링크<br>'
     + '· <b>표결 참여율</b>은 본회의 출석률이 아니라 기명표결에 실제 참여한 비율이에요. <b>당론 이탈률</b>은 같은 정당 다수와 다르게 투표한 비율로, 이 사이트가 계산한 값이에요. <b>쟁점 표결</b>은 반대가 10표 이상 나온 표결이에요.<br>'
     + '· 내려받기: <a class="lk" href="#" id="dgCsv">의원 299명 지표 CSV</a> · <a class="lk" href="dogam-a.json" download>전체 데이터 JSON (1/2)</a> · <a class="lk" href="dogam-b.json" download>(2/2)</a><br>'
-    + '· 익명 방문 통계(Mixpanel·방문 카운터)를 수집해요. 계정·이름 없이 화면 이동만 기록해요. <a class="lk" href="#" id="dgNoTrack">'+(off?'수집 다시 켜기':'수집 끄기')+'</a>'
+    + '· 익명 방문 통계(Mixpanel)를 수집해요. 계정·이름 없이, 방문마다 새로 만드는 임시 번호로 화면 이동과 퀴즈 진행 단계만 기록해요. 찬반 답은 보내지 않아요. <a class="lk" href="#" id="dgNoTrack">'+(off?'수집 다시 켜기':'수집 끄기')+'</a>'
     + '</div></details>';
   document.getElementById('dgNoTrack').onclick = function(e){ e.preventDefault(); if (localStorage.getItem('dogam.noTrack')==='1') localStorage.removeItem('dogam.noTrack'); else localStorage.setItem('dogam.noTrack','1'); dgToast(localStorage.getItem('dogam.noTrack')==='1' ? '통계 수집을 껐어요. 다음 방문부터 기록하지 않아요.' : '통계 수집을 다시 켰어요.'); assemblyFoot(elId); el.querySelector('details').open = true; };
   document.getElementById('dgCsv').onclick = function(e){ e.preventDefault(); loadMembers().then(function(M){
