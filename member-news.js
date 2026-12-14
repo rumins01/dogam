@@ -163,5 +163,6 @@
     render();
   }
   global.renderMemberNews = renderMemberNews;
+  global.MemberNews = {model};
   if (typeof module !== 'undefined' && module.exports) module.exports = {model, select, counts, timeline, validDate, safeUrl, renderMemberNews};
 })(typeof window !== 'undefined' ? window : globalThis);

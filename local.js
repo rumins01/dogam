@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 114;
+var LOCAL_V = 115;
 var LOCAL_P = null;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
@@ -994,9 +994,11 @@ function drawMatch(MT, M, L, justAnswered = false){
     });
     var results = ranked.filter(row => row.n > 0);
     var rAns = st.order.slice((round-1)*MX_PER, round*MX_PER).filter(function(id){ return st.ans[id]===1||st.ans[id]===-1; }).length;
-    const first = results.slice().sort(matchCountOrder)[0];
+    const sorted = results.slice().sort(matchCountOrder), first = sorted[0];
+    const rows = first ? sorted.filter(row => row.k === first.k) : [];
     comparison = MatchShare.compare(friend, st.ans);
-    shareResult = nAns ? {name:first?.m.name, total:nAns, same:first?.k||0, count:first?results.filter(row=>row.k===first.k).length:0, comparison} : null;
+    shareResult = nAns ? {name:first?.m.name, total:nAns, same:first?.k||0, count:rows.length, comparison,
+      profile:first ? {rows, answered, answers:st.ans, members:M.list, meta:M.meta} : null} : null;
     h += '<div class="mx-result-top"><div class="mxreshd"><h2 class="ui-h1" style="margin:8px 0 2px">'+n+'건에 답했어요</h2><div class="ui-fine" style="margin-top:0">'+(fin?'최종 결과':round+'단계 결과')+(nAns<n?' · 모르겠어요 '+(n-nAns)+'건은 빼고 비교했어요':'')+'</div>';
     h += '</div>';
     if (shareResult) h += MatchShare.card(shareResult);

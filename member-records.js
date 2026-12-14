@@ -55,5 +55,5 @@ const MemberRecords = (() => {
     return layout(host,{...context,slice,assetTypes:labels});
   }
 
-  return {render};
+  return {render,memberSlice};
 })();

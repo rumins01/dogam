@@ -74,10 +74,14 @@ const MatchShare = (() => {
   }
   function label(r) { return r.total&&r.same===r.total?'나랑 똑같이 투표한 국회의원':'나와 가장 비슷하게 투표한 국회의원'; }
   function who(r) { return r.name?(r.count>1?`${r.name} 외 ${r.count-1}명`:r.name):'아직 찾는 중'; }
-  function card({name,total,same,count,comparison}) {
+  function profileView(result) {
+    return {...result.profile,title:label(result),name:name => name};
+  }
+  function card(result) {
+    const {name,total,same,count,comparison,profile} = result;
+    const content = profile ? MatchProfile.render(profileView(result)) : `<h3 id="mxShareTitle">${label({total,same})}<strong>${esc(who({name,count}))}</strong></h3><p class="mx-share-count">${total}건 중 ${same}건 같은 선택</p>`;
     return `<section class="mx-share rule-card" aria-labelledby="mxShareTitle">
-      <h3 id="mxShareTitle">${label({total,same})}<strong>${esc(who({name,count}))}</strong></h3>
-      <p class="mx-share-count">${total}건 중 ${same}건 같은 선택</p>
+      ${content}
       ${compareLine(comparison)}
       <div class="mx-share-actions">
         <button class="ui-btn pri" type="button" data-mx-share="native">친구에게 공유하기</button>
@@ -132,6 +136,7 @@ const MatchShare = (() => {
   }
   function bind(root,bills,state,result,placement,round) {
     if(!root)return;
+    if(result.profile) MatchProfile.bind(root,profileView(result));
     let busy=false, image;
     const imageButton=root.querySelector('[data-mx-share="image"]');
     const prepare=()=>image||=(story(result).then(blob=>({blob}),error=>({error})));

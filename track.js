@@ -9,7 +9,7 @@
     quiz_more_clicked:{from_round:'number'},
     share_clicked:{method:['native','copy','image'],placement:['result','final'],round:'number',sent_share_id:'share'},
     share_completed:{method:['native','copy','image'],round:'number',sent_share_id:'share'}, share_cancelled:{method:['native','copy','image'],round:'number'},
-    friend_compare_viewed:{both_n:'number',same_n:'number'}, result_member_clicked:{rank:'number'}, result_local_rep_clicked:{},
+    friend_compare_viewed:{both_n:'number',same_n:'number'}, result_member_clicked:{rank:'number'}, result_profile_switched:{rank:'number'}, result_local_rep_clicked:{},
     quiz_undo:{q_no:'number'}, quiz_reset:{q_no:'number'}, quiz_bill_opened:{}, chat_open:{}, chat_send:{},
   });
   const get=k=>{try{return sessionStorage.getItem(k);}catch(_){return null;}};
