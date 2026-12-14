@@ -1384,7 +1384,7 @@ function summaryText(cd){
   var r = b.report||{};
   var l1 = b.sido+' '+b.name+' 세금 성적표: '+(r.grade||'—')+'등급 ('+(r.peerType||'')+' '+(r.peerN||'')+'곳 중 백분위 평균 '+(r.score!=null?r.score:'—')+'점)';
   var l2 = '재정자립도 '+pct(r.jarip)+' · 체납 잔액 비율 '+pct(r.chRatio)+' · 지방세 5년 성장 '+(r.growth!=null?(r.growth>0?'+':'')+r.growth.toFixed(1)+'%':'—');
-  var l3 = '1인당 지방세 '+(b.pc26?fmtManFromChun(b.pc26.pc):'—')+' · 자세히: 정치인 도감 https://rumins01.github.io/dogam/#/gu/'+cd;
+  var l3 = '1인당 지방세 '+(b.pc26?fmtManFromChun(b.pc26.pc):'—')+' · 자세히: 정치인 도감 https://dogam.weekbiz.com/#/gu/'+cd;
   return l1+'\n'+l2+'\n'+l3;
 }
 function copySummary(cd){

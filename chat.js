@@ -1,7 +1,7 @@
 /* Public lobby. No chat data is sent to analytics. */
 (() => {
   if (window.top !== window || new URLSearchParams(location.search).get('embed') === '1') return;
-  const base = 'https://dogam-chat.rumins01.workers.dev';
+  const base = 'https://chat.weekbiz.com';
   const appMode = () => document.documentElement.dataset.ui === 'app';
   const random = max => crypto.getRandomValues(new Uint32Array(1))[0] % max;
   const pick = values => values[random(values.length)];

@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 112;
+var LOCAL_V = 113;
 var LOCAL_P = null;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
@@ -2964,7 +2964,7 @@ function drawMySum(L, cd, dong){
   var fb = document.getElementById('mysFull'); if (fb) fb.addEventListener('click', function(){ drawMy(L, cd, origDong, {full:true}); window.scrollTo(0,0); });
   bindLocalRepPicker(APP, L, cd, ds, badDong ? origDong : null);
   var cp = document.getElementById('myCopy');
-  if (cp) cp.addEventListener('click', function(){ var url = 'https://rumins01.github.io/dogam/r/'+(cd==='#세종'?'sejong':cd==='#제주'?'jeju':cd)+'/'; var ok = function(){ document.getElementById('myMsg').textContent = '링크를 복사했어요'; }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, function(){ prompt('이 주소를 복사해 주세요', url); }); else prompt('이 주소를 복사해 주세요', url); });
+  if (cp) cp.addEventListener('click', function(){ var url = 'https://dogam.weekbiz.com/r/'+(cd==='#세종'?'sejong':cd==='#제주'?'jeju':cd)+'/'; var ok = function(){ document.getElementById('myMsg').textContent = '링크를 복사했어요'; }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, function(){ prompt('이 주소를 복사해 주세요', url); }); else prompt('이 주소를 복사해 주세요', url); });
   if (rep && !rep.vacant) loadMembers().then(function(M){ var m = M.list.filter(function(z){ return z.cd===rep.cd; })[0], el = document.getElementById('mysRep'); if (!el) return; el.innerHTML = m && m.tot ? '표결 참여 '+m.part+'% · 대표발의 '+m.pn+'건' : '대표발의 '+((m&&m.pn)||0)+'건'; var a = el.closest('a'); if (a && m) a.href = memHref(m); }).catch(function(){});
   if (b) loadNation().then(function(N){ var u = N.units[b.sido+'|'+b.name], f = u && u.cats['일반음식점'], t = document.getElementById('mysBiz'); if (!t || !f) return; var net = (+f.ob['2025']||0)-(+f.cb['2025']||0); t.textContent = '2025년 음식점 '+(net>=0?'+':'−')+Math.abs(net).toLocaleString()+'곳 (개업−폐업)'; }).catch(function(){});
 }
@@ -3246,7 +3246,7 @@ function drawMy(L, cd, dong, opt){
   var sm = document.getElementById('setMy'); if (sm) sm.addEventListener('click', function(){ setMy(cd, pick && dong ? dong : null, pick ? pick.sg : null); var c = sm.closest('.setmy'); if (c) c.innerHTML = '<span>내 동네를 <b>'+esc(full)+'</b>(으)로 바꿨어요.</span>'; });
   APP.querySelectorAll('.pnav a').forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); var t = document.getElementById(a.dataset.sec); if (t) t.scrollIntoView({behavior:'smooth', block:'start'}); }); });
   var cp = document.getElementById('myCopy');
-  if (cp) cp.addEventListener('click', function(){ var url = 'https://rumins01.github.io/dogam/r/'+(cd==='#세종'?'sejong':cd==='#제주'?'jeju':cd)+'/'; var ok = function(){ document.getElementById('myMsg').textContent = '링크를 복사했어요'; }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, function(){ prompt('이 주소를 복사해 주세요', url); }); else prompt('이 주소를 복사해 주세요', url); });
+  if (cp) cp.addEventListener('click', function(){ var url = 'https://dogam.weekbiz.com/r/'+(cd==='#세종'?'sejong':cd==='#제주'?'jeju':cd)+'/'; var ok = function(){ document.getElementById('myMsg').textContent = '링크를 복사했어요'; }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, function(){ prompt('이 주소를 복사해 주세요', url); }); else prompt('이 주소를 복사해 주세요', url); });
   (function(){ var links = [].slice.call(APP.querySelectorAll('.pnav a')); if (!links.length || !window.IntersectionObserver) return; var io = new IntersectionObserver(function(es){ es.forEach(function(e2){ if (!e2.isIntersecting) return; var id = e2.target.id; links.forEach(function(a){ a.classList.toggle('on', a.dataset.sec===id || (id==='p-sal' && a.dataset.sec==='p-head-0')); }); }); }, {rootMargin:'-45% 0px -50% 0px'}); APP.querySelectorAll('.person[id]').forEach(function(sec){ io.observe(sec); }); })();
   try{ var jp = sessionStorage.getItem('dg_jump'); if (jp){ sessionStorage.removeItem('dg_jump'); setTimeout(function(){ var t = document.getElementById(jp); if (t) t.scrollIntoView({block:'start'}); }, 80); } }catch(e){}
 
