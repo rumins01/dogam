@@ -100,7 +100,12 @@ const MatchProfile = (() => {
     const allowed = new Set([...quotes,...press]);
     const raw = slice.set.quotes || [];
     const order = rep?.press?.top?.length ? rep.press.top : (rep?.q || []).slice(0,rep?.qTop || 0).map(x => x.i);
-    const items = order.filter(i => allowed.has(raw[i])).slice(0,2).map(i => {
+    const norm = t => String(t||'').replace(/[^가-힣A-Za-z0-9]/gu,'');
+    const grams = t => { const n = norm(t), g = new Set(); for (let k = 0; k < n.length-1; k++) g.add(n.slice(k,k+2)); return g; };
+    const near = (a,b) => { const x = grams(a), y = grams(b); if (!x.size || !y.size) return false; let hit = 0; x.forEach(g => { if (y.has(g)) hit++; }); return hit / Math.min(x.size,y.size) >= 0.6; };
+    const picked = [];
+    for (const i of order) { if (!allowed.has(raw[i]) || picked.some(j => near(raw[j].s, raw[i].s))) continue; picked.push(i); if (picked.length === 2) break; }
+    const items = picked.map(i => {
       const q = raw[i], group = rep?.press?.groups?.find(indices => indices[0] === i);
       const dates = group?.map(index => raw[index]?.d).filter(Boolean).sort();
       return {q, date:dates?.[0] || q.d};
