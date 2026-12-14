@@ -78,47 +78,67 @@ function dgRepQuoteItems(m, quotes) {
   return m.rep.q.map((r,rank)=>({...r,rank,value:r.n,q:quotes[r.i],date:quotes[r.i]?.d})).filter(r=>r.q);
 }
 
-function dgPressLink(q) {
-  const title=q.mt||'기사 원문';
-  return /^https?:\/\//iu.test(q.mu||'')?'<a class="dg-press-link" href="'+esc(q.mu)+'" target="_blank" rel="noopener noreferrer" title="'+esc(title)+'">'+esc(title)+' ↗</a>':'<span class="dg-press-link">'+esc(title)+'</span>';
+function dgPressLink(q, compactLink=false) {
+  const title=q.mt||'기사 원문', outlet=q.ms||'언론';
+  const text=compactLink?outlet:title+' ↗';
+  return /^https?:\/\//iu.test(q.mu||'')?'<a class="dg-press-link" href="'+esc(q.mu)+'" target="_blank" rel="noopener noreferrer" title="'+esc(title)+'" aria-label="'+esc(outlet+' · '+title)+'">'+esc(text)+'</a>':'<span class="dg-press-link" title="'+esc(title)+'">'+esc(text)+'</span>';
 }
-function dgPressItems(member,quotes){
-  return (member.rep?.press?.rows || []).map((r,rank)=>({...r,rank,q:quotes[r.i]})).filter(r=>r.q?.src==='언론');
+function dgPressData(member,quotes) {
+  const press=member.rep?.press, rows=(press?.rows||[]).map((r,rank)=>({...r,rank,q:quotes[r.i]})).filter(r=>r.q?.src==='언론');
+  const items=new Map(rows.map(r=>[r.i,r])), groupBy=new Map();
+  for(const group of press?.groups||[])for(const i of group)groupBy.set(i,group);
+  const groups=[];
+  for(const r of rows){
+    const group=groupBy.get(r.i);
+    if(r.why||(group&&group[0]!==r.i))continue;
+    const members=group?group.map(i=>items.get(i)).filter(x=>x&&!x.why):[r];
+    groups.push(dgPressEntry(members));
+  }
+  return {groups,unsure:rows.filter(r=>r.why).map(r=>dgPressEntry([r]))};
 }
-function dgPressGroup(rows) {
-  const grouped=new Map();
-  for(const r of rows){if(!grouped.has(r.g))grouped.set(r.g,[]);grouped.get(r.g).push(r);}
-  return [...grouped.values()];
+function dgPressEntry(rows) {
+  const [lead]=rows;
+  const ordered=rows.slice().sort((a,b)=>String(a.q.d||'').localeCompare(String(b.q.d||''))||a.i-b.i), distinct=new Map();
+  for(const r of ordered)if(/^https?:\/\//iu.test(r.q.mu||'')&&!distinct.has(r.g))distinct.set(r.g,r.q);
+  const primary=[], rest=[], outlets=new Set();
+  for(const q of distinct.values()){
+    const outlet=q.ms||'언론';
+    if(primary.length<3&&!outlets.has(outlet)){primary.push(q);outlets.add(outlet);}else rest.push(q);
+  }
+  const articles=primary.concat(rest);
+  return {lead,date:ordered.find(r=>r.q.d)?.q.d||'',keys:[...distinct.keys()],articles,search:rows.map(({q,tag})=>[q.s,q.ms,q.mt,tag].join(' ')).join(' ').toLocaleLowerCase('ko-KR')};
 }
-function dgPressCard(group) {
-  const q=group[0].q;
-  return '<article class="dg-rep-card dg-press-card" data-press-day="'+esc(q.d||'')+'">'+group.map(({q,tag})=>'<div class="dg-press-quote"><span class="dg-rep-title">'+esc(q.s)+'</span>'+(tag?'<span class="dg-rep-labels">'+esc(tag)+'</span>':'')+'</div>').join('')+'<span class="dg-rep-sub">'+esc([q.ms||'언론',q.d].filter(Boolean).join(' · '))+'</span>'+dgPressLink(q)+'</article>';
+function dgPressCard({lead,date,articles}) {
+  const {q,tag,i}=lead, count=articles.length;
+  const linkLine=qs=>qs.map(q=>dgPressLink(q,true)).join('<span class="dg-press-dot" aria-hidden="true">·</span>');
+  const extra=count>3?'<details class="dg-press-extra"><summary>외 '+(count-3)+'곳</summary><div class="dg-press-extra-links">'+linkLine(articles.slice(3))+'</div></details>':'';
+  const links=count>1?'<div class="dg-press-links">'+linkLine(articles.slice(0,3))+extra+'</div>':dgPressLink(articles[0]||q);
+  return '<article class="dg-rep-card dg-press-card" data-press-id="'+i+'" data-press-articles="'+count+'" data-press-day="'+esc(date)+'"><span class="dg-rep-title">'+esc(q.s)+'</span>'+(tag?'<span class="dg-rep-labels">'+esc(tag)+'</span>':'')+'<span class="dg-rep-sub">'+esc([count<2?(articles[0]||q).ms||'언론':'',date].filter(Boolean).join(' · '))+'</span>'+links+'</article>';
 }
 function dgPressSection(member,quotes,point='') {
-  const items=dgPressItems(member,quotes), accepted=items.filter(r=>!r.why), unsure=items.filter(r=>r.why);
-  const selected=new Set(member.rep?.press?.top || []);
-  const reps=accepted.filter(r=>selected.has(r.i));
-  const years=[...new Set(accepted.map(r=>String(r.q.d||'').slice(0,4)).filter(y=>/^\d{4}$/.test(y)))].sort().reverse();
-  return '<section class="dg-press"'+(point?' style="--dg-rep-point:'+esc(point)+'"':'')+'><header class="dg-press-head"><h3>언론 발언</h3><p>기사에서 발췌한 인용 '+accepted.length.toLocaleString('ko-KR')+'건 · 발언자는 기사 원문에서 확인할 수 있어요.</p></header>'
-    +dgRepBlock('q',reps.map(r=>dgPressCard([r])),point,'다른 기사에 실린 발언 가운데 이 의원이 자주 다룬 주제, 인용문의 길이, 수록 매체 수를 함께 봤어요.')
-    +(accepted.length?'<div class="msp-filters dg-press-filters"><label>발언 연도<select data-press-year><option value="">전체 연도</option>'+years.map(y=>'<option value="'+y+'">'+y+'년</option>').join('')+'</select></label><label>내용 찾기<input type="search" data-press-search placeholder="발언·기사 검색" autocomplete="off"></label><label>정렬<select data-press-sort><option value="recommended">추천순</option><option value="latest">최신순</option><option value="oldest">오래된순</option></select></label></div><p class="dg-press-count" aria-live="polite"></p><div class="dg-rep-cards dg-press-list"></div><button class="msp-more dg-press-more" type="button">발언 더 보기</button>':'<p class="msp-empty">'+(items.length?'본인 발언으로 바로 보여 줄 수 있는 인용이 없어요.':'수록된 언론 발언이 없어요.')+'</p>')
-    +(unsure.length?'<details class="dg-press-uncertain"><summary>본인 발언인지 확실하지 않은 인용 '+unsure.length.toLocaleString('ko-KR')+'건 보기</summary><p>다른 사람이 이 의원을 두고 한 말이나 전달 문장일 수 있어요.</p><div class="dg-rep-cards">'+dgPressGroup(unsure).map(dgPressCard).join('')+'</div></details>':'')+'</section>';
+  const {groups,unsure}=dgPressData(member,quotes);
+  const selected=new Set(member.rep?.press?.top||[]), reps=groups.filter(g=>selected.has(g.lead.i));
+  const years=[...new Set(groups.map(g=>g.date.slice(0,4)).filter(y=>/^\d{4}$/.test(y)))].sort().reverse();
+  return '<section class="dg-press"'+(point?' style="--dg-rep-point:'+esc(point)+'"':'')+'><header class="dg-press-head"><h3>언론 발언</h3><p>같은 발언을 전한 기사를 한곳에 모았어요.</p></header>'
+    +dgRepBlock('q',reps.map(dgPressCard),point,'이 의원이 자주 다룬 주제, 인용문의 길이, 보도한 기사 수를 함께 봤어요.')
+    +(groups.length?'<div class="msp-filters dg-press-filters"><label>발언 연도<select data-press-year><option value="">전체 연도</option>'+years.map(y=>'<option value="'+y+'">'+y+'년</option>').join('')+'</select></label><label>내용 찾기<input type="search" data-press-search placeholder="발언·기사 검색" autocomplete="off"></label><label>정렬<select data-press-sort><option value="recommended">추천순</option><option value="latest">최신순</option><option value="oldest">오래된순</option><option value="coverage">보도 많은 순</option></select></label></div><p class="dg-press-count" aria-live="polite"></p><div class="dg-rep-cards dg-press-list"></div><button class="msp-more dg-press-more" type="button">발언 더 보기</button>':'<p class="msp-empty">'+(unsure.length?'본인 발언으로 바로 보여 줄 수 있는 인용이 없어요.':'수록된 언론 발언이 없어요.')+'</p>')
+    +(unsure.length?'<details class="dg-press-uncertain"><summary>본인 발언인지 확실하지 않은 인용 '+unsure.length.toLocaleString('ko-KR')+'건 보기</summary><p>다른 사람이 한 말이나 전달 문장일 수 있어요.</p><div class="dg-rep-cards">'+unsure.map(dgPressCard).join('')+'</div></details>':'')+'</section>';
 }
 function dgPressMount(host,member,quotes) {
   const root=host.querySelector('.dg-press'), list=root?.querySelector('.dg-press-list'); if(!list)return;
-  const items=dgPressItems(member,quotes).filter(r=>!r.why);
+  const {groups}=dgPressData(member,quotes);
   const year=root.querySelector('[data-press-year]'), query=root.querySelector('[data-press-search]'), sort=root.querySelector('[data-press-sort]');
   const more=root.querySelector('.dg-press-more'), count=root.querySelector('.dg-press-count');
   let limit=8;
-  try { const saved=localStorage.getItem('dogam.press.sort');if(['recommended','latest','oldest'].includes(saved))sort.value=saved; } catch {}
+  try { const saved=localStorage.getItem('dogam.press.sort');if(['recommended','latest','oldest','coverage'].includes(saved))sort.value=saved; } catch {}
   function draw(){
     const s=query.value.trim().toLocaleLowerCase('ko-KR'), mode=sort.value;
-    const filtered=items.filter(({q,tag})=>(!year.value||String(q.d||'').startsWith(year.value))&&(!s||[q.s,q.ms,q.mt,tag].join(' ').toLocaleLowerCase('ko-KR').includes(s)));
-    const groups=dgPressGroup(filtered);
-    if(mode!=='recommended')groups.sort((a,b)=>dgRepCompare(mode,{rank:a[0].rank,date:a[0].q.d},{rank:b[0].rank,date:b[0].q.d}));
-    list.innerHTML=groups.slice(0,limit).map(dgPressCard).join('')||'<p class="msp-empty">조건에 맞는 언론 발언이 없어요.</p>';
-    count.textContent='기사 '+groups.length.toLocaleString('ko-KR')+'건 · 인용 '+filtered.length.toLocaleString('ko-KR')+'건';
-    more.hidden=groups.length<=limit; more.textContent='발언 더 보기 · '+Math.min(limit,groups.length)+' / '+groups.length+' 기사';
+    const filtered=groups.filter(g=>(!year.value||g.date.startsWith(year.value))&&(!s||g.search.includes(s)));
+    if(mode==='coverage')filtered.sort((a,b)=>b.articles.length-a.articles.length||a.lead.rank-b.lead.rank);
+    else if(mode!=='recommended')filtered.sort((a,b)=>dgRepCompare(mode,{rank:a.lead.rank,date:a.date},{rank:b.lead.rank,date:b.date}));
+    list.innerHTML=filtered.slice(0,limit).map(dgPressCard).join('')||'<p class="msp-empty">조건에 맞는 언론 발언이 없어요.</p>';
+    count.textContent='발언 '+filtered.length.toLocaleString('ko-KR')+'건 · 기사 '+new Set(filtered.flatMap(g=>g.keys)).size.toLocaleString('ko-KR')+'건';
+    more.hidden=filtered.length<=limit; more.textContent='발언 더 보기 · '+Math.min(limit,filtered.length)+' / '+filtered.length+'건';
   }
   const reset=()=>{limit=8;draw();};
   year.addEventListener('change',reset);query.addEventListener('input',reset);

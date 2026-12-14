@@ -257,12 +257,18 @@
 .dg-press-head p,.dg-press-count,.dg-press-uncertain>p{font-size:.8125rem;color:var(--ink2);margin:4px 0 10px}
 .dg-press .dg-reps{margin-top:12px}
 .dg-press-card .dg-rep-title{white-space:normal;font-size:1rem;font-weight:650;line-height:1.55}
-.dg-press-quote+.dg-press-quote{margin-top:7px;padding-top:7px;border-top:1px solid var(--line2,var(--rule2))}
 .dg-press-card .dg-rep-labels{margin-top:2px}
 .dg-press-card .dg-rep-sub{margin-top:4px}
-.dg-press-link{display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--dg-rep-point,var(--accent));font-size:.8125rem;text-underline-offset:3px}
-.dg-press-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);gap:7px;margin:12px 0 7px}
-.msp .dg-press-filters{grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)}
+.dg-press-link{display:block;max-width:100%;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--dg-rep-point,var(--accent));font-size:.8125rem;text-underline-offset:3px}
+.dg-press-links,.dg-press-extra-links{display:flex;align-items:baseline;gap:4px;min-width:0}
+.dg-press-links>a,.dg-press-extra-links>a,.dg-press-extra>summary{display:block;padding-block:4px}
+.dg-press-dot{color:var(--ink2);flex:none}
+.dg-press-extra{display:contents}
+.dg-press-extra>summary{display:list-item;margin-inline-start:3px;flex:none;color:var(--ink2);cursor:pointer;white-space:nowrap;font-size:.8125rem}
+.dg-press-links:has(.dg-press-extra[open]){flex-wrap:wrap}
+.dg-press-extra-links{flex:0 0 100%;flex-wrap:wrap}
+.dg-press-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr);gap:7px;margin:12px 0 7px}
+.msp .dg-press-filters{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr)}
 .dg-press-filters label{display:grid;gap:3px;min-width:0;font-size:.8125rem;color:var(--ink2)}
 .dg-press-filters :is(input,select){width:100%;min-width:0;min-height:36px;border:1px solid var(--line,var(--rule));border-radius:6px;background:var(--bg2);padding:4px 6px;color:var(--ink);font:inherit}
 .dg-press-more{min-height:40px;margin-top:8px;color:var(--ink);font:inherit}

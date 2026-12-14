@@ -4474,47 +4474,67 @@ function dgRepQuoteItems(m, quotes) {
   return m.rep.q.map((r,rank)=>({...r,rank,value:r.n,q:quotes[r.i],date:quotes[r.i]?.d})).filter(r=>r.q);
 }
 
-function dgPressLink(q) {
-  const title=q.mt||'기사 원문';
-  return /^https?:\/\//iu.test(q.mu||'')?'<a class="dg-press-link" href="'+esc(q.mu)+'" target="_blank" rel="noopener noreferrer" title="'+esc(title)+'">'+esc(title)+' ↗</a>':'<span class="dg-press-link">'+esc(title)+'</span>';
+function dgPressLink(q, compactLink=false) {
+  const title=q.mt||'기사 원문', outlet=q.ms||'언론';
+  const text=compactLink?outlet:title+' ↗';
+  return /^https?:\/\//iu.test(q.mu||'')?'<a class="dg-press-link" href="'+esc(q.mu)+'" target="_blank" rel="noopener noreferrer" title="'+esc(title)+'" aria-label="'+esc(outlet+' · '+title)+'">'+esc(text)+'</a>':'<span class="dg-press-link" title="'+esc(title)+'">'+esc(text)+'</span>';
 }
-function dgPressItems(member,quotes){
-  return (member.rep?.press?.rows || []).map((r,rank)=>({...r,rank,q:quotes[r.i]})).filter(r=>r.q?.src==='언론');
+function dgPressData(member,quotes) {
+  const press=member.rep?.press, rows=(press?.rows||[]).map((r,rank)=>({...r,rank,q:quotes[r.i]})).filter(r=>r.q?.src==='언론');
+  const items=new Map(rows.map(r=>[r.i,r])), groupBy=new Map();
+  for(const group of press?.groups||[])for(const i of group)groupBy.set(i,group);
+  const groups=[];
+  for(const r of rows){
+    const group=groupBy.get(r.i);
+    if(r.why||(group&&group[0]!==r.i))continue;
+    const members=group?group.map(i=>items.get(i)).filter(x=>x&&!x.why):[r];
+    groups.push(dgPressEntry(members));
+  }
+  return {groups,unsure:rows.filter(r=>r.why).map(r=>dgPressEntry([r]))};
 }
-function dgPressGroup(rows) {
-  const grouped=new Map();
-  for(const r of rows){if(!grouped.has(r.g))grouped.set(r.g,[]);grouped.get(r.g).push(r);}
-  return [...grouped.values()];
+function dgPressEntry(rows) {
+  const [lead]=rows;
+  const ordered=rows.slice().sort((a,b)=>String(a.q.d||'').localeCompare(String(b.q.d||''))||a.i-b.i), distinct=new Map();
+  for(const r of ordered)if(/^https?:\/\//iu.test(r.q.mu||'')&&!distinct.has(r.g))distinct.set(r.g,r.q);
+  const primary=[], rest=[], outlets=new Set();
+  for(const q of distinct.values()){
+    const outlet=q.ms||'언론';
+    if(primary.length<3&&!outlets.has(outlet)){primary.push(q);outlets.add(outlet);}else rest.push(q);
+  }
+  const articles=primary.concat(rest);
+  return {lead,date:ordered.find(r=>r.q.d)?.q.d||'',keys:[...distinct.keys()],articles,search:rows.map(({q,tag})=>[q.s,q.ms,q.mt,tag].join(' ')).join(' ').toLocaleLowerCase('ko-KR')};
 }
-function dgPressCard(group) {
-  const q=group[0].q;
-  return '<article class="dg-rep-card dg-press-card" data-press-day="'+esc(q.d||'')+'">'+group.map(({q,tag})=>'<div class="dg-press-quote"><span class="dg-rep-title">'+esc(q.s)+'</span>'+(tag?'<span class="dg-rep-labels">'+esc(tag)+'</span>':'')+'</div>').join('')+'<span class="dg-rep-sub">'+esc([q.ms||'언론',q.d].filter(Boolean).join(' · '))+'</span>'+dgPressLink(q)+'</article>';
+function dgPressCard({lead,date,articles}) {
+  const {q,tag,i}=lead, count=articles.length;
+  const linkLine=qs=>qs.map(q=>dgPressLink(q,true)).join('<span class="dg-press-dot" aria-hidden="true">·</span>');
+  const extra=count>3?'<details class="dg-press-extra"><summary>외 '+(count-3)+'곳</summary><div class="dg-press-extra-links">'+linkLine(articles.slice(3))+'</div></details>':'';
+  const links=count>1?'<div class="dg-press-links">'+linkLine(articles.slice(0,3))+extra+'</div>':dgPressLink(articles[0]||q);
+  return '<article class="dg-rep-card dg-press-card" data-press-id="'+i+'" data-press-articles="'+count+'" data-press-day="'+esc(date)+'"><span class="dg-rep-title">'+esc(q.s)+'</span>'+(tag?'<span class="dg-rep-labels">'+esc(tag)+'</span>':'')+'<span class="dg-rep-sub">'+esc([count<2?(articles[0]||q).ms||'언론':'',date].filter(Boolean).join(' · '))+'</span>'+links+'</article>';
 }
 function dgPressSection(member,quotes,point='') {
-  const items=dgPressItems(member,quotes), accepted=items.filter(r=>!r.why), unsure=items.filter(r=>r.why);
-  const selected=new Set(member.rep?.press?.top || []);
-  const reps=accepted.filter(r=>selected.has(r.i));
-  const years=[...new Set(accepted.map(r=>String(r.q.d||'').slice(0,4)).filter(y=>/^\d{4}$/.test(y)))].sort().reverse();
-  return '<section class="dg-press"'+(point?' style="--dg-rep-point:'+esc(point)+'"':'')+'><header class="dg-press-head"><h3>언론 발언</h3><p>기사에서 발췌한 인용 '+accepted.length.toLocaleString('ko-KR')+'건 · 발언자는 기사 원문에서 확인할 수 있어요.</p></header>'
-    +dgRepBlock('q',reps.map(r=>dgPressCard([r])),point,'다른 기사에 실린 발언 가운데 이 의원이 자주 다룬 주제, 인용문의 길이, 수록 매체 수를 함께 봤어요.')
-    +(accepted.length?'<div class="msp-filters dg-press-filters"><label>발언 연도<select data-press-year><option value="">전체 연도</option>'+years.map(y=>'<option value="'+y+'">'+y+'년</option>').join('')+'</select></label><label>내용 찾기<input type="search" data-press-search placeholder="발언·기사 검색" autocomplete="off"></label><label>정렬<select data-press-sort><option value="recommended">추천순</option><option value="latest">최신순</option><option value="oldest">오래된순</option></select></label></div><p class="dg-press-count" aria-live="polite"></p><div class="dg-rep-cards dg-press-list"></div><button class="msp-more dg-press-more" type="button">발언 더 보기</button>':'<p class="msp-empty">'+(items.length?'본인 발언으로 바로 보여 줄 수 있는 인용이 없어요.':'수록된 언론 발언이 없어요.')+'</p>')
-    +(unsure.length?'<details class="dg-press-uncertain"><summary>본인 발언인지 확실하지 않은 인용 '+unsure.length.toLocaleString('ko-KR')+'건 보기</summary><p>다른 사람이 이 의원을 두고 한 말이나 전달 문장일 수 있어요.</p><div class="dg-rep-cards">'+dgPressGroup(unsure).map(dgPressCard).join('')+'</div></details>':'')+'</section>';
+  const {groups,unsure}=dgPressData(member,quotes);
+  const selected=new Set(member.rep?.press?.top||[]), reps=groups.filter(g=>selected.has(g.lead.i));
+  const years=[...new Set(groups.map(g=>g.date.slice(0,4)).filter(y=>/^\d{4}$/.test(y)))].sort().reverse();
+  return '<section class="dg-press"'+(point?' style="--dg-rep-point:'+esc(point)+'"':'')+'><header class="dg-press-head"><h3>언론 발언</h3><p>같은 발언을 전한 기사를 한곳에 모았어요.</p></header>'
+    +dgRepBlock('q',reps.map(dgPressCard),point,'이 의원이 자주 다룬 주제, 인용문의 길이, 보도한 기사 수를 함께 봤어요.')
+    +(groups.length?'<div class="msp-filters dg-press-filters"><label>발언 연도<select data-press-year><option value="">전체 연도</option>'+years.map(y=>'<option value="'+y+'">'+y+'년</option>').join('')+'</select></label><label>내용 찾기<input type="search" data-press-search placeholder="발언·기사 검색" autocomplete="off"></label><label>정렬<select data-press-sort><option value="recommended">추천순</option><option value="latest">최신순</option><option value="oldest">오래된순</option><option value="coverage">보도 많은 순</option></select></label></div><p class="dg-press-count" aria-live="polite"></p><div class="dg-rep-cards dg-press-list"></div><button class="msp-more dg-press-more" type="button">발언 더 보기</button>':'<p class="msp-empty">'+(unsure.length?'본인 발언으로 바로 보여 줄 수 있는 인용이 없어요.':'수록된 언론 발언이 없어요.')+'</p>')
+    +(unsure.length?'<details class="dg-press-uncertain"><summary>본인 발언인지 확실하지 않은 인용 '+unsure.length.toLocaleString('ko-KR')+'건 보기</summary><p>다른 사람이 한 말이나 전달 문장일 수 있어요.</p><div class="dg-rep-cards">'+unsure.map(dgPressCard).join('')+'</div></details>':'')+'</section>';
 }
 function dgPressMount(host,member,quotes) {
   const root=host.querySelector('.dg-press'), list=root?.querySelector('.dg-press-list'); if(!list)return;
-  const items=dgPressItems(member,quotes).filter(r=>!r.why);
+  const {groups}=dgPressData(member,quotes);
   const year=root.querySelector('[data-press-year]'), query=root.querySelector('[data-press-search]'), sort=root.querySelector('[data-press-sort]');
   const more=root.querySelector('.dg-press-more'), count=root.querySelector('.dg-press-count');
   let limit=8;
-  try { const saved=localStorage.getItem('dogam.press.sort');if(['recommended','latest','oldest'].includes(saved))sort.value=saved; } catch {}
+  try { const saved=localStorage.getItem('dogam.press.sort');if(['recommended','latest','oldest','coverage'].includes(saved))sort.value=saved; } catch {}
   function draw(){
     const s=query.value.trim().toLocaleLowerCase('ko-KR'), mode=sort.value;
-    const filtered=items.filter(({q,tag})=>(!year.value||String(q.d||'').startsWith(year.value))&&(!s||[q.s,q.ms,q.mt,tag].join(' ').toLocaleLowerCase('ko-KR').includes(s)));
-    const groups=dgPressGroup(filtered);
-    if(mode!=='recommended')groups.sort((a,b)=>dgRepCompare(mode,{rank:a[0].rank,date:a[0].q.d},{rank:b[0].rank,date:b[0].q.d}));
-    list.innerHTML=groups.slice(0,limit).map(dgPressCard).join('')||'<p class="msp-empty">조건에 맞는 언론 발언이 없어요.</p>';
-    count.textContent='기사 '+groups.length.toLocaleString('ko-KR')+'건 · 인용 '+filtered.length.toLocaleString('ko-KR')+'건';
-    more.hidden=groups.length<=limit; more.textContent='발언 더 보기 · '+Math.min(limit,groups.length)+' / '+groups.length+' 기사';
+    const filtered=groups.filter(g=>(!year.value||g.date.startsWith(year.value))&&(!s||g.search.includes(s)));
+    if(mode==='coverage')filtered.sort((a,b)=>b.articles.length-a.articles.length||a.lead.rank-b.lead.rank);
+    else if(mode!=='recommended')filtered.sort((a,b)=>dgRepCompare(mode,{rank:a.lead.rank,date:a.date},{rank:b.lead.rank,date:b.date}));
+    list.innerHTML=filtered.slice(0,limit).map(dgPressCard).join('')||'<p class="msp-empty">조건에 맞는 언론 발언이 없어요.</p>';
+    count.textContent='발언 '+filtered.length.toLocaleString('ko-KR')+'건 · 기사 '+new Set(filtered.flatMap(g=>g.keys)).size.toLocaleString('ko-KR')+'건';
+    more.hidden=filtered.length<=limit; more.textContent='발언 더 보기 · '+Math.min(limit,filtered.length)+' / '+filtered.length+'건';
   }
   const reset=()=>{limit=8;draw();};
   year.addEventListener('change',reset);query.addEventListener('input',reset);
@@ -4551,4 +4571,4 @@ document.addEventListener('change', e=>{
   else dgRepEngineQuotes();
 });
 
-{ const s=document.createElement("style");s.textContent="\n.dg-reps{margin:0 0 18px;min-width:0;--dg-rep-color:var(--dg-rep-point,var(--pc,var(--accent)));color:var(--ink)}\n.dg-rep-head{display:flex;gap:8px;align-items:center;position:relative;margin-bottom:6px;min-height:36px}\n.dg-rep-head h3{margin:0;font-size:1.0625rem;line-height:1.25;letter-spacing:-.02em}\n.dg-rep-info{font-size:.8125rem;color:var(--ink2)}\n.dg-rep-info summary{display:grid;place-items:center;width:34px;min-height:34px;cursor:pointer;list-style:none;color:var(--dg-rep-color)}\n.dg-rep-info summary::-webkit-details-marker,.dg-rep-card summary::-webkit-details-marker{display:none}\n.dg-rep-info p{position:absolute;inset:100% 0 auto auto;z-index:3;max-width:340px;padding:8px 10px;margin:0;border:1px solid var(--line,var(--rule));border-radius:6px;background:var(--bg);line-height:1.5}\n.dg-rep-cards{display:grid;grid-template-columns:minmax(0,1fr);border-top:1px solid var(--line,var(--rule));border-bottom:1px solid var(--line,var(--rule))}\n.dg-rep-card{display:block;min-width:0;padding:10px 0;color:inherit;text-decoration:none;overflow-wrap:anywhere}\n.dg-rep-card+.dg-rep-card{border-top:1px solid var(--line,var(--rule))}\n.dg-rep-card summary{list-style:none;cursor:pointer}\n.msp .dg-rep-card>summary{padding:0;color:var(--ink)}\n.msp .dg-rep-info>summary{padding:0;color:var(--dg-rep-color)}\n.dg-rep-card>summary .dg-rep-title::after{content:'›';margin-inline-start:6px;color:var(--dg-rep-color);font-weight:500}\n.dg-rep-card[open]>summary .dg-rep-title::after{content:'⌄'}\n.dg-rep-title,.dg-rep-sub,.dg-rep-labels{display:block;min-width:0}\n.dg-rep-title{font-size:.9375rem;font-weight:700;line-height:1.4}\n.dg-rep-card:is(a,details):hover .dg-rep-title,.dg-rep-card[open] .dg-rep-title{color:var(--dg-rep-color);text-decoration:underline;text-underline-offset:3px}\n.dg-rep-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;color:var(--ink2);font-size:.8125rem;line-height:1.45}\n.dg-rep-labels{display:flex;flex-wrap:wrap;gap:2px 8px;margin-top:4px;color:var(--ink2);font-size:.75rem;line-height:1.4}\n.dg-rep-labels span+span::before{content:'·';margin-right:8px}\n.dg-rep-context{margin-top:8px;min-width:0;overflow-wrap:anywhere}\n.dg-rep-order{display:flex;justify-content:flex-end;align-items:center;gap:7px;margin:4px 0 8px;color:var(--ink2);font-size:.8125rem}\n.dg-rep-order select{min-height:38px;max-width:100%;color:var(--ink);border:1px solid var(--line,var(--rule));border-radius:6px;background:var(--bg2);padding:3px 6px;font:inherit}\n:is(.dg-rep-card,.dg-rep-card summary,.dg-rep-info summary,.dg-rep-order select):focus-visible{outline:2px solid var(--accent);outline-offset:2px}\n.dg-inline [data-dg-rep-bsort][hidden]{display:none!important}\n.dg-acts-proposals .item .m .tag{background:transparent;color:var(--ink2)}\n\n.dg-press{margin:0 0 24px;min-width:0;color:var(--ink)}\n.dg-press-head h3{margin:0;color:var(--ink);font-size:1.1875rem;line-height:1.35;letter-spacing:-.025em}\n.dg-press-head p,.dg-press-count,.dg-press-uncertain>p{font-size:.8125rem;color:var(--ink2);margin:4px 0 10px}\n.dg-press .dg-reps{margin-top:12px}\n.dg-press-card .dg-rep-title{white-space:normal;font-size:1rem;font-weight:650;line-height:1.55}\n.dg-press-quote+.dg-press-quote{margin-top:7px;padding-top:7px;border-top:1px solid var(--line2,var(--rule2))}\n.dg-press-card .dg-rep-labels{margin-top:2px}\n.dg-press-card .dg-rep-sub{margin-top:4px}\n.dg-press-link{display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--dg-rep-point,var(--accent));font-size:.8125rem;text-underline-offset:3px}\n.dg-press-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);gap:7px;margin:12px 0 7px}\n.msp .dg-press-filters{grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)}\n.dg-press-filters label{display:grid;gap:3px;min-width:0;font-size:.8125rem;color:var(--ink2)}\n.dg-press-filters :is(input,select){width:100%;min-width:0;min-height:36px;border:1px solid var(--line,var(--rule));border-radius:6px;background:var(--bg2);padding:4px 6px;color:var(--ink);font:inherit}\n.dg-press-more{min-height:40px;margin-top:8px;color:var(--ink);font:inherit}\n.dg-press-more[hidden]{display:none!important}\n.dg-press-uncertain{margin-top:12px;border-top:1px solid var(--line,var(--rule));font-size:.8125rem}\n.dg-press-uncertain>summary{padding:11px 0;cursor:pointer;color:var(--ink2);overflow-wrap:anywhere}\n@media(max-width:360px){.dg-press .dg-press-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.dg-press-filters label:nth-child(2){grid-row:2;grid-column:1/-1}}\n";document.head.append(s); }
+{ const s=document.createElement("style");s.textContent="\n.dg-reps{margin:0 0 18px;min-width:0;--dg-rep-color:var(--dg-rep-point,var(--pc,var(--accent)));color:var(--ink)}\n.dg-rep-head{display:flex;gap:8px;align-items:center;position:relative;margin-bottom:6px;min-height:36px}\n.dg-rep-head h3{margin:0;font-size:1.0625rem;line-height:1.25;letter-spacing:-.02em}\n.dg-rep-info{font-size:.8125rem;color:var(--ink2)}\n.dg-rep-info summary{display:grid;place-items:center;width:34px;min-height:34px;cursor:pointer;list-style:none;color:var(--dg-rep-color)}\n.dg-rep-info summary::-webkit-details-marker,.dg-rep-card summary::-webkit-details-marker{display:none}\n.dg-rep-info p{position:absolute;inset:100% 0 auto auto;z-index:3;max-width:340px;padding:8px 10px;margin:0;border:1px solid var(--line,var(--rule));border-radius:6px;background:var(--bg);line-height:1.5}\n.dg-rep-cards{display:grid;grid-template-columns:minmax(0,1fr);border-top:1px solid var(--line,var(--rule));border-bottom:1px solid var(--line,var(--rule))}\n.dg-rep-card{display:block;min-width:0;padding:10px 0;color:inherit;text-decoration:none;overflow-wrap:anywhere}\n.dg-rep-card+.dg-rep-card{border-top:1px solid var(--line,var(--rule))}\n.dg-rep-card summary{list-style:none;cursor:pointer}\n.msp .dg-rep-card>summary{padding:0;color:var(--ink)}\n.msp .dg-rep-info>summary{padding:0;color:var(--dg-rep-color)}\n.dg-rep-card>summary .dg-rep-title::after{content:'›';margin-inline-start:6px;color:var(--dg-rep-color);font-weight:500}\n.dg-rep-card[open]>summary .dg-rep-title::after{content:'⌄'}\n.dg-rep-title,.dg-rep-sub,.dg-rep-labels{display:block;min-width:0}\n.dg-rep-title{font-size:.9375rem;font-weight:700;line-height:1.4}\n.dg-rep-card:is(a,details):hover .dg-rep-title,.dg-rep-card[open] .dg-rep-title{color:var(--dg-rep-color);text-decoration:underline;text-underline-offset:3px}\n.dg-rep-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;color:var(--ink2);font-size:.8125rem;line-height:1.45}\n.dg-rep-labels{display:flex;flex-wrap:wrap;gap:2px 8px;margin-top:4px;color:var(--ink2);font-size:.75rem;line-height:1.4}\n.dg-rep-labels span+span::before{content:'·';margin-right:8px}\n.dg-rep-context{margin-top:8px;min-width:0;overflow-wrap:anywhere}\n.dg-rep-order{display:flex;justify-content:flex-end;align-items:center;gap:7px;margin:4px 0 8px;color:var(--ink2);font-size:.8125rem}\n.dg-rep-order select{min-height:38px;max-width:100%;color:var(--ink);border:1px solid var(--line,var(--rule));border-radius:6px;background:var(--bg2);padding:3px 6px;font:inherit}\n:is(.dg-rep-card,.dg-rep-card summary,.dg-rep-info summary,.dg-rep-order select):focus-visible{outline:2px solid var(--accent);outline-offset:2px}\n.dg-inline [data-dg-rep-bsort][hidden]{display:none!important}\n.dg-acts-proposals .item .m .tag{background:transparent;color:var(--ink2)}\n\n.dg-press{margin:0 0 24px;min-width:0;color:var(--ink)}\n.dg-press-head h3{margin:0;color:var(--ink);font-size:1.1875rem;line-height:1.35;letter-spacing:-.025em}\n.dg-press-head p,.dg-press-count,.dg-press-uncertain>p{font-size:.8125rem;color:var(--ink2);margin:4px 0 10px}\n.dg-press .dg-reps{margin-top:12px}\n.dg-press-card .dg-rep-title{white-space:normal;font-size:1rem;font-weight:650;line-height:1.55}\n.dg-press-card .dg-rep-labels{margin-top:2px}\n.dg-press-card .dg-rep-sub{margin-top:4px}\n.dg-press-link{display:block;max-width:100%;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--dg-rep-point,var(--accent));font-size:.8125rem;text-underline-offset:3px}\n.dg-press-links,.dg-press-extra-links{display:flex;align-items:baseline;gap:4px;min-width:0}\n.dg-press-links>a,.dg-press-extra-links>a,.dg-press-extra>summary{display:block;padding-block:4px}\n.dg-press-dot{color:var(--ink2);flex:none}\n.dg-press-extra{display:contents}\n.dg-press-extra>summary{display:list-item;margin-inline-start:3px;flex:none;color:var(--ink2);cursor:pointer;white-space:nowrap;font-size:.8125rem}\n.dg-press-links:has(.dg-press-extra[open]){flex-wrap:wrap}\n.dg-press-extra-links{flex:0 0 100%;flex-wrap:wrap}\n.dg-press-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr);gap:7px;margin:12px 0 7px}\n.msp .dg-press-filters{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr)}\n.dg-press-filters label{display:grid;gap:3px;min-width:0;font-size:.8125rem;color:var(--ink2)}\n.dg-press-filters :is(input,select){width:100%;min-width:0;min-height:36px;border:1px solid var(--line,var(--rule));border-radius:6px;background:var(--bg2);padding:4px 6px;color:var(--ink);font:inherit}\n.dg-press-more{min-height:40px;margin-top:8px;color:var(--ink);font:inherit}\n.dg-press-more[hidden]{display:none!important}\n.dg-press-uncertain{margin-top:12px;border-top:1px solid var(--line,var(--rule));font-size:.8125rem}\n.dg-press-uncertain>summary{padding:11px 0;cursor:pointer;color:var(--ink2);overflow-wrap:anywhere}\n@media(max-width:360px){.dg-press .dg-press-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.dg-press-filters label:nth-child(2){grid-row:2;grid-column:1/-1}}\n";document.head.append(s); }
