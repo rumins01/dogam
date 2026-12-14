@@ -1,12 +1,14 @@
-/* Anonymous aggregate counts. No SDK defaults, referrer, raw route, response, text or stored identity. */
+/* Anonymous aggregate counts. No SDK defaults, referrer, raw route, response, text or stored identity. Ad link tags (utm_*) only, per visit. */
 (function(){
   const endpoint='https://api.mixpanel.com/track';
   const token='0ae4a4cf9b65206d1af1d563565c66f6';
   let last;
+  /* 2026-12-14: 광고 효과를 소재별로 보려고 링크 꼬리표(utm_source·utm_campaign·utm_content)만 이번 방문 동안 붙여요. 영숫자·_-만 40자까지, 저장하지 않아요. */
+  const camp=(()=>{try{const q=new URLSearchParams(location.search),o={};[['utm_source','src'],['utm_campaign','camp'],['utm_content','cre']].forEach(([k,n])=>{const v=q.get(k);if(v&&/^[A-Za-z0-9_-]{1,40}$/.test(v))o[n]=v;});return o;}catch(_){return {};}})();
   const enabled=()=>{try{return localStorage.getItem('dogam.noTrack')!=='1';}catch(_){return false;}};
   function emit(event,values){
     if(!enabled())return;
-    const data=JSON.stringify([{event,properties:{token,app:'v2',...values}}]);
+    const data=JSON.stringify([{event,properties:{token,app:'v2',...camp,...values}}]);
     fetch(endpoint,{method:'POST',body:new URLSearchParams({data}),mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true}).catch(()=>{});
   }
   function screen(){
