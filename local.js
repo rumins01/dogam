@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 115;
+var LOCAL_V = 116;
 var LOCAL_P = null;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
@@ -941,9 +941,10 @@ function mTie(sc){ var r = sc.slice().sort(function(a,b){ return b.sim-a.sim; })
 /* 답한 뒤: 질문 카드가 화면 위로 올라가 있을 때만, 고정 메뉴 바로 아래로 맞춘다 (화면 맨 위에 있으면 그대로) */
 function mxScroll(){
   var el = document.querySelector('.mxwrap'); if (!el) return;
-  var t = el.querySelector('.mx-result-top h2, .mxt, .mx-list-head h2');
+  var t = document.querySelector('.mxreshd h1') || el.querySelector('.mxt, .mx-list-head h2');
   if (t){ t.setAttribute('tabindex','-1'); try{ t.focus({preventScroll:true}); }catch(e){} }
   var navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--navH')) || 105, top = el.getBoundingClientRect().top;
+  if (t?.closest('.mxreshd')) { window.scrollTo({top:0,behavior:'instant'}); return; }
   if (top >= navH + 4) return;
   window.scrollTo({top: Math.max(0, top + window.scrollY - navH - 12), behavior: 'smooth'});
 }
@@ -963,11 +964,12 @@ function drawMatch(MT, M, L, justAnswered = false){
   var phase = (!q && n) ? 'final' : (n && n%MX_PER===0 && !st.cont) ? 'result' : 'q';
   var round = phase==='q' ? Math.floor(n/MX_PER)+1 : Math.min(MX_ROUNDS, Math.ceil(n/MX_PER));
   var stepsHtml = '<p class="ui-fine">국민연금, 학교, 주거처럼 실제 본회의에서 찬반이 갈린 안건을 골랐어요. 3문항마다 내 답을 의원들의 표결과 비교해요. 공유하지 않으면 답은 이 기기에만 남아요.</p><ol class="mxsteps" aria-label="진행 단계">'+[1,2,3].map(function(r){ var done = n >= r*MX_PER || (phase==='final' && r<=round); var cur = r===round && !done; return '<li class="'+(done?'done':cur?'cur':'')+'"><b>'+r+'단계</b><span>'+(done?'완료':cur?'진행 중':'3문항')+'</span></li>'; }).join('')+'</ol>';
-  const matchIntro = phase === 'q' ? '쟁점 법안 3개에 답하고 내 선택을 의원들의 표결과 비교해요'
-    : `${nAns}건 비교${nAns < n ? ' · 모르겠어요 ' + (n - nAns) + '건 제외' : ''}`;
-  var h = '<section class="mxhero pg-hd"><h1 class="ui-h1" style="margin-bottom:2px">나와 같은 표결을 한 의원 찾기</h1><p class="ui-fine" style="margin-top:0">'+matchIntro+' · '+Math.min(round,3)+'/3단계</p></section>';
+  const stepLabel = phase==='final' ? '최종 결과' : round+'/3단계';
+  var h = phase==='q'
+    ? '<section class="mxhero pg-hd"><h1 class="ui-h1" style="margin-bottom:2px">나와 같은 표결을 한 의원 찾기</h1><p class="ui-fine" style="margin-top:0">쟁점 법안 3개에 답하고 내 선택을 의원들의 표결과 비교해요 · '+stepLabel+'</p></section>'
+    : `<header class="mxreshd pg-hd"><h1>${n}건에 답했어요 <span>· ${stepLabel}</span></h1></header>`;
   var howHtml = '';
-  let shareResult = null, comparison = null;
+  let shareResult = null, comparison = null, cohort;
   h += '<div class="mxwrap">';
   if (phase==='q'){
     var inR = n % MX_PER;
@@ -994,16 +996,18 @@ function drawMatch(MT, M, L, justAnswered = false){
     });
     var results = ranked.filter(row => row.n > 0);
     var rAns = st.order.slice((round-1)*MX_PER, round*MX_PER).filter(function(id){ return st.ans[id]===1||st.ans[id]===-1; }).length;
-    const sorted = results.slice().sort(matchCountOrder), first = sorted[0];
-    const rows = first ? sorted.filter(row => row.k === first.k) : [];
+    cohort = matchCohort(results, answered.length, false);
+    const rows = cohort.eligible.slice().sort(matchCountOrder).slice(0,10), first = rows[0];
+    const firstCount = cohort.bins[cohort.highest] || 0;
     comparison = MatchShare.compare(friend, st.ans);
-    shareResult = nAns ? {name:first?.m.name, total:nAns, same:first?.k||0, count:rows.length, comparison,
+    shareResult = nAns ? {name:first?.m.name, total:nAns, same:first?.k||0, count:firstCount, comparison, final:fin,
       profile:first ? {rows, answered, answers:st.ans, members:M.list, meta:M.meta} : null} : null;
-    h += '<div class="mx-result-top"><div class="mxreshd"><h2 class="ui-h1" style="margin:8px 0 2px">'+n+'건에 답했어요</h2><div class="ui-fine" style="margin-top:0">'+(fin?'최종 결과':round+'단계 결과')+(nAns<n?' · 모르겠어요 '+(n-nAns)+'건은 빼고 비교했어요':'')+'</div>';
-    h += '</div>';
+    h += '<div class="mx-result-top">';
+    if (comparison) h += MatchShare.compareLine(comparison);
+    if (nAns && nAns<n) h += `<p class="mx-result-excluded">모르겠어요 ${n-nAns}건은 빼고 비교했어요.</p>`;
+    h += MatchRank.rankCard(rows,cohort,fin);
+    if (!fin) h += MatchRank.next(round,firstCount);
     if (shareResult) h += MatchShare.card(shareResult);
-    if (!fin) h += matchContinue(tie);
-    if (!nAns && comparison) h += MatchShare.compareLine(comparison);
     if (!nAns) h += '<h2 class="mxt">아직 찬성·반대로 고른 법안이 없어요</h2><p class="muted">'+(fin?'모르겠어요만 고르면 비교할 수 없어요. 마지막 문항을 다시 답하거나 처음부터 다시 해 주세요.':'모르겠어요만 고르면 비교할 수 없어요. 다음 3문항에서 하나라도 찬성이나 반대를 골라 주세요.')+'</p>';
     h += '</div>';
     if (nAns) {
@@ -1051,12 +1055,17 @@ function drawMatch(MT, M, L, justAnswered = false){
   }
   h += '</div>';
   APP.innerHTML = '<section class="pg" data-pg="match" data-notrack>'+h+'<div class="pg-detail" data-empty="1"></div></section>';
+  const matchPage = APP.querySelector('[data-pg="match"]');
   if (phase==='q' && n===0) window.dgTrack?.('quiz_started');
   if (phase!=='q') {
     if (justAnswered) window.dgTrack?.('quiz_round_completed', {round,decided_n:nAns,tie_n:tie,top_same:shareResult?.same||0});
     window.dgTrack?.('quiz_result_viewed', {round,final:phase==='final'});
     if (comparison) window.dgTrack?.('friend_compare_viewed',{both_n:comparison.both,same_n:comparison.same});
-    if (shareResult) MatchShare.bind(APP.querySelector('.mx-share'),MT.bills,st,shareResult,phase,round);
+    if (shareResult) MatchShare.bind(matchPage.querySelector('.mx-share'),MT.bills,st,shareResult,phase,round,matchPage.querySelector('.mx-rank'));
+    MatchRank.bind(matchPage,APP,placement => {
+      window.dgTrack?.('quiz_more_clicked',{from_round:round,placement});
+      st.cont=true; save(st); drawMatch(MT,M,L); mxScroll();
+    });
   }
   APP.querySelectorAll('.mxb').forEach(function(b){ b.addEventListener('click', function(){
     if (!q || st.order.includes(q.id)) return;
@@ -1064,10 +1073,7 @@ function drawMatch(MT, M, L, justAnswered = false){
     window.dgTrack?.('quiz_answered',{q_no:st.order.length,round,kind:answer===0?'unsure':'decided'});
     drawMatch(MT,M,L,true); mxScroll();
   }); });
-  if (phase!=='q' && nAns) bindMatchResults(results,answered,st);
-  APP.querySelector('[data-more]')?.addEventListener('click',function(){
-    window.dgTrack?.('quiz_more_clicked',{from_round:round}); st.cont=true; save(st); drawMatch(MT,M,L); mxScroll();
-  });
+  if (phase!=='q' && nAns) bindMatchResults(results,answered,st,cohort);
   APP.querySelector('#mxUndo')?.addEventListener('click',function(){
     window.dgTrack?.('quiz_undo',{q_no:st.order.length}); const id=st.order.pop(); if(id)delete st.ans[id];
     st.cont=false; save(st); drawMatch(MT,M,L); mxScroll();
@@ -1086,13 +1092,6 @@ function drawMatch(MT, M, L, justAnswered = false){
   }); });
 }
 function matchCountOrder(a,b){return b.k-a.k||b.sim-a.sim||b.n-a.n||a.m.name.localeCompare(b.m.name,'ko');}
-function matchContinue(tie) {
-  return `<section class="mx-next" aria-label="다음 문항">
-    <h3 class="mx-next-title">더 정확하게 찾아보기</h3>
-    <p>지금 비슷한 의원 ${tie}명 · 3문항 더 답하면 좁혀져요</p>
-    <button class="ui-btn pri" type="button" data-more="1">3문항 더 답하기 <span aria-hidden="true">→</span></button>
-  </section>`;
-}
 
 const matchMarks = {
   same: ['✓', '같은 선택'], diff: ['×', '다른 선택'],
@@ -1219,7 +1218,7 @@ function mRow(row, answered, state, {eager = false, rank = 0} = {}) {
   </details>`;
 }
 
-function bindMatchResults(rows, answered, state) {
+function bindMatchResults(rows, answered, state, all) {
   const count = answered.length;
   const overview = APP.querySelector('.mx-overview');
   const list = APP.querySelector('.mxres2');
@@ -1228,7 +1227,6 @@ function bindMatchResults(rows, answered, state) {
   const initialLimit = () => compact() ? 3 : 10;
   let complete = false, filter = null, weighted = false, memberDetails = false, limit = initialLimit();
   let voteScope = 'all';
-  const all = matchCohort(rows, count, false);
   const full = matchCohort(rows, count, true);
 
   function drawOverview() {

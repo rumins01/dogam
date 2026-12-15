@@ -5,13 +5,12 @@ const MatchProfile = (() => {
   const clamp = n => Math.max(0, Math.min(100, n));
   const range = values => values.length ? [Math.min(...values), Math.max(...values)] : null;
 
-  function portrait(m, large = false) {
-    const box = large ? 'mxp-photo' : 'mxp-thumb';
-    return m.ph ? `<img class="${box}" src="local/${esc(m.ph)}" alt="${large ? esc(m.name)+' 의원 사진' : ''}" width="${large ? 88 : 24}" height="${large ? 108 : 30}" decoding="async">`
-      : `<span class="${box}" aria-hidden="true">${esc(m.name.charAt(0))}</span>`;
+  function portrait(m) {
+    return m.ph ? `<img class="mxp-photo" src="local/${esc(m.ph)}" alt="${esc(m.name)} 의원 사진" width="88" height="108" decoding="async">`
+      : `<span class="mxp-photo" aria-hidden="true">${esc(m.name.charAt(0))}</span>`;
   }
 
-  function head(row, {answered, answers, title, name}) {
+  function head(row, {answered, answers, title, name, rows}) {
     const {m, j, k} = row;
     const party = PCL[m.party] ? m.party : '무소속';
     const marks = answered.map(bill => {
@@ -21,8 +20,8 @@ const MatchProfile = (() => {
       const label = `${bill.position}번 ${bill.title || bill.name}: 나 ${answer === 1 ? '찬성' : '반대'}, 의원 ${vote} · ${text}`;
       return `<span class="mx-mark mx-mark--${mark}" role="img" title="${esc(label)}" aria-label="${esc(label)}">${icon}</span>`;
     }).join('');
-    return `<div class="mxp-identity">${portrait(m,true)}<div>
-      <h3 id="mxShareTitle">${esc(title)}<strong>${esc(name(m.name))}</strong></h3>
+    return `<div class="mxp-identity">${portrait(m)}<div>
+      <h3 id="mxShareTitle">${esc(k===rows[0].k ? title : '나와 비슷하게 투표한 국회의원')}<strong>${esc(name(m.name))}</strong></h3>
       <p class="mxp-party" style="--mxp-party:${PCL[party]};--mxp-party-dark:${PCD[party]}">${esc(m.party)}</p>
       <p class="mxp-meta">${esc([m.prop ? '비례대표' : m.dist,m.reele].filter(Boolean).join(' · '))}</p>
       ${m.cmt ? `<p class="mxp-meta">${esc(m.cmt.replace(/,\s*/g,' · '))}</p>` : ''}
@@ -37,10 +36,7 @@ const MatchProfile = (() => {
 
   function render(profile) {
     const {rows} = profile;
-    const ties = rows.length > 1 ? `<div class="mxp-ties" role="group" aria-label="같은 선택 수인 의원">
-      ${rows.slice(0,8).map(({m},i) => `<button type="button" class="ui-btn" data-mxp-rank="${i+1}" aria-pressed="${i === 0}">${portrait(m)}${esc(m.name)}</button>`).join('')}
-      ${rows.length > 8 ? `<span>외 ${rows.length-8}명</span>` : ''}</div>` : '';
-    return `${ties}<div class="mxp-layout">
+    return `<div class="mxp-layout">
       <div class="mxp-overview" data-mxp-head>${head(rows[0],profile)}</div>
       <div class="mxp-data" aria-busy="true">
         <div data-mxp="stats">${loading(3,'mxp-stats')}</div>
@@ -117,7 +113,7 @@ const MatchProfile = (() => {
     }).join('')}</ul></section>`;
   }
 
-  function bind(root, profile) {
+  function bind(root, profile, rankList) {
     const host = root.querySelector('.mxp-data');
     const blocks = [['stats',4,'mxp-stats',stats],['laws',3,'mxp-laws',(_,slice) => laws(slice)],['speech',2,'mxp-speech',speech]];
     const {meta, members, rows} = profile;
@@ -139,12 +135,12 @@ const MatchProfile = (() => {
       });
       host.setAttribute('aria-busy','false');
     }
-    root.addEventListener('click', event => {
+    rankList?.addEventListener('click', event => {
       const chip = event.target.closest('[data-mxp-rank]');
       if (!chip) return;
       const rank = Number(chip.dataset.mxpRank), next = rank-1;
       if (next === index || !rows[next]) return;
-      root.querySelector(`[data-mxp-rank="${index+1}"]`).setAttribute('aria-pressed','false');
+      rankList.querySelector(`[data-mxp-rank="${index+1}"]`).setAttribute('aria-pressed','false');
       chip.setAttribute('aria-pressed','true');
       index = next;
       const row = rows[index];

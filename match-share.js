@@ -78,13 +78,12 @@ const MatchShare = (() => {
     return {...result.profile,title:label(result),name:name => name};
   }
   function card(result) {
-    const {name,total,same,count,comparison,profile} = result;
+    const {name,total,same,count,profile,final} = result;
     const content = profile ? MatchProfile.render(profileView(result)) : `<h3 id="mxShareTitle">${label({total,same})}<strong>${esc(who({name,count}))}</strong></h3><p class="mx-share-count">${total}건 중 ${same}건 같은 선택</p>`;
-    return `<section class="mx-share rule-card" aria-labelledby="mxShareTitle">
+    return `<section class="mx-share rule-card" id="mxProfile" aria-labelledby="mxShareTitle">
       ${content}
-      ${compareLine(comparison)}
-      <div class="mx-share-actions">
-        <button class="ui-btn pri" type="button" data-mx-share="native">친구에게 공유하기</button>
+      <div class="mx-share-actions${final?'':' secondary'}" role="group" aria-label="결과 친구에게 보내기">
+        <button class="ui-btn${final?' pri':''}" type="button" data-mx-share="native">${final?'친구에게 공유하기':'결과 친구에게 보내기'}</button>
         <button class="ui-btn" type="button" data-mx-share="image">스토리 이미지</button>
         <button class="footnote-btn mx-share-copy" type="button" data-mx-share="copy">링크 복사</button>
       </div>
@@ -134,9 +133,9 @@ const MatchShare = (() => {
     anchor.href=object;anchor.download='정치인-도감-퀴즈.png';document.body.append(anchor);anchor.click();anchor.remove();
     setTimeout(()=>URL.revokeObjectURL(object),30000);
   }
-  function bind(root,bills,state,result,placement,round) {
+  function bind(root,bills,state,result,placement,round,rankList) {
     if(!root)return;
-    if(result.profile) MatchProfile.bind(root,profileView(result));
+    if(result.profile) MatchProfile.bind(root,profileView(result),rankList);
     let busy=false, image;
     const imageButton=root.querySelector('[data-mx-share="image"]');
     const prepare=()=>image||=(story(result).then(blob=>({blob}),error=>({error})));

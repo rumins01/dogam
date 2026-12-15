@@ -6,7 +6,7 @@
     page_viewed:{}, screen_viewed:{screen:'word',tab:'word'}, nav_action:{action:['menu_open','menu_destination'],screen:'word'},
     quiz_started:{entry:['ad','share','organic']}, quiz_answered:{q_no:'number',round:'number',kind:['decided','unsure']},
     quiz_round_completed:{round:'number',decided_n:'number',tie_n:'number',top_same:'number'}, quiz_result_viewed:{round:'number',final:'boolean'},
-    quiz_more_clicked:{from_round:'number'},
+    quiz_more_clicked:{from_round:'number',placement:['inline','sticky']},
     share_clicked:{method:['native','copy','image'],placement:['result','final'],round:'number',sent_share_id:'share'},
     share_completed:{method:['native','copy','image'],round:'number',sent_share_id:'share'}, share_cancelled:{method:['native','copy','image'],round:'number'},
     friend_compare_viewed:{both_n:'number',same_n:'number'}, result_member_clicked:{rank:'number'}, result_profile_switched:{rank:'number'}, result_local_rep_clicked:{},
