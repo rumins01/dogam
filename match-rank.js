@@ -14,7 +14,7 @@ const MatchRank = (() => {
         <span class="mxr-place">${joint?'공동 ':''}${rank}</span>${m.ph ? `<img class="mxr-face" src="local/${esc(m.ph)}" alt="" width="36" height="36" decoding="async">` : '<span class="mxr-face"></span>'}
         <strong>${esc(m.name)}</strong><span class="mxr-party mxp-party" style="--mxp-party:${PCL[party]};--mxp-party-dark:${PCD[party]}">${esc(m.party)}</span>
         <span class="mxr-choice" aria-hidden="true"><span class="mxr-cells${count>5?' compact':''}">${matches}</span><b>${k}/${count}</b></span>
-      </button></li>`;
+      </button>${starButton(m)}</li>`;
     }).join('');
     return `<section class="mx-rank rule-card" aria-labelledby="mxRankTitle"><h2 id="mxRankTitle">나와 비슷하게 투표한 의원</h2>
       <div class="mxr-dist" role="group" aria-label="같은 선택 건수 분포 · ${eligible.length}명">

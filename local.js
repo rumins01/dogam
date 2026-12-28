@@ -1082,6 +1082,7 @@ function drawMatch(MT, M, L, justAnswered = false){
     window.dgTrack?.('quiz_result_viewed', {round,final:phase==='final'});
     if (comparison) window.dgTrack?.('friend_compare_viewed',{both_n:comparison.both,same_n:comparison.same});
     if (shareResult) MatchShare.bind(matchPage.querySelector('.mx-share'),MT.bills,st,shareResult,phase,round,matchPage.querySelector('.mx-rank'));
+    matchPage.addEventListener('click', event => { const star = event.target.closest('.mx-star'); if (star) toggleStar(star.dataset.star); });
     MatchRank.bind(matchPage,APP,placement => {
       window.dgTrack?.('quiz_more_clicked',{from_round:round,placement});
       st.cont=true; save(st); drawMatch(MT,M,L); mxScroll();
@@ -1378,7 +1379,20 @@ function lsArr(k){
     return [...new Set(a)].filter(cd=>typeof cd==='string' && (!MEMBERS || MEMBERS.list.some(m=>m.cd===cd))).slice(0,3);
   }catch(e){ return []; }
 }
-function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} if (k===STAR_K) syncFinderCards(); }
+function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} if (k===STAR_K){ syncFinderCards(); syncStars(); } }
+/* 나와 같은 표결의 별표. 순위 줄과 의원 카드에 같은 의원이 함께 나와서, 어디서 바꾸든 모두 맞춘다 */
+function starButton(m, text){
+  var on = lsArr(STAR_K).includes(m.cd);
+  return '<button type="button" class="mx-star'+(text ? ' ui-btn' : '')+'" data-star="'+esc(m.cd)+'" aria-pressed="'+on+'"'+(text ? '' : ' aria-label="'+esc(m.name)+' 관심 의원"')+'>'+UI.STAR_SVG(false)+(text ? '<span>'+(on ? '관심 의원에 담음' : '관심 의원 담기')+'</span>' : '')+'</button>';
+}
+function syncStars(){
+  var stars = lsArr(STAR_K);
+  document.querySelectorAll('.mx-star').forEach(function(b){ var on = stars.includes(b.dataset.star), t = b.querySelector('span'); b.setAttribute('aria-pressed', on); if (t) t.textContent = on ? '관심 의원에 담음' : '관심 의원 담기'; });
+}
+function toggleStar(cd){
+  var st = lsArr(STAR_K), i = st.indexOf(cd); if (i>=0) st.splice(i,1); else st.push(cd);
+  lsSet(STAR_K, st); ENG.dirty = true; UI.toast(i<0 ? '관심 의원에 담았어요' : '관심 의원에서 뺐어요');
+}
 /* 재산(천원) → 원 표기. 1억~100억은 소수 한 자리(엔진 상세의 4.5억과 맞춤) */
 function amanW(v){ var w = (v||0)*1000, a = Math.abs(w); if (a >= 1e8 && a < 1e10) return (w<0?"-":"")+(Math.round(a/1e7)/10).toString()+"억원"; return fmtWon(w); }
 var CHO = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
@@ -1566,7 +1580,7 @@ function syncFinderCards(){
     card.querySelector('small').textContent=x.note;
   });
 }
-addEventListener('storage',event=>{ if(event.key===null||event.key===STAR_K||event.key===MKEY)syncFinderCards(); });
+addEventListener('storage',event=>{ if(event.key===null||event.key===STAR_K||event.key===MKEY)syncFinderCards(); syncStars(); });
 const recCount=n=>Number.isSafeInteger(n)&&n>=0?n.toLocaleString('ko-KR')+'건':'';
 const recDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)?'최신 '+Number(d.slice(5,7))+'.'+Number(d.slice(8)):'';
 function fillRecordCards(root,owner,L){

@@ -777,6 +777,15 @@ body.eng-on footer,body.eng-on main#app{display:none}
 .mxr-legend .top {color:var(--accent);font-weight:750}
 .mxr-list {list-style:none;margin:0;padding:0;border-block:1px solid var(--rule)}
 .mxr-list li+li:not([hidden]) {border-top:1px solid var(--rule)}
+.mxr-list li:not([hidden]) {display:grid;grid-template-columns:minmax(0,1fr) 44px}
+.mx-star {color:var(--ink2);cursor:pointer}
+.mx-star svg {flex:none;width:20px;height:20px}
+.mx-star[aria-pressed=true] svg {color:#E0A100;fill:currentColor}
+.mxr-list .mx-star {display:grid;place-items:center;min-height:44px;padding:0;border:0;background:none}
+.mxr-list .mx-star:hover {color:var(--ink)}
+.mxr-list .mx-star:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+.mxr-row[aria-pressed=true]+.mx-star {background:var(--accent-soft)}
+.mxp-overview .mx-star {display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-top:12px;font-size:14px;color:var(--ink)}
 .mxr-row {display:grid;grid-template-columns:34px 36px minmax(30px,1fr) minmax(0,auto) auto;align-items:center;gap:6px;min-height:44px;width:100%;padding:3px 4px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;white-space:nowrap}
 .mxr-row[aria-pressed=true] {background:var(--accent-soft)}
 .mxr-row:hover {background:var(--bg2)}
@@ -816,6 +825,13 @@ body.sheet-on .mx-sticky-more,body:has(#dc-panel[open]) .mx-sticky-more {visibil
   .mxr-cells.compact {gap:1px}
 }
 .mx-share.rule-card {margin:0;padding:clamp(13px,3vw,22px);border-top:3px solid var(--accent);min-width:0}
+@media(max-width:480px) {
+  .mxr-row {grid-template-columns:32px 36px minmax(0,1fr) auto;gap:0 6px}
+  .mxr-row>:is(.mxr-place,.mxr-face,.mxr-choice) {grid-row:1/3}
+  .mxr-row>:is(strong,.mxr-party) {grid-column:3;line-height:1.3}
+  .mxr-row>.mxr-choice {grid-column:4}
+}
+@media(max-width:359px) {.mxr-cells {display:none}}
 .mx-share h3 {margin:0;color:var(--ink2);font-size:15px;line-height:1.45;letter-spacing:-.02em}
 .mx-share h3 strong {display:block;margin-top:3px;color:var(--ink);font-size:clamp(26px,5vw,34px);line-height:1.22}
 .mx-share-count {margin:6px 0 0;font-size:14px;color:var(--ink2)}
@@ -1580,8 +1596,8 @@ html[data-ui=web] header.top:has(#iaMenu) #iaMenu{flex:none}
       return runScript(text[0]);
     }).then(function(){
       // 동시에 내려받되 의존하는 순서대로 실행한다. 부분 로드 후 재시도는 새 문서에서 한다.
-      const files=['viz.js?v=10','ui.js?v=51','ui-app.js?v=16','ui-web.js?v=21','match-questions.js?v=3','match-share.js?v=3','match-profile.js?v=6','match-rank.js?v=1',
-        'member-speech.js?v=5','member-assets.js?v=4','member-news.js?v=4','member-records.js?v=2','member-leadership.js?v=1','local.js?v=141','directory.js?v=1',
+      const files=['viz.js?v=10','ui.js?v=51','ui-app.js?v=16','ui-web.js?v=21','match-questions.js?v=3','match-share.js?v=3','match-profile.js?v=7','match-rank.js?v=2',
+        'member-speech.js?v=5','member-assets.js?v=4','member-news.js?v=4','member-records.js?v=2','member-leadership.js?v=1','local.js?v=142','directory.js?v=1',
         'front.js?v=2','home.js?v=3','fx_report.js?v=13','fx_budget.js?v=15','fx_council.js?v=12','app.js?v=135'];
       function script(src, independent=false){
         return new Promise(function(resolve,reject){

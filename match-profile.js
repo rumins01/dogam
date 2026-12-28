@@ -27,7 +27,8 @@ const MatchProfile = (() => {
       ${m.cmt ? `<p class="mxp-meta">${esc(m.cmt.replace(/,\s*/g,' · '))}</p>` : ''}
     </div></div>
     <p class="mx-share-count">${answered.length}건 중 ${k}건 같은 선택</p>
-    <div class="mxp-marks mx-marks" role="group" aria-label="내가 찬반을 선택한 문항별 비교" style="--mx-columns:${answered.length}">${marks}</div>`;
+    <div class="mxp-marks mx-marks" role="group" aria-label="내가 찬반을 선택한 문항별 비교" style="--mx-columns:${answered.length}">${marks}</div>
+    ${starButton(m,true)}`;
   }
 
   function loading(count, layout) {
