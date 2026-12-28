@@ -115,12 +115,16 @@ function tags(x, D, current){
 }
 /* 발언마다 태그가 맞는지 한 번만 본다 */
 const tagged = (x, tag) => { const z = x.z ||= new Map(); if (!z.has(tag)) z.set(tag,H().fits(x.b,x.a,tag)); return z.get(tag); };
-/* 지금 화제. 화제가 아닌 태그를 골랐으면 맨 앞에 붙여 무엇을 골랐는지 보이게 한다 */
-function hotRow(D, tag, count){
-  const list = tag && !D.hot.includes(tag) ? [tag,...D.hot] : D.hot; if (!list.length) return '';
-  const days = D.hot.length ? Math.round((Date.parse(D.span.to)-Date.parse(D.span.from))/864e5)+1 : 0;
-  return `<div class="sp-hot"><p><b>${days ? '지금 화제' : '해시태그'}</b>${days ? ` 최근 ${days}일에 부쩍 많이 나온 말` : ''}</p><div class="ui-fchips pr-chips" role="group" aria-label="해시태그">${list.map(t =>
-    `<button class="ui-fchip${t===tag ? ' on' : ''}" type="button" data-tag="${esc(t.n)}" aria-pressed="${t===tag}">${esc(H().label(t))} <span>${num(count(t))}</span></button>`).join('')}</div></div>`;
+/* 지금 화제 패널. 숫자는 눌렀을 때 나오는 건수, 막대는 화제가 뜬 기간에 말한 사람 수다. 화제가 아닌 태그를 골랐으면 머리글 옆에 따로 보여 준다 */
+const RISE = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M2.5 14.5 7.5 9.5l3.5 3.5 6-6.5M12.5 6.5H17V11"/></svg>';
+function topicPanel(D, tag, count){
+  const own = tag && !D.hot.includes(tag); if (!own && !D.hot.length) return '';
+  const days = D.hot.length ? Math.round((Date.parse(D.span.to)-Date.parse(D.span.from))/864e5)+1 : 0, most = Math.max(1,...D.hot.map(t => t.w||0));
+  const press = t => `type="button" data-tag="${esc(t.n)}" aria-pressed="${t===tag}"`, name = t => esc(H().label(t).slice(1));
+  const tile = t => `<button class="sp-topic" ${press(t)}><span class="sp-topic-name"><i aria-hidden="true">#</i>${name(t)}</span><span class="sp-topic-n">${num(count(t))}건</span>${t.w ? `<span class="sp-topic-bar" aria-hidden="true"><i style="width:${Math.round(t.w/most*100)}%"></i></span><span class="sp-topic-w"><span class="sr">최근 ${days}일에 </span>${num(t.w)}명</span>` : ''}</button>`;
+  return `<section class="sp-hot" aria-label="${days ? '지금 화제' : '해시태그'}"><header>${days ? RISE+`<h2>지금 화제</h2><p>부쩍 늘어난 말 · 막대는 최근 ${days}일에 말한 사람</p>` : '<h2>해시태그</h2>'}`
+    +(own ? `<button class="ui-fchip on sp-own" ${press(tag)}>${esc(H().label(tag))} <span>${num(count(tag))}</span></button>` : '')
+    +`</header>${days ? `<div class="sp-topics" role="group" aria-label="지금 화제">${D.hot.map(tile).join('')}</div>` : ''}</section>`;
 }
 function card(x, terms, D, current){
   const {mark, quote, day, out} = P(), w = x.w, hit = terms.length || current ? x.s.filter(s => P().matches(s,terms) && (!current || H().has(s,current.m))) : [], said = hit.length ? hit : x.s.slice(0,1);
@@ -132,7 +136,7 @@ function card(x, terms, D, current){
 /* 한 줄로 밀어 고르는 분야 줄: 보던 자리를 지키고, 고른 분야가 가려졌으면 보이게 한다 */
 function showField(row, slid){
   row.scrollLeft = slid;
-  const on = row.querySelector('.on'); if (!on) return;
+  const on = row.querySelector('.on,[aria-pressed=true]'); if (!on) return;
   const a = on.getBoundingClientRect(), b = row.getBoundingClientRect();
   if (a.left<b.left+16 || a.right>b.right-16) row.scrollLeft += a.left-b.left-(b.width-a.width)/2;
 }
@@ -189,12 +193,12 @@ function mount(root, D, query){
     const total = (r,f) => r===MEMBER && known ? (f<0 ? D.top.n : D.top.f[f]) : f<0 ? found[r].length : bits(found[r],f);
     const inRole = role<0 ? [0,1,2,3] : [role];
     const count = FIELDS.map((k,i) => [k, inRole.reduce((s,r) => s+total(r,i), 0)]);
-    const inField = x => field<0 || x.f>>field&1, slidHot = part('hot').querySelector('.pr-chips')?.scrollLeft||0;
-    part('hot').innerHTML = hotRow(D, tag, t => inRole.reduce((s,r) => s+(r===MEMBER && partial && !terms.length && field<0 && 'c' in t ? t.c : said[r].filter(x => inField(x) && tagged(x,t)).length), 0));
-    if (part('hot').firstElementChild) showField(part('hot').querySelector('.pr-chips'), slidHot);
-    const slid = part('fields').firstElementChild?.scrollLeft||0;
-    part('fields').innerHTML = chips('field','분야',count,FIELDS[field]||'');
-    showField(part('fields').firstElementChild, slid);
+    const inField = x => field<0 || x.f>>field&1, slidHot = part('hot').querySelector('.sp-topics')?.scrollLeft||0;
+    part('hot').innerHTML = topicPanel(D, tag, t => inRole.reduce((s,r) => s+(r===MEMBER && partial && !terms.length && field<0 && 'c' in t ? t.c : said[r].filter(x => inField(x) && tagged(x,t)).length), 0));
+    const topics = part('hot').querySelector('.sp-topics'); if (topics) showField(topics, slidHot);
+    const slid = part('fields').querySelector('.pr-chips')?.scrollLeft||0;
+    part('fields').innerHTML = '<div class="sp-fields"><b aria-hidden="true">분야</b>'+chips('field','분야',count,FIELDS[field]||'')+'</div>';
+    showField(part('fields').querySelector('.pr-chips'), slid);
     const each = ROLES.map((x,r) => [x.name,total(r,field),D.rows[r]]), sum = inRole.reduce((s,r) => s+each[r][1], 0);
     if (wants){
       /* 더 보기로 늘릴 때는 보던 목록을 그대로 둔다 */
@@ -268,5 +272,5 @@ function render(app, fallback){
     root.querySelector('button').addEventListener('click', () => render(app,fallback));
   });
 }
-window.DogamSpeech = {render, order:{spread,inTurn,newest}};
+window.DogamSpeech = {render, topicPanel, order:{spread,inTurn,newest}};
 })();

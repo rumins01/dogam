@@ -218,10 +218,42 @@ html[data-ui] #app .pg.speech{display:block;max-width:none}
 html[data-ui=app] .speech>.rec-title{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;margin:0}
 .speech .rec-switch a{min-width:44px;justify-content:center}
 .speech .pr-search{margin:10px 0 0}
-.sp-hot{margin-top:14px}
-.sp-hot>p{margin:0;color:var(--ink2);font-size:14px;line-height:1.5}
-.sp-hot>p b{margin-right:4px;color:var(--ink);font-size:15px;font-weight:700}
-html[data-ui] #app .speech .sp-hot .pr-chips{margin-top:6px}
+/* 지금 화제: 명부의 나를 기준으로 찾는 카드(.rec-finder)와 같은 옅은 강조 바탕. 아래 분야 칩은 바탕 없이 두어 둘을 나눈다 */
+.speech [data-part=hot]{container-type:inline-size}
+.speech .sp-hot{margin:14px 0 0;padding:14px;border:1px solid color-mix(in srgb,var(--accent) 34%,var(--rule));border-radius:var(--r);background:color-mix(in srgb,var(--accent) 7%,var(--panel))}
+.sp-hot>header{display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px}
+.sp-hot>header svg{flex:none;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sp-hot h2{margin:0;color:var(--ink);font-size:17px;font-weight:750;line-height:1.3;letter-spacing:-.02em}
+.sp-hot>header p{margin:0 0 0 3px;color:var(--ink2);font-size:14px;line-height:1.5}
+html[data-ui] #app .speech .sp-own{margin-left:auto;padding-inline:12px}
+.sp-own span{font-weight:500;font-variant-numeric:tabular-nums}
+.sp-topics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.sp-topic{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;gap:7px 8px;min-width:0;min-height:68px;padding:10px 12px;border:1px solid var(--rule);border-radius:var(--r);background:var(--panel);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.sp-topic-name{overflow:hidden;font-size:16px;font-weight:700;line-height:1.3;letter-spacing:-.025em;text-overflow:ellipsis;white-space:nowrap}
+.sp-topic-name i{margin-right:1px;color:var(--accent);font-style:normal}
+.sp-topic-n,.sp-topic-w{color:var(--ink2);font-size:13px;line-height:1.3;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sp-topic .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sp-topic-bar{height:4px;border-radius:2px;background:color-mix(in srgb,var(--accent) 16%,var(--panel));overflow:hidden}
+.sp-topic-bar i{display:block;height:100%;border-radius:2px;background:var(--accent)}
+.sp-topic:hover{border-color:var(--accent)}
+.sp-topic[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--panel));box-shadow:inset 0 0 0 1px var(--accent)}
+.sp-topic[aria-pressed=true] :is(.sp-topic-name,.sp-topic-n,.sp-topic-w){color:var(--accent)}
+.sp-topic:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sp-fields{display:flex;align-items:center;gap:12px;min-width:0;margin-top:12px}
+.sp-fields>b{flex:none;color:var(--ink);font-size:14px;font-weight:700}
+.sp-fields>.pr-chips{flex:1;min-width:0}
+/* 좁으면 두 줄로 놓고 옆으로 민다 */
+@container(max-width:760px){
+  .speech .sp-hot{padding:12px 0 12px 12px}
+  .sp-hot>header{padding-right:12px}
+  .sp-hot>header p{flex-basis:100%;margin:0;font-size:13px}
+  .sp-topics{grid-template:repeat(2,auto)/none;grid-auto-flow:column;grid-auto-columns:152px;gap:6px;margin-top:10px;padding:2px 12px 2px 0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+  .sp-topics::-webkit-scrollbar{display:none}
+  .sp-topic{min-height:62px;padding:8px 10px}
+  .sp-topic-name{font-size:15px}
+  .sp-topic-n,.sp-topic-w{font-size:12px}
+  .sp-topic:focus-visible{outline-offset:-2px}
+}
 .sp-tags{display:flex;flex-wrap:wrap;gap:0 12px;margin:-2px 0 -8px}
 .sp-tag{display:inline-flex;align-items:center;min-width:44px;min-height:44px;padding:0;border:0;background:none;color:var(--ink2);font:inherit;font-size:14px;font-weight:500;cursor:pointer}
 .sp-tag.hot,.sp-tag[aria-pressed=true]{color:var(--accent);font-weight:650}
@@ -252,5 +284,6 @@ html[data-ui] #app .speech .sp-deep{display:inline-flex;align-items:center;min-h
 .sp-each span{white-space:nowrap}
 /* 앱에서는 분야를 한 줄로 밀어 고른다. 세 줄로 쌓이면 첫 발언이 화면 밖으로 밀린다 */
 html[data-ui=app] #app .pg.speech .pr-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px}
+html[data-ui=app] #app .pg.speech .sp-fields .pr-chips{margin-left:0;padding-left:0}
 html[data-ui=app] .speech .pr-chips::-webkit-scrollbar{display:none}
 html[data-ui=app] #app .pg.speech .pr-chips .ui-fchip{flex:none}

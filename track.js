@@ -206,7 +206,7 @@
       const live=mark.isConnected?mark:id&&document.querySelector((star?'[data-star="':'[data-cmp="')+CSS.escape(id)+'"]');
       if(live)emit('save_toggled',{what:star?'star':'compare',kind:mark.id==='lsStar'||/^[hg]\|/.test(id||'')?'leader':'member',on:live.hasAttribute('aria-pressed')?live.getAttribute('aria-pressed')==='true':live.classList.contains('on')});
     },60);
-    if(hit.matches('.ui-fchips button,.pr-chips button,.chiprow .chip,.chiprow button,.pr-chips a,.sp-tag'))emit('filter_used',{...view.at,kind:'chip'});
+    if(hit.matches('.ui-fchips button,.pr-chips button,.chiprow .chip,.chiprow button,.pr-chips a,.sp-tag,.sp-topic,.sp-own'))emit('filter_used',{...view.at,kind:'chip'});
     else if(hit.matches('.seg2 button,.ui-seg button,#hlseg button,.ui-seg a'))emit('filter_used',{...view.at,kind:'segment'});
     const what=hit.id==='themeBtn'?'theme':/share|copy|copylink/i.test(hit.id)&&!hit.closest('.mx-share')?'link_copy':hit.dataset.a==='print'?'print':/more$/i.test(hit.id)||hit.closest('#hqmorew,#plmore')?'more':hit.matches('.ui-info')?'info':hit.matches('a[download],#dgCsv')?'file':'';
     if(what)emit('ui_used',{what});
