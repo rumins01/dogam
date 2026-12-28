@@ -1378,7 +1378,7 @@ function lsArr(k){
     return [...new Set(a)].filter(cd=>typeof cd==='string' && (!MEMBERS || MEMBERS.list.some(m=>m.cd===cd))).slice(0,3);
   }catch(e){ return []; }
 }
-function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} if (k===STAR_K) syncFinderCards(); }
 /* 재산(천원) → 원 표기. 1억~100억은 소수 한 자리(엔진 상세의 4.5억과 맞춤) */
 function amanW(v){ var w = (v||0)*1000, a = Math.abs(w); if (a >= 1e8 && a < 1e10) return (w<0?"-":"")+(Math.round(a/1e7)/10).toString()+"억원"; return fmtWon(w); }
 var CHO = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
@@ -1475,10 +1475,40 @@ const recordCardEntries = {
 };
 function hubEntries(owner){
   const links=recordCardEntries[owner].map(([kind,id,title])=>UI.recordCard({kind,place:owner,id,title}));
-  const shortcuts=owner!=='asm'?'':'<div class="rec-shortcuts"><a href="'+navHref('matching')+'" data-nav="matching">나와 같은 표결을 한 의원 찾기'+UI.CHEV+'</a><a href="'+navHref('favorites')+'" data-nav="favorites">관심 의원'+UI.CHEV+'</a></div>';
+  const finder=owner==='asm'?'<div class="rec-grid rec-finder" aria-label="나에게 맞는 의원 찾기" role="group">'+finderCard('matching')+finderCard('favorites')+'</div>':'';
   // Directory.mount moves the old mast slot; keep it empty so records stay below search.
-  return '<span class="hub-rec" hidden></span>'+'<div class="rec-grid" aria-label="기록 찾기" role="group">'+links.join('')+'</div>'+shortcuts;
+  return '<span class="hub-rec" hidden></span>'+'<div class="rec-grid" aria-label="기록 찾기" role="group">'+links.join('')+'</div>'+finder;
 }
+/* 나에게 맞는 의원 찾기 (2026-12-28). 문구는 이 기기에 저장된 값만 읽는다. 표결 답은 퀴즈 화면이 이어 여는 자리와 같게 센다 */
+const finderPortrait=x=>'<rect x="'+x+'" y="3.75" width="17" height="22.5" rx="2.5"/><circle cx="'+(x+8.5)+'" cy="11.5" r="3.4"/><path d="M'+(x+2.6)+' 22.2c.7-3.5 3-5.2 5.9-5.2s5.2 1.7 5.9 5.2"/>';
+const finderArt={
+  matching:finderPortrait(1.75)+finderPortrait(25.25)+'<g class="rec-art-on"><circle cx="10.25" cy="26.5" r="5.75"/><circle cx="33.75" cy="26.5" r="5.75"/></g><path class="rec-art-mark" d="m7.6 26.6 1.9 1.9 3.4-3.7M31.1 26.6l1.9 1.9 3.4-3.7"/>',
+  favorites:finderPortrait(9.25)+'<path class="rec-art-star" d="m29 14.6 2.55 5.2 5.75.83-4.16 4.05.98 5.72L29 27.7l-5.12 2.7.98-5.72-4.16-4.05 5.75-.83z"/>'
+};
+function finderText(id){
+  if(id==='favorites'){
+    const n=new Set(lsArr(STAR_K).filter(cd=>!MEMBERS||MEMBERS.list.some(m=>m.cd===cd))).size;
+    return n?{title:'관심 의원 '+n+'명',note:'발의, 표결, 발언 소식 보기',on:true}:{title:'관심 의원',note:'의원 화면의 별표로 담아요'};
+  }
+  const st=mState(), done=[...new Set(st.order||[])].filter(x=>x in st.ans&&MatchQuestions.has(x)).slice(0,MX_PER*MX_ROUNDS), n=done.length;
+  const result=n===MX_PER*MX_ROUNDS||n%MX_PER===0&&!st.cont;
+  return {title:'나와 같은 표결',note:!n?'쟁점 법안에 답하고 찾아요':result&&done.some(x=>st.ans[x])?n+'문항 답한 결과 보기':n+'문항 답했어요. 이어서 하기',on:n>0};
+}
+function finderCard(id){
+  const x=finderText(id);
+  return '<a class="rec-card" href="'+navHref(id)+'" data-nav="'+id+'"'+(x.on?' data-on':'')+'><span class="rec-card-copy"><strong>'+esc(x.title)+UI.CHEV+'</strong><small>'+esc(x.note)+'</small></span>'+
+    '<svg class="rec-art" viewBox="0 0 44 34" aria-hidden="true">'+finderArt[id]+'</svg></a>';
+}
+/* 별표는 명부, 의원 요약, 국회 기록 창, 다른 탭에서 바뀐다. 초점을 잃지 않게 링크는 두고 글자만 바꾼다 */
+function syncFinderCards(){
+  document.querySelectorAll('.rec-finder>[data-nav]').forEach(card=>{
+    const x=finderText(card.dataset.nav);
+    card.toggleAttribute('data-on',!!x.on);
+    card.querySelector('strong').firstChild.data=x.title;
+    card.querySelector('small').textContent=x.note;
+  });
+}
+addEventListener('storage',event=>{ if(event.key===null||event.key===STAR_K||event.key===MKEY)syncFinderCards(); });
 const recCount=n=>Number.isSafeInteger(n)&&n>=0?n.toLocaleString('ko-KR')+'건':'';
 const recDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)?'최신 '+Number(d.slice(5,7))+'.'+Number(d.slice(8)):'';
 function fillRecordCards(root,owner,L){

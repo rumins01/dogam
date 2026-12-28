@@ -271,11 +271,12 @@ ${dgRepSort('q')}<div class="msp-results">
 </div>
 <blockquote>${esc(q.s)}</blockquote>
 <div class="msp-tags">${(q.t||[]).map(t=>`<span>${esc(t)}</span>`).join('')}</div>
-<details>
-<summary>앞뒤 맥락과 원문</summary>${Array.isArray(q.x)?q.x.map((x,i)=>`<div class="msp-context">
+${Array.isArray(q.x)&&q.x.length?`<details>
+<summary>앞뒤 맥락</summary>${q.x.map((x,i)=>`<div class="msp-context">
 <b>${i===0?'앞 발언':'뒤 발언'} · ${x[0]===m.cd?name:'다른 발언자'}</b>
 <p>${esc(x[1])}</p>
-</div>`).join(''):''}${q.rid?`<a href="https://record.assembly.go.kr/assembly/viewer/minutes/xml.do?id=${encodeURIComponent(q.rid)}&amp;type=view" target="_blank" rel="noopener noreferrer" data-rd data-rd-t="${esc((q.m||'위원회 미상')+(q.m&&!q.m.endsWith('위원회')?'위원회':'')+' 국정감사 회의록')}" data-rd-m="국회 회의록 · ${esc(q.d)}">국회 회의록 원문</a>`:'<p>연결할 원문 주소가 없어요.</p>'}</details>
+</div>`).join('')}</details>`:''}
+<div class="msp-open">${q.rid?`<a href="https://record.assembly.go.kr/assembly/viewer/minutes/xml.do?id=${encodeURIComponent(q.rid)}&amp;type=view" target="_blank" rel="noopener noreferrer" data-rd data-rd-t="${esc((q.m||'위원회 미상')+(q.m&&!q.m.endsWith('위원회')?'위원회':'')+' 국정감사 회의록')}" data-rd-m="국회 회의록 · ${esc(q.d)}">국회 회의록 원문</a>`:'<p>연결할 원문 주소가 없어요.</p>'}</div>
 </article>`).join('')||'<p class="msp-empty">조건에 맞는 수록 발언이 없어요. 다른 단어로 찾아보거나 전체 보기를 눌러 주세요.</p>';
  host.querySelector('.msp-more').hidden=qs.length<=limit;
  host.querySelector('.msp-more').textContent=`발언 더 보기 · ${nf(Math.min(limit,qs.length))} / ${nf(qs.length)}`;}

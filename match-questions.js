@@ -143,5 +143,5 @@ const MatchQuestions = (() => {
     return {...data, bills};
   }
 
-  return {from};
+  return {from, has: id => questions.some(question => question.id === id)};
 })();

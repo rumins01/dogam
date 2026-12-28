@@ -15,6 +15,23 @@
 .rec-president strong{font-size:15px}
 .rec-president small{margin:0}
 .rec-grid:has(.rec-president){margin-bottom:8px}
+/* 기록 카드 아래 두 칸은 나를 기준으로 의원을 찾는 곳이라 바탕에 강조색을 옅게 깐다 */
+.rec-finder{container-type:inline-size;margin:8px 0 4px}
+.rec-finder .rec-card{min-height:66px;padding:7px 10px 7px 11px;border-color:color-mix(in srgb,var(--accent) 34%,var(--rule));background:color-mix(in srgb,var(--accent) 7%,var(--panel))}
+.rec-finder strong{display:flex;align-items:center;gap:2px;font-size:16px;letter-spacing:-.02em}
+.rec-finder strong .ui-chev{width:13px;height:13px;color:inherit}
+.rec-finder small{display:block;word-break:keep-all;text-wrap:balance}
+.rec-art{flex:none;width:44px;height:34px;fill:none;stroke:var(--ink2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.rec-art-on{fill:var(--accent);stroke:none}
+.rec-art-mark{stroke:var(--panel);stroke-width:1.8}
+.rec-art-star{fill:color-mix(in srgb,var(--accent) 7%,var(--panel));stroke:var(--accent)}
+[data-on] .rec-art-star{fill:var(--accent)}
+@container (max-width:430px){
+  .rec-finder .rec-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;gap:1px 6px}
+  .rec-finder .rec-card-copy{display:contents}
+  .rec-finder strong{grid-column:1/-1}
+  .rec-finder small{grid-row:2;margin:0}
+}
 .rec-shortcuts{display:flex;flex-wrap:wrap;column-gap:14px;align-items:center;border-bottom:1px solid var(--rule)}
 .rec-shortcuts a{display:inline-flex;gap:3px;align-items:center;min-height:44px;color:var(--ink2);font-size:13px}
 .rec-shortcuts .ui-chev{width:13px;height:13px}
@@ -32,7 +49,7 @@ html[data-ui=app] #engRecord,html[data-ui=app] .rec-pledges-head{padding-top:0}
 #engHost.eng-sheet #engRecord{display:none}
 html[data-ui=web] #engRecord{width:var(--web-width);padding-inline:0}
 @media(min-width:600px) and (max-width:839px){html[data-ui=app] #engRecord{max-width:600px}}
-@media(max-width:359px){.rec-card{padding-inline:8px}.rec-shortcuts{column-gap:10px}.rec-shortcuts a{font-size:12px}}
+@media(max-width:359px){.rec-card{padding-inline:8px}.rec-finder .rec-card{padding-inline:8px}.rec-finder strong{font-size:15px}.rec-art{width:34px;height:26px}.rec-shortcuts{column-gap:10px}.rec-shortcuts a{font-size:12px}}
 html[data-ui=app] body.eng-on:not(.sheet-on){padding-bottom:var(--tabbarH,0px)}
 html:has(body.eng-on:not(.sheet-on)){overflow:hidden}
 /* 법안 개요 (2026-12-28). 강조색 하나의 농도와 회색만 쓴다. 글자로 적은 숫자가 정본이고 막대는 보조다 */

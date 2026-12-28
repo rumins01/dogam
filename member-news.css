@@ -465,6 +465,10 @@
 }
 
 .mn-article-list a[data-rd] { display:flex;align-items:center;min-height:44px; }
+/* 기사 탭처럼 줄 어디를 눌러도 원문이 열린다. 매체와 날짜 자리도 링크다 */
+.mn-article-list li:has(a[data-rd]) { position:relative; }
+.mn-article-list a[data-rd]::after { content:'';position:absolute;inset:0; }
+.mn-article-list li:has(a[data-rd]):hover a { text-decoration:underline;text-underline-offset:3px; }
 .mn-article-list a,.mn-article-title {
   font-size:14px;
   font-weight:600;
