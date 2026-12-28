@@ -500,16 +500,18 @@ const NAV = (()=>{
   const item=(id,owner,href,title,synonyms=[],extra={})=>Object.freeze({id,owner,href,title,label:title,synonyms:Object.freeze(synonyms),...extra});
   const entries=Object.freeze([
     item('home','home','#/','홈',[],{primary:true}),
-    item('president','pres','#/대통령','대통령',['대통령실','청와대','이재명','이재명 대통령'],{primary:true}),
+    item('gov','gov','#/정부','정부',['내각','행정부','국무위원','국무총리','총리','부총리','장관','부처'],{primary:true}),
+    item('president','gov','#/대통령','대통령',['대통령실','청와대','이재명','이재명 대통령'],{titled:true,aliases:['#/정부/대통령']}),
     item('assembly','asm','#/의원','국회의원',['의원','의원 299명','의원 명부','의원 비교','국회의원 비교','의원 비교함'],{primary:true}),
     item('leaders','head','#/단체장','단체장',['단체장 명부','시도지사','시장 군수 구청장'],{primary:true}),
     item('neighborhood','area',my,'우리 동네',['동네 고르기','동네 한 장'],{primary:true,base:'#/my'}),
     item('district','area','#/지역구','지도',['지역구 지도','의원 지역구','선거구'],{label:'지역구 지도'}),
     item('bills','asm','#/법안','법안',['법안·표결','의안','법안 검색','국회 법안'],{hub:true,menu:'records'}),
     item('speech','asm','#/발언','국회의원 발언',['회의 발언','국회 회의 발언','발언','말말말'],{hub:true,menu:'records'}),
-    item('presSpeech','pres','#/대통령/발언','대통령 발언',['대통령 연설','연설문','대통령 말'],{hub:true,menu:'records',aliases:['#/대통령발언']}),
-    item('presBills','pres','#/대통령/법안','정부 제출 법안',['정부 법안','정부안','대통령 법안'],{hub:true,menu:'records'}),
-    item('presPledges','pres','#/대통령/공약','대통령 공약',['대선 공약','10대 공약','국정과제','123대 국정과제'],{hub:true,menu:'records'}),
+    item('presSpeech','gov','#/대통령/발언','대통령 발언',['대통령 연설','연설문','대통령 말'],{hub:true,menu:'records',aliases:['#/대통령발언']}),
+    item('govSpeech','gov','#/정부/발언','총리·장관 발언',['장관 발언','총리 발언','국무총리 발언'],{hub:true,menu:'records'}),
+    item('presBills','gov','#/대통령/법안','정부 제출 법안',['정부 법안','정부안','대통령 법안'],{hub:true,menu:'records',aliases:['#/정부/법안']}),
+    item('presPledges','gov','#/대통령/공약','대통령 공약',['대선 공약','10대 공약','국정과제','123대 국정과제'],{hub:true,menu:'records'}),
     item('partyVotes','home','#/홈/votes','정당별 표결',['표결','찬반이 갈린 표결','정당은 어떻게 투표했나'],{menu:'records'}),
     item('pledges','head','#/공약','단체장 공약',['공약','공약 찾기','선거 공약'],{hub:true,menu:'records'}),
     item('leaderQuotes','head','#/단체장발언','단체장 발언',['실린 말','단체장 언론 발언','언론 발언','시장 발언'],{hub:true,menu:'records'}),
@@ -562,7 +564,7 @@ const NAV = (()=>{
 const arrows='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.5 4.5-5.5 5.5 5.5 5.5"/></svg>';
 function curHash(){let hash=location.hash||'#/';try{return decodeURIComponent(hash);}catch(_){return hash;}}
 const recordRoutes = {
-  speech:['누구의 발언',[['asm','국회의원','#/발언'],['head','단체장','#/단체장발언'],['pres','대통령','#/대통령/발언']]],
+  speech:['누구의 발언',[['asm','국회의원','#/발언'],['head','단체장','#/단체장발언'],['pres','대통령','#/대통령/발언'],['gov','총리·장관','#/정부/발언']]],
   bills:['법안 기록',[['asm','의원 발의','#/법안'],['votes','본회의 표결','#/법안/표결'],['pres','정부 제출','#/대통령/법안']]],
   pledges:['누구의 공약',[['head','단체장','#/공약'],['pres','대통령','#/대통령/공약']]]
 };
@@ -575,7 +577,8 @@ function recordSwitch(kind,current){
 }
 
 function recordCard({kind,place,id,title}){
-  return '<a class="rec-card'+(kind==='president'?' rec-president':'')+'" href="'+e(NAV.link(id))+'" data-rec-kind="'+e(kind)+'" data-rec-place="'+e(place)+'">'+
+  const track=kind?' data-rec-kind="'+e(kind)+'" data-rec-place="'+e(place)+'"':'';
+  return '<a class="rec-card'+(kind==='president'?' rec-president':'')+'" href="'+e(NAV.link(id))+'"'+track+'>'+
     '<span class="rec-card-copy"><strong>'+e(title)+'</strong><small data-rec-value></small></span>'+CHEV+'</a>';
 }
 function ownerLink(entry){return NAV.primary.find(x=>x.owner===entry.owner)||NAV.get('home');}
@@ -595,7 +598,7 @@ function menuContext(){const [route,cd]=curHash().slice(2).split('?')[0].split('
 function openMenu(){
   if(menuOpen)return;
   const ctx=menuContext();
-  const groups=[['기록 찾기',['speech','leaderQuotes','presSpeech','bills','presBills','pledges','presPledges','partyVotes'].map(NAV.get)],['도구',NAV.entries.filter(x=>x.menu==='tools')],['동네',NAV.entries.filter(x=>x.menu==='area')],['지도',[NAV.get('district'),NAV.get('tax')]]];
+  const groups=[['기록 찾기',['speech','leaderQuotes','presSpeech','govSpeech','bills','presBills','pledges','presPledges','partyVotes'].map(NAV.get)],['도구',NAV.entries.filter(x=>x.menu==='tools')],['동네',NAV.entries.filter(x=>x.menu==='area')],['지도',[NAV.get('district'),NAV.get('tax')]]];
   const body='<nav aria-label="전체 메뉴" class="ia-menu">'+groups.map(([title,items])=>'<section><h3>'+title+'</h3>'+menuRows(items,ctx)+'</section>').join('')+'</nav>';
   menuOpen=true;document.getElementById('iaMenu')?.setAttribute('aria-expanded','true');
   const sh=sheet({title:'전체 메뉴',body,onClose(){menuOpen=false;document.getElementById('iaMenu')?.setAttribute('aria-expanded','false');}});
@@ -675,6 +678,14 @@ function finderMatches(index,query){
   })).filter(g=>g.hits.length).sort((a,b)=>b.hits[0].score-a.hits[0].score);
 }
 let finderData;
+/* 총리·장관은 검색을 처음 쓸 때만 받는다. 없으면 나머지 검색은 그대로 된다 */
+function govSearchItems(){
+  const version=typeof LOCAL_V==='undefined'?'':'?v='+LOCAL_V;
+  return fetch('local/gov.json'+version).then(r=>r.ok?r.json():{seats:[]}).then(G=>G.seats.map(s=>{
+    const t=s.name+' '+s.office+(s.act?' 직무대행':'');
+    return {t,s:s.act?s.act+' · 장관 공석':s.since.replaceAll('-','.')+' 임명',k:[t,s.slug,s.dpm,...(s.alias||[])].join(' '),href:'#/정부/'+s.slug,person:1,photo:s.photo};
+  })).catch(()=>[]);
+}
 function loadFinder(){
   if (!finderData) finderData=new Promise(resolve=>{
     const data=window.__URI__;
@@ -686,7 +697,8 @@ function loadFinder(){
     for (const gu of Object.keys(data.seoulCommerce?.byCat?.['일반음식점']?.gu||{})){
       extras.push({t:'서울 '+gu,s:'상권 이야기',href:'#/biz/'+gu});
     }
-    localSearchItems((items,error)=>resolve({index:finderIndex(items.concat(extras)),error}));
+    const gov=govSearchItems();
+    localSearchItems(async(items,error)=>resolve({index:finderIndex(items.concat(await gov,extras)),error}));
   });
   return finderData;
 }
@@ -845,7 +857,7 @@ function header(){
   document.body.classList.toggle('ui-sub-on',sub);
   document.body.classList.toggle('ia-hub-on',!sub&&!home);
   hub.textContent=entry.title;search.hidden=home;
-  const parent=ownerLink(entry), person=entry.primary&&path.startsWith((entry.base||NAV.link(entry))+'/');
+  const parent=ownerLink(entry), person=(entry.primary||entry.titled)&&path.startsWith((entry.base||NAV.link(entry))+'/');
   const title=person?(document.title||entry.title).split(' · ')[0]:entry.id==='report'&&path!=='#/성적표'?'의정 활동표':entry.title;
   const text=bk.querySelector('span');if(text.textContent!==title)text.textContent=title;bk.setAttribute('aria-label','뒤로 · '+title);
   let nav=document.getElementById('iaPath');

@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 120;
+var LOCAL_V = 121;
 var LOCAL_P = null;
 function loadLocalFile(name){
   return fetch('local/'+name+'?v='+LOCAL_V).then(response=>{
@@ -1512,13 +1512,14 @@ function navItem(id){ var N = window.UI && UI.NAV; return N && N.get ? N.get(id)
 function navHref(id, ctx, fb){ var N = window.UI && UI.NAV, x = navItem(id); return x ? N.link(x, ctx) : (fb||'#'); }
 function navLabel(id, fb){ var x = navItem(id); return x ? (x.label||x.title) : (fb||''); }
 const recordCardEntries = {
-  home:[['speech','speech','발언'],['bills','bills','법안'],['president','president','대통령']],
+  home:[['speech','speech','발언'],['bills','bills','법안'],['president','gov','정부']],
   asm:[['speech','speech','발언'],['bills','bills','법안']],
   head:[['speech','leaderQuotes','발언'],['pledges','pledges','공약']]
 };
 function hubEntries(owner){
   const links=recordCardEntries[owner].map(([kind,id,title])=>UI.recordCard({kind,place:owner,id,title}));
-  const shortcuts=owner==='asm'?'<div class="rec-shortcuts"><a href="'+navHref('matching')+'" data-nav="matching">나와 같은 표결을 한 의원 찾기'+UI.CHEV+'</a><a href="'+navHref('favorites')+'" data-nav="favorites">관심 의원'+UI.CHEV+'</a></div>':'';
+  const shortcuts=owner==='asm'?'<div class="rec-shortcuts"><a href="'+navHref('matching')+'" data-nav="matching">나와 같은 표결을 한 의원 찾기'+UI.CHEV+'</a><a href="'+navHref('favorites')+'" data-nav="favorites">관심 의원'+UI.CHEV+'</a></div>'
+    :owner==='home'?'<div class="rec-shortcuts gov-shortcuts"><a href="'+navHref('presSpeech')+'" data-nav="presSpeech">대통령 연설 <b data-gov-count="speech"></b>'+UI.CHEV+'</a><a href="'+navHref('presBills')+'" data-nav="presBills">정부 제출 법안 <b data-gov-count="gov"></b>'+UI.CHEV+'</a></div>':'';
   // Directory.mount moves the old mast slot; keep it empty so records stay below search.
   const mast=owner==='home'?'':'<span class="hub-rec" hidden></span>';
   return mast+'<div class="rec-grid" aria-label="기록 찾기" role="group">'+links.join('')+'</div>'+shortcuts;
@@ -1557,7 +1558,10 @@ function fillRecordCards(root,owner,L){
     set('speech',recCount(R.speech?.[0]),recDate(R.speech?.[1]));
     set('bills',labeled('의원 발의',recCount(R.bill?.[0])),labeled('본회의 표결',recCount(R.vote?.[0])));
   }).catch(()=>{});
-  if(owner==='home')loadLocalFile('pres-num.json').then(P=>set('president',labeled('연설',recCount(P.speech)),labeled('정부 제출 법안',recCount(P.gov)))).catch(()=>{});
+  if(owner==='home'){
+    set('president','대통령','국무총리','장관');
+    loadLocalFile('pres-num.json').then(P=>root.querySelectorAll('[data-gov-count]').forEach(b=>{b.textContent=recCount(P[b.dataset.govCount]);})).catch(()=>{});
+  }
 }
 function myMapLink(){
   return '<div class="rec-map-row rowset">'+UI.row({href:navHref('district'),t:'지도에서 고르기',variant:'inset'})+'</div>';

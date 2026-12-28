@@ -13,7 +13,7 @@ html[data-ui] .pres .fact-head .ui-ph.big{flex:none;width:66px;height:88px}
 .pr-nav .ps-chip:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
 
 html[data-ui] #app .pres .pr-num>div{padding:0}
-.pr-num a{display:flex;flex-direction:column;justify-content:space-between;height:100%;min-height:64px;box-sizing:border-box;padding:10px;color:var(--ink);text-decoration:none}
+.pr-num>div>:is(a,span){display:flex;flex-direction:column;justify-content:space-between;height:100%;min-height:64px;box-sizing:border-box;padding:10px;color:var(--ink);text-decoration:none}
 .pr-num b{line-height:1.35;font-size:20px;font-weight:700;letter-spacing:-.035em}
 .pr-num a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:8px}
 @media(hover:hover){.pr-num a:hover b{color:var(--accent)}}
@@ -65,6 +65,10 @@ html[data-ui] #app .pres .ui-acc>.ui-accb{padding:0 14px 10px}
 .pr-tasks{margin:0;padding:0;list-style:none}
 .pr-tasks li{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:9px 0;border-top:1px solid var(--rule2);font-size:15px;line-height:1.5}
 .pr-tasks small{flex:none;max-width:38%;text-align:end}
+.pr-tasks small a{position:relative;color:var(--accent);text-underline-offset:.18em}
+.pr-tasks small a::after{content:'';position:absolute;inset:-12px -6px}
+.pr-tasks small a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pr-select+.pr-select{margin-top:8px}
 
 .pr-big{margin:8px 0 0;font-size:28px;line-height:1.3;font-weight:750;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
 .pr-diff{margin:4px 0 0;font-size:16px;color:var(--ink2)}

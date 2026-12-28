@@ -1,0 +1,88 @@
+/* 정부 화면 (2026-12-28). 직위 상세는 대통령 화면(president.css)의 틀을 그대로 쓰고, 여기서는 명부와 직위에만 있는 것만 정한다 */
+.gov-list{word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.gov-list [hidden]{display:none!important}
+.gov-list .gv-check{margin:2px 0 10px;color:var(--ink2);font-size:14px;line-height:1.5}
+.gov-list :is(.gv-stale),.gv-vacant{margin:0 0 10px;padding:10px 12px;border-inline-start:3px solid var(--accent);background:var(--accent-soft);color:var(--ink);font-size:14px;line-height:1.55}
+.gv-vacant{margin:12px 0 0}
+.gov-list .pr-search{margin:0}
+html[data-ui] #app .gov-list .pr-search input{min-height:48px;font-size:16px}
+.gov-list .rec-card small{font-size:13px}
+html[data-ui] #app .gov-list .gv-heads{margin-top:14px}
+.gv-dh{display:flex;align-items:baseline;gap:8px;margin:26px 0 6px}
+#app .gv-dh .ui-h2{margin:0}
+.gv-dh small{color:var(--ink2);font-size:14px}
+html[data-ui] #app .gov-list .gv-row{min-height:72px;gap:12px;padding-block:10px;align-items:center}
+html[data-ui] #app .gov-list .gv-row .ui-ph{width:48px;height:58px;flex:0 0 48px}
+html[data-ui] #app .gov-list .gv-row .ui-t{font-size:17px;line-height:1.4;font-weight:700;letter-spacing:-.03em}
+html[data-ui] #app .gov-list .gv-row .ui-s{color:var(--ink2);font-size:14px;line-height:1.45}
+.gov-list .gv-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.gov-list .ui-ph img,.gov-seat .ui-ph img{object-position:50% 0}
+.gv-row .ui-tag{margin-inline-start:4px;vertical-align:2px;letter-spacing:0}
+.gv-row .ui-s>span{display:inline-block}
+.gv-ini{display:flex;align-items:center;justify-content:center;color:var(--ink2);font-weight:700}
+.gv-ini.big{font-size:28px}
+.gov-list .gv-count:empty{display:none}
+html[data-ui=app] .gov-list .pg-hd>h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;margin:0}
+html[data-ui=app] .gov-list .gv-check{margin-top:8px}
+
+/* 직위 상세 */
+.gv-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.gov-seat .ui-tag{white-space:normal}
+.gov-seat .ui-phd .ui-s{white-space:normal;overflow:visible}
+.gv-p{margin:4px 0 10px;font-size:16px;line-height:1.55}
+.gv-note{margin:8px 0;color:var(--ink2);font-size:14px;line-height:1.6}
+.gv-as{margin:10px 0 0}
+.gov-seat .gv-cnt{margin:4px 0 10px}
+.gv-split{margin:22px 0 10px;padding-top:14px;border-top:1px solid var(--rule);color:var(--ink);font-size:15px;font-weight:650;line-height:1.5}
+.gv-none{margin:0}
+.gv-none>div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--rule2);font-size:15px;line-height:1.5}
+.gv-none>div:first-child{border-top:0}
+.gv-none dt{color:var(--ink2)}
+.gv-none dd{margin:0}
+.gv-kinds .ui-seg button{padding:4px 6px;font-size:14px;line-height:1.4}
+/* 좁은 화면: 네 갈래는 두 칸씩 두 줄, 세 갈래는 숫자를 아랫줄로 내려 모두 보이게 한다 */
+@media(max-width:599px){
+  .gv-kinds .ui-seg:has(>:nth-child(4)){grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gv-kinds .ui-seg:has(>:nth-child(4))>:nth-child(3){border-inline-start:0}
+  .gv-kinds .ui-seg:has(>:nth-child(4))>:nth-child(n+3){border-top:1px solid var(--rule)}
+  .gv-kinds .ui-seg:has(>:nth-child(3)):not(:has(>:nth-child(4))) button{font-size:13px;letter-spacing:-.03em}
+  .gv-kinds .ui-seg:has(>:nth-child(3)):not(:has(>:nth-child(4))) b{display:block}
+}
+.gv-kinds b{font-weight:500}
+.gv-by{margin:0 0 8px;font-size:14px;line-height:1.5;color:var(--ink2)}
+.gv-by a{display:inline-flex;align-items:center;min-height:44px;margin-block:-11px;color:var(--ink);font-size:16px;font-weight:700;text-underline-offset:.18em}
+.gv-by a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+html[data-ui=app] .pres[data-kind=gov]:not([data-sec=""])>.pr-main>h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;margin:0}
+/* 좁은 화면의 하위 구역: 이름과 숫자는 접고 구역 칩은 남긴다 */
+@media(max-width:999px){
+  .gov-seat:not([data-sec=""])>.pr-rail{display:block}
+  .gov-seat:not([data-sec=""])>.pr-rail>:is(.pr-who,.pr-num){display:none}
+  .gov-seat:not([data-sec=""])>.pr-main{padding-top:12px}
+}
+html[data-ui=app] .gov-seat:not([data-sec=""])>.pr-rail{display:block}
+html[data-ui=app] .gov-seat:not([data-sec=""])>.pr-rail>:is(.pr-who,.pr-num){display:none}
+html[data-ui=app] .gov-seat:not([data-sec=""])>.pr-main{padding-top:12px}
+
+/* 발언 전환 네 칸: 320px에서도 한 줄, 넘치면 옆으로 민다 */
+.rec-switch[aria-label="누구의 발언"]{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.rec-switch[aria-label="누구의 발언"] a{flex:none}
+.rec-switch[aria-label="누구의 발언"] a:focus-visible{outline-offset:-2px}
+@media(max-width:379px){.rec-switch[aria-label="누구의 발언"]{gap:0}}
+
+@media(min-width:1000px){
+  html[data-ui=web] #app .pg.gov-list{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:0 24px;align-items:start}
+  html[data-ui=web] .gov-list>*{grid-column:1/-1}
+  html[data-ui=web] .gov-list>.gv-top{grid-column:1/5;position:sticky;top:var(--web-sticky,128px)}
+  html[data-ui=web] .gov-list>.gv-depts{grid-column:5/-1}
+  html[data-ui=web] .gov-list>.gv-count{grid-column:5/-1}
+  html[data-ui=web] .gv-dh{margin-top:6px}
+  /* 위에서 아래로 열 줄씩 두 단. 문서 순서와 키보드 순서가 그대로다 */
+  html[data-ui=web] #app .gv-depts>.rowset{display:grid;grid-auto-flow:column;grid-template-rows:repeat(10,auto);grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px}
+  html[data-ui=web] #app .gov-list[data-finding] .gv-depts>.rowset{grid-auto-flow:row;grid-template-rows:none}
+  html[data-ui=web] .gov-all>.pr-main{grid-column:1/-1;max-width:820px}
+}
+
+/* 홈: 정부 줄 아래 바로가기 */
+.rec-grid:has(.rec-president):has(+.gov-shortcuts){margin-bottom:0}
+.gov-shortcuts{margin-bottom:8px}
+.gov-shortcuts b{color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}

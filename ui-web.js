@@ -206,8 +206,8 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
   search.innerHTML = UI.SEARCH_ICON + '<input id="webSearch" type="search" placeholder="이름, 동네 검색" aria-label="이름, 동네, 메뉴 통합 검색" aria-keyshortcuts="/" aria-controls="webSearchResults" aria-expanded="false" autocomplete="off"><kbd aria-hidden="true">/</kbd><div id="webSearchResults" class="suggest sugg" hidden></div>';
   const searchInput = $('input', search);
   const results = $('.sugg', search);
-  const webTabs=['home','president','assembly','leaders','speech','bills','neighborhood','district'];
-  const recordTabs={leaderQuotes:'speech',presSpeech:'speech',presBills:'bills',tax:'district'};
+  const webTabs=['home','gov','assembly','leaders','speech','bills','neighborhood','district'];
+  const recordTabs={leaderQuotes:'speech',presSpeech:'speech',govSpeech:'speech',presBills:'bills',tax:'district'};
   function syncTabs() {
     if(!nav.isConnected)return;
     const entry=UI.NAV.resolve();

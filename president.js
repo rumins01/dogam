@@ -1,4 +1,4 @@
-/* 대통령 화면 (2026-12-28). window.DogamPresident = {render(app, sec, query)}
+/* 대통령 화면 (2026-12-28). window.DogamPresident = {render(app, sec, query), parts}. parts는 정부 화면(gov.js)이 같은 부품을 쓰도록 연 것
    요약은 local/pres.json 하나로 그리고, 발언·법안 전체 목록에서만 local/pres-rec.json을 받는다.
    검색·필터는 주소 쿼리에, 더 보기로 펼친 개수는 history.state에 남긴다(뒤로 가기 복원). */
 (function(){
@@ -44,9 +44,9 @@ function readQuery(fallback){
   const at = location.hash.indexOf('?');
   return new URLSearchParams(at<0 ? (fallback||'') : location.hash.slice(at+1));
 }
-function writeQuery(sec, query){
+function writeQuery(path, query){
   const text = query.toString();
-  history.replaceState(history.state, '', BASE+(sec ? '/'+sec : '')+(text ? '?'+text : ''));
+  history.replaceState(history.state, '', path+(text ? '?'+text : ''));
 }
 const shown = (key, size) => history.state?.presShown?.[key] || size;
 function setShown(key, n){
@@ -92,24 +92,32 @@ const quote = (text, terms=[]) => `<div class="pr-qw"><blockquote class="pr-q">�
 function teller(title){
   return /대변인/.test(title) ? '대변인 전언' : /수석/.test(title) ? '수석 전언' : /실장/.test(title) ? '실장 전언' : '브리핑 전언';
 }
-/* 요약: 문장 하나 + 날짜·행사명 + 꼬리표 + 원문 */
-function quoteCard({text,date,title,tag,href}, terms=[]){
-  return `<article class="pr-card">${text ? quote(text,terms) : ''}<p class="pr-meta">${day(date)} · ${mark(title,terms)}</p><div class="pr-ft">${UI.tag(tag)}${out(href,'원문 보기',title)}</div></article>`;
+/* 요약: 문장 하나 + 날짜·행사명 + 꼬리표 + 원문. head는 여러 사람의 말을 모을 때 누구의 말인지 */
+function quoteCard({text,date,title,tag,href,head=''}, terms=[]){
+  return `<article class="pr-card">${head}${text ? quote(text,terms) : ''}<p class="pr-meta">${day(date)} · ${mark(title,terms)}</p><div class="pr-ft">${UI.tag(tag)}${out(href,'원문 보기',title)}</div></article>`;
 }
 const speechCard = (x, terms) => quoteCard({text:x.q[0], date:x.d, title:x.t, tag:'연설문', href:URLS.speech(x.id)}, terms);
 const toldCard = (x, terms) => quoteCard({text:x.s, date:x.d, title:x.t, tag:teller(x.t), href:URLS.told(x.id)}, terms);
 /* 전체 목록: 연설은 행사 하나가 한 묶음 */
-function speechGroup(x, terms){
-  return `<article class="pr-card"><h2 class="pr-ct">${mark(x.t,terms)}</h2><p class="pr-meta">${day(x.d)} · ${esc(x.f)}</p>${x.q.map(q => quote(q,terms)).join('')}<div class="pr-ft">${UI.tag('연설문')}${out(URLS.speech(x.id),'원문 보기',x.t)}</div></article>`;
+function speechGroup(x, terms, url=URLS.speech){
+  return `<article class="pr-card"><h2 class="pr-ct">${mark(x.t,terms)}</h2><p class="pr-meta">${day(x.d)} · ${esc(x.f)}</p>${x.q.map(q => quote(q,terms)).join('')}<div class="pr-ft">${UI.tag('연설문')}${out(url(x.id),'원문 보기',x.t)}</div></article>`;
 }
 
 /* ---- 법안·국무회의 ---- */
 const committee = x => x.c || '소관위 배정 전';
 const govLine = x => [day(x.d), esc(committee(x)), esc(x.r)].join(' · ');
+/* 낸 부처(o): 20개 부처는 정부조직법 순서, 그 밖의 기관·법제처 일괄·미확인은 뒤에. o가 없는 옛 자료면 고르는 칸을 그리지 않는다 */
+const orgName = x => x.o==='moleg' ? '법제처(여러 법 한꺼번에)' : /^etc:/.test(x.o||'') ? x.o.slice(4) : x.o ? window.DogamGov.seat(x.o)?.slug||x.o : '부처 미확인';
+function billOrgs(list){
+  if (!list.some(x => x.o)) return [];
+  const names = count(list.map(x => ({o:orgName(x)})),'o'), order = window.DogamGov.SEATS.map(s => s.slug);
+  const last = ['법제처(여러 법 한꺼번에)','부처 미확인'], rank = k => order.includes(k) ? order.indexOf(k) : 100+last.indexOf(k)+1;
+  return [...names].sort((a,b) => rank(a[0])-rank(b[0]) || a[0].localeCompare(b[0],'ko'));
+}
 const govRow = x => UI.row({href:URLS.bill(x.id), t:esc(x.n), s:govLine(x), variant:'compact', attrs:` target="_blank" rel="noopener" aria-label="${esc(x.n+' · '+x.r)} · 국회 원문 (새 창)"`});
-function govDetail(x, terms){
+function govDetail(x, terms, extra=[]){
   const vote = x.v && VOTES.slice(0,3).map((k,i) => k+' '+num(x.v[i])).join(' · ');
-  const body = facts([['제안일',day(x.d)],['처리일',day(x.p)],['처리 결과',esc(x.r)],['본회의 표결',vote],['의안번호',esc(x.no)]])
+  const body = facts([['제안일',day(x.d)],['처리일',day(x.p)],['처리 결과',esc(x.r)],['본회의 표결',vote],['의안번호',esc(x.no)],...extra])
     +`<div class="pr-ft">${x.v ? `<a class="ui-tbtn" href="${esc(URLS.votes(x.id))}">의원별 표결 보기</a>` : ''}${out(URLS.bill(x.id),'국회 원문',x.n)}</div>`;
   return UI.acc(mark(x.n,terms), govLine(x), body);
 }
@@ -123,6 +131,11 @@ function meetRow(x, full){
 }
 
 /* ---- 공약·재산·의원 시절 ---- */
+/* 책자에 적힌 소관 줄임말. 20개 부처면 그 직위 화면으로 잇는다 */
+const taskOrgs = (text, terms) => text.split('·').map(name => {
+  const seat = window.DogamGov.seatByName(name);
+  return seat && seat.id!=='pm' ? `<a href="${esc(seat.href)}" aria-label="${esc(name===seat.slug ? name : name+', '+seat.slug)} 화면">${mark(name,terms)}</a>` : mark(name,terms);
+}).join('·');
 const pledgeList = list => `<ol class="pr-pl">${list.map(p => `<li value="${p.n}"><b aria-hidden="true">${p.n}</b><p>${esc(p.t)}</p><small>${esc(p.k.replace(/\s*·\s*/g,' · '))}</small></li>`).join('')}</ol>`;
 function assetBody(P){
   const a = P.asset;
@@ -134,11 +147,12 @@ function voteBar(P){
 }
 function mpHead(P){
   const m = P.mp;
-  return `<p class="pr-meta">제22대 국회의원 · ${esc(m.dist)} · ${day(m.from)}부터 ${day(m.to)}까지</p>`
+  return `<p class="pr-meta">제22대 국회의원 · ${esc(m.dist)} · ${day(m.from)}부터 ${m.to ? day(m.to)+'까지' : '(사직일 미확인)'}</p>`
     +UI.three([['대표발의',num(m.lead.length)+'건'],['공동발의',num(m.co)+'건'],['표결',num(m.vote.n)+'건']])+voteBar(P);
 }
 
 /* ---- 자료와 기준 ---- */
+const sourceBox = (list, gen, sub) => '<div class="pr-src">'+UI.src('<ul class="pr-srcl">'+list.map(x => '<li>'+x+'</li>').join('')+`</ul><p class="ui-fine">자료 갱신 ${day(gen)}</p>`, sub)+'</div>';
 function sources(P){
   const w = P.who, p = w.photo, a = (u,t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
   const list = [
@@ -153,7 +167,7 @@ function sources(P){
     `취임일과 득표: ${a(w.electSrc.u,w.electSrc.t)}. ${day(w.elect)} 선거, ${num(w.votes)}표, 득표율 ${w.rate}%.`,
     `사진: ${a(p.u,p.credit)}, ${a(p.licU,p.lic)}. ${esc(p.note)}.`,
   ];
-  return '<div class="pr-src">'+UI.src('<ul class="pr-srcl">'+list.map(x => '<li>'+x+'</li>').join('')+`</ul><p class="ui-fine">자료 갱신 ${day(P.gen)}</p>`, '출처 · 수집 범위 · 사진')+'</div>';
+  return sourceBox(list, P.gen, '출처 · 수집 범위 · 사진');
 }
 
 /* ---- 구역별 화면: html(P,R,query)와 목록 갱신 update ---- */
@@ -186,14 +200,15 @@ const PAGES = {
     html:(P,R,q) => switcher('bills')+`<h1 class="ui-h1">정부 제출 법안 ${num(R.gov.length)}건</h1>`+searchBox(q.get('q')||'','법안명 검색')+'<div data-part="filters"></div><div data-part="list"></div>'
       +block('국무회의 '+num(R.meet.length)+'회','<div data-part="meet"></div>',' id="prMeet"'),
     update(P,R,q,put){
-      const terms = words(q.get('q')||''), status = q.get('st')||'', com = q.get('c')||'', n = shown('list',PAGE), m = shown('meet',MEET_PAGE);
-      const found = R.gov.filter(x => matches(x.n,terms)), inCom = com ? found.filter(x => committee(x)===com) : found;
+      const terms = words(q.get('q')||''), status = q.get('st')||'', com = q.get('c')||'', org = q.get('부처')||'', n = shown('list',PAGE), m = shown('meet',MEET_PAGE);
+      const orgs = billOrgs(R.gov), found = R.gov.filter(x => matches(x.n,terms) && (!org || orgName(x)===org)), inCom = com ? found.filter(x => committee(x)===com) : found;
       const list = status ? inCom.filter(x => x.r===status) : inCom, now = count(inCom,'r');
       const states = [...new Set([...STATUS,...R.gov.map(x => x.r)])];
       const coms = [...R.gov.reduce((s,x) => s.set(committee(x),(s.get(committee(x))||0)+1), new Map())].sort((a,b) => a[0].localeCompare(b[0],'ko'));
       put('filters', chips('status','처리 상태',states.map(k => [k,now.get(k)||0]),status)
-        +`<select class="pr-select" id="prCom" aria-label="소관위원회"><option value="">소관위 모두</option>${coms.map(([k,c]) => `<option value="${esc(k)}"${k===com?' selected':''}>${esc(k)} ${c}</option>`).join('')}</select>`);
-      put('list', countLine('법안 '+num(list.length)+'건', terms.length||status||com)
+        +(orgs.length ? `<select class="pr-select" id="prOrg" data-q="부처" aria-label="법안을 낸 부처"><option value="">부처 모두</option>${orgs.map(([k,c]) => `<option value="${esc(k)}"${k===org?' selected':''}>${esc(k)} ${c}</option>`).join('')}</select>` : '')
+        +`<select class="pr-select" id="prCom" data-q="c" aria-label="소관위원회"><option value="">소관위 모두</option>${coms.map(([k,c]) => `<option value="${esc(k)}"${k===com?' selected':''}>${esc(k)} ${c}</option>`).join('')}</select>`);
+      put('list', countLine('법안 '+num(list.length)+'건', terms.length||status||com||org)
         +(list.length ? '<div class="pr-accs">'+list.slice(0,n).map(x => govDetail(x,terms)).join('')+'</div>'+moreButton('list',list.length-n,PAGE) : empty));
       put('meet', rows(R.meet.slice(0,m).map(x => meetRow(x,true)).join(''))+moreButton('meet',R.meet.length-m,MEET_PAGE).replace('건 더','회 더'));
     }},
@@ -205,7 +220,7 @@ const PAGES = {
       const body = P.tasks.map((g,i) => {
         const parts = g.s.map(s => ({t:s.t, k:s.k.filter(k => matches([g.g,s.t,...k].join(' '),terms))})).filter(s => s.k.length);
         const n = parts.reduce((sum,s) => sum+s.k.length,0); total += n;
-        return n ? UI.acc(mark(g.g,terms), num(n)+'개', parts.map(s => sub(mark(s.t,terms))+'<ul class="pr-tasks">'+s.k.map(k => `<li><span>${mark(k[0],terms)}</span><small>${mark(k[1],terms)}</small></li>`).join('')+'</ul>').join(''), !!terms.length||open===i+1, ` data-goal="${i+1}"`) : '';
+        return n ? UI.acc(mark(g.g,terms), num(n)+'개', parts.map(s => sub(mark(s.t,terms))+'<ul class="pr-tasks">'+s.k.map(k => `<li><span>${mark(k[0],terms)}</span><small>${taskOrgs(k[1],terms)}</small></li>`).join('')+'</ul>').join(''), !!terms.length||open===i+1, ` data-goal="${i+1}"`) : '';
       }).join('');
       put('list', (terms.length ? countLine('국정과제 '+num(total)+'개',true) : '')+(body ? `<div class="pr-accs">${body}</div>` : empty));
     }},
@@ -244,36 +259,55 @@ function showCurrentChip(root){
 function render(app, sec, query){
   sec = SECS.some(s => s[0]===sec) ? sec : '';
   document.title = TITLES[sec]+' · 정치인 도감';
-  const page = PAGES[sec], root = document.createElement('section');
-  root.className = 'pg pres'; root.dataset.pg = 'person'; root.dataset.kind = 'pres'; root.dataset.sec = sec;
-  root.setAttribute('aria-label', TITLES[sec]);
-  root.innerHTML = '<div class="pr-wait" role="status"><span>대통령 기록을 불러오는 중이에요.</span></div>';
+  const page = PAGES[sec];
+  stage(app, {kind:'pres', sec, label:TITLES[sec], what:'대통령 기록', files:['pres', ...(page?.needsRecords ? ['pres-rec'] : [])],
+    draw:(root,P,R) => mount(root, sec, page, P, R, readQuery(query)), retry:() => render(app,sec,query)});
+}
+/* 기다림 → 자료 → 그리기. 정부 화면도 같은 틀을 쓴다 */
+function stage(app, {kind, sec, label, what, cls='pg pres', pg='person', files, draw, retry}){
+  const root = document.createElement('section');
+  root.className = cls; root.dataset.pg = pg; root.dataset.kind = kind; root.dataset.sec = sec;
+  root.setAttribute('aria-label', label);
+  root.innerHTML = `<div class="pr-wait" role="status"><span>${what}을 불러오는 중이에요.</span></div>`;
   app.replaceChildren(root);
-  Promise.all([load('pres'), page?.needsRecords ? load('pres-rec') : null]).then(([P,R]) => {
+  Promise.all(files.map(load)).then(data => {
     /* 떠난 화면에 늦게 온 응답은 버린다 */
-    if (root.isConnected) mount(root, sec, page, P, R, readQuery(query));
+    if (root.isConnected) draw(root, ...data);
   }).catch(err => {
     if (!root.isConnected) return;
     console.error(err);
-    root.innerHTML = '<div class="ui-empty pr-fail" role="alert"><b>대통령 기록을 불러오지 못했어요.</b><button class="ui-btn sm" type="button">다시 시도</button></div>';
-    root.querySelector('button').addEventListener('click', () => render(app,sec,query));
+    root.innerHTML = `<div class="ui-empty pr-fail" role="alert"><b>${what}을 불러오지 못했어요.</b><button class="ui-btn sm" type="button">다시 시도</button></div>`;
+    root.querySelector('button').addEventListener('click', retry);
   });
 }
 
 function mount(root, sec, page, P, R, query){
   root.innerHTML = rail(P,sec)+'<div class="pr-main">'+(page ? page.html(P,R,query) : summaryPage(P))+sources(P)+'</div>';
+  wire(root, {path:BASE+(sec ? '/'+sec : ''), query, update:put => page?.update?.(P,R,query,put)});
+  showCurrentChip(root);
+  /* 요약에서 국무회의·국정과제를 눌러 들어온 첫 번만 그 자리로 내린다. 뒤로 가기는 앱의 위치 복원에 맡긴다 */
+  const at = {meet:'#prMeet', task:'#prTasks'}[query.get('at')];
+  jump(root, at || (query.get('g') ? `[data-goal="${CSS.escape(query.get('g'))}"]` : ''));
+}
+function jump(root, target){
+  if (!target || history.state?.presAt) return;
+  history.replaceState({...history.state, presAt:true}, '');
+  requestAnimationFrame(() => root.querySelector(target)?.scrollIntoView({block:'start', behavior:'instant'}));
+}
+/* 검색·칩·고르는 칸·더 보기·펼치기. update(put)가 data-part 자리를 다시 그린다. kind0은 첫 갈래라 주소에 적지 않는다 */
+function wire(root, {path, query, update:paint, kind0='speech'}){
   const put = (name, html) => { root.querySelector(`[data-part="${name}"]`).innerHTML = html; };
-  const update = () => { page?.update?.(P,R,query,put); measure(root); };
+  const update = () => { paint(put); measure(root); };
   const focus = selector => root.querySelector(selector)?.focus({preventScroll:true});
   function change(patch){
     for (const [k,v] of Object.entries(patch)) v ? query.set(k,v) : query.delete(k);
-    query.delete('at'); writeQuery(sec,query); setShown('list',0); update();
+    query.delete('at'); writeQuery(path,query); setShown('list',0); update();
   }
-  update(); showCurrentChip(root);
+  update();
   new ResizeObserver(() => measure(root)).observe(root);
 
   root.addEventListener('input', ev => { if (ev.target.id==='prQ') change({q:ev.target.value.trim()}); });
-  root.addEventListener('change', ev => { if (ev.target.id==='prCom'){ change({c:ev.target.value}); focus('#prCom'); } });
+  root.addEventListener('change', ev => { const key = ev.target.dataset.q; if (key){ change({[key]:ev.target.value}); focus('#'+ev.target.id); } });
   root.addEventListener('click', ev => {
     const b = ev.target.closest('button'); if (!b) return;
     const d = b.dataset;
@@ -282,7 +316,7 @@ function mount(root, sec, page, P, R, query){
       b.setAttribute('aria-expanded',open); b.textContent = open ? '접기' : '펼치기'; b.previousElementSibling.classList.toggle('open',open);
     } else if ('clear' in d){
       const input = root.querySelector('#prQ'); if (input) input.value = '';
-      change({q:'',f:'',st:'',c:'',v:'',g:''}); (input || root.querySelector('.pr-chips button'))?.focus({preventScroll:true});
+      change({q:'',f:'',st:'',c:'',v:'',g:'',부처:''}); (input || root.querySelector('.pr-chips button'))?.focus({preventScroll:true});
     } else if (d.more){
       const box = root.querySelector(`[data-part="${d.more}"]`), items = '.pr-card,.ui-acc,.ui-row', before = box.querySelectorAll(items).length;
       setShown(d.more, before+(d.more==='meet' ? MEET_PAGE : PAGE)); update();
@@ -290,17 +324,12 @@ function mount(root, sec, page, P, R, query){
       (next?.matches('a') ? next : next?.querySelector('summary,a,button:not([hidden])'))?.focus({preventScroll:true});
     } else {
       for (const [attr,key] of [['kind','s'],['field','f'],['status','st'],['vote','v']]) if (d[attr]){
-        const value = attr==='kind' ? (d.kind==='told' ? 'told' : '') : query.get(key)===d[attr] ? '' : d[attr];
+        const value = attr==='kind' ? (d.kind===kind0 ? '' : d.kind) : query.get(key)===d[attr] ? '' : d[attr];
         change(attr==='kind' ? {s:value,f:''} : {[key]:value}); focus(`[data-${attr}="${CSS.escape(d[attr])}"]`);
       }
     }
   });
-  /* 요약에서 국무회의·국정과제를 눌러 들어온 첫 번만 그 자리로 내린다. 뒤로 가기는 앱의 위치 복원에 맡긴다 */
-  const target = query.get('at')==='meet' ? '#prMeet' : query.get('g') ? `[data-goal="${CSS.escape(query.get('g'))}"]` : '';
-  if (target && !history.state?.presAt){
-    history.replaceState({...history.state, presAt:true}, '');
-    requestAnimationFrame(() => root.querySelector(target)?.scrollIntoView({block:'start', behavior:'instant'}));
-  }
 }
-window.DogamPresident = {render};
+window.DogamPresident = {render, parts:{URLS, PAGE, MEET_PAGE, esc, num, day, count, won, signed, words, matches, mark, out, more, block, sub, rows, facts, searchBox, chips, empty, moreButton, countLine,
+  quoteCard, speechGroup, govRow, govDetail, meetRow, mpHead, mpPage:PAGES.의원시절, sourceBox, shown, readQuery, stage, wire, jump, showCurrentChip}};
 })();

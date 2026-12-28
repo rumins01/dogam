@@ -385,7 +385,7 @@ function fillSidoBiz(N){
 function renderHome(){
   document.title = '정치인 도감 · 우리를 대표하는 사람들';
   const saved = !!myPlace();
-  const counts = '<div class="front-index"><a href="#/대통령">대통령'+UI.CHEV+'</a><a href="#/의원">국회의원 <b id="frontMembers"></b>'+UI.CHEV+'</a>'+
+  const counts = '<div class="front-index"><a href="#/정부">정부'+UI.CHEV+'</a><a href="#/의원">국회의원 <b id="frontMembers"></b>'+UI.CHEV+'</a>'+
     '<a href="#/단체장">단체장 <b id="frontLeaders"></b>'+UI.CHEV+'</a></div>';
   const search = '<div class="h-search"><div class="searchbox"><span class="ico">'+UI.SEARCH_ICON+'</span>'+
     '<input id="q" type="search" placeholder="정치인 이름, 동네, 지역구 검색" autocomplete="off" aria-label="정치인, 동네, 화면 검색"><kbd>/</kbd><div class="sugg" id="sg" hidden></div></div></div>';
@@ -2051,6 +2051,8 @@ function route0(e){
   if ((m = hsh.match(/^#\/홈\/([^\/?]+)/))) return renderHomeSub(m[1]);
   if ((m = hsh.match(/^#\/대통령발언(\?.*)?$/))){ location.replace('#/대통령/발언'+(m[1]||'')); return; }
   if ((m = hsh.match(/^#\/대통령(?:\/([^\/?]+))?\/?(?:\?(.*))?$/))) return renderPresident(m[1]||'', m[2]||'');
+  if ((m = hsh.match(/^#\/정부\/(대통령|법안)(\/[^?]*)?(\?.*)?$/))){ location.replace(m[1]==='법안' ? '#/대통령/법안'+(m[3]||'') : '#/대통령'+(m[2]||'').replace(/\/$/,'')+(m[3]||'')); return; }
+  if ((m = hsh.match(/^#\/정부(?:\/([^\/?]+))?(?:\/([^\/?]+))?\/?(?:\?(.*))?$/))) return renderGov(m[1]||'', m[2]||'', m[3]||'');
   if (/^#\/의원(\?|$)/.test(hsh)) return renderAssembly();
   if (billHome) return renderBills();
   if (/^#\/공약/.test(hsh)) return renderPledges();
@@ -2079,9 +2081,15 @@ function route0(e){
 }
 /* 대통령 화면은 president.js가 그린다(defer라 먼저 불릴 수 있어 기다린다) */
 function renderPresident(sec, query){
-  if (window.DogamPresident) return window.DogamPresident.render(APP, sec, query);
+  if (window.DogamPresident && window.DogamGov) return window.DogamPresident.render(APP, sec, query);
   APP.innerHTML = '<div class="skel" style="height:300px"></div>';
   if (document.readyState!=='complete') addEventListener('load', function(){ if (/^#\/대통령(\/|\?|$)/.test(decodeURIComponent(location.hash||''))) route(); }, {once:true});
+}
+/* 정부 명부와 총리·장관 화면은 gov.js가 그린다 */
+function renderGov(slug, sec, query){
+  if (window.DogamGov) return window.DogamGov.render(APP, slug, sec, query);
+  APP.innerHTML = '<div class="skel" style="height:300px"></div>';
+  if (document.readyState!=='complete') addEventListener('load', function(){ if (/^#\/정부(\/|\?|$)/.test(decodeURIComponent(location.hash||''))) route(); }, {once:true});
 }
 /* 법안 개요는 bills.js가 그린다(위와 같은 이유로 기다린다) */
 function renderBills(){
