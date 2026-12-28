@@ -195,6 +195,12 @@ html[data-ui] #app .votes .vt-name{margin:4px 0 0;font-size:22px;font-weight:750
 .vt-res b{color:var(--ink);font-size:20px;font-weight:750;letter-spacing:-.03em}
 .votes a.ui-fchip{display:inline-flex;align-items:center;color:var(--ink);text-decoration:none}
 .vt-parties li+li{border-top:1px solid var(--rule2)}
+.vt-parties li{--vt:var(--vt-l)}
+:root[data-theme=dark] .vt-parties li{--vt:var(--vt-d)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .vt-parties li{--vt:var(--vt-d)}}
+.votes .vt-parties [data-tone=yes]{background:var(--vt)}
+.votes .vt-parties [data-tone=no]{background:repeating-linear-gradient(135deg,var(--vt) 0 2.5px,color-mix(in srgb,var(--vt) 25%,var(--bg)) 2.5px 5px)}
+.votes .vt-parties [data-tone=abs]{background:color-mix(in srgb,var(--vt) 45%,var(--bg))}
 .vt-parties button{display:block;width:100%;min-height:44px;padding:11px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
 .vt-parties .bl-strip{display:flex}
 .vt-parties .bl-strip i{display:block}

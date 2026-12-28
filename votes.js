@@ -62,6 +62,8 @@ function loadPiece(kind, key){
 const choose = (id, key, label, first, options) => `<select class="pr-select" id="${id}" data-q="${key}" aria-label="${label}"><option value="">${first}</option>${options}</select>`;
 const option = (value, text, current) => `<option value="${esc(value)}"${value===current ? ' selected' : ''}>${esc(text)}</option>`;
 const press = (attr, value, text, n, on) => `<button class="ui-fchip${on ? ' on' : ''}" type="button" data-${attr}="${esc(value)}" aria-pressed="${on}">${esc(text)} <span>${num(n)}</span></button>`;
+/* 정당마다 그 정당 색으로 그린다. 색을 모르는 정당은 무소속 색을 쓴다 */
+const hue = party => { const k = PCL[party] ? party : '무소속'; return ` style="--vt-l:${PCL[k]};--vt-d:${PCD[k]}"`; };
 const swatch = tone => `<i data-tone="${tone}" aria-hidden="true"></i>`;
 const near = b => Math.min(b.y,b.n)/(b.tot||1);
 const link = (href, label, name) => P().out(href,label,name);
@@ -213,7 +215,7 @@ function mountBill(root, id, x, order, members, query){
   root.innerHTML = all()+`<h1 class="vt-name">${esc(x.t)}</h1><p class="pr-meta">${dot(x.d)} · ${esc(x.c||'위원회 없음')} · <a href="${PATH}?${new URLSearchParams({회기:x.s})}">${esc(x.s)} ${esc(x.st)}</a></p><div class="vt-grid"><div>`
     +about(x,id)+result(x)+steps(x,id)+'</div><div>'
     +`<section class="bl-sec vt-side"><h2 class="ui-h2">정당마다 어떻게 표결했나요?</h2><p class="bl-note">지금 소속 정당으로 나눴어요. 정당을 누르면 아래에 그 의원만 보여요.</p><ul class="vt-parties">${parties.filter(p => p.size).map(p =>
-      `<li><button type="button" data-party="${esc(p.name)}" aria-pressed="false"><span class="vt-p"><b>${esc(p.name)}</b> ${num(p.size)}명</span>${strip('bl-vote',p.name+' '+words1.map(([k,t]) => t+' '+p.n[k]+'명').join(', '),words1.map(([k,,tone]) => [tone,p.n[k]]))}<span class="bl-tally">${said(p.n)}</span></button></li>`).join('')}</ul></section></div></div>`
+      `<li${hue(p.name)}><button type="button" data-party="${esc(p.name)}" aria-pressed="false"><span class="vt-p"><b>${esc(p.name)}</b> ${num(p.size)}명</span>${strip('bl-vote',p.name+' '+words1.map(([k,t]) => t+' '+p.n[k]+'명').join(', '),words1.map(([k,,tone]) => [tone,p.n[k]]))}<span class="bl-tally">${said(p.n)}</span></button></li>`).join('')}</ul></section></div></div>`
     +`<section class="bl-sec vt-who"><h2 class="ui-h2">의원은 어떻게 표결했나요?</h2><p class="bl-note">지금 의원 ${num(people.length)}명의 기록이에요.${gone>0 ? ` 표결한 뒤 의원을 그만둔 ${num(gone)}명의 표는 위 공식 집계에만 있어요.` : off ? ' 국회가 공개한 공식 집계와 의원별 기록이 조금 달라요.' : ''}${sum['-'] ? ' 기록 없음은 이 표결 뒤에 의원이 된 사람이에요.' : ''}</p>`
     +searchBox(query.get('이름')||'','의원 이름, 지역구 검색')+'<div data-part="choice"></div><div data-part="people"></div>'
     +'<div class="pr-ft"><button class="ui-tbtn" type="button" data-copy>명단 복사</button><button class="ui-tbtn" type="button" data-csv>표로 저장(CSV)</button></div></section>';
