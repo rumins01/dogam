@@ -595,8 +595,10 @@ function recordCard({kind,place,id,title}){
 }
 function ownerLink(entry){return NAV.primary.find(x=>x.owner===entry.owner)||NAV.get('home');}
 function isHub(entry,path){return entry.id==='home'||entry.primary&&entry.tab!==false&&path===(entry.base||NAV.link(entry));}
+/* 웹에서 위쪽 탭으로도 쓰는 화면(발언, 법안). 그 아래 화면의 위는 앱에서도 이 화면이다 */
+function isTabbed(entry){return entry.web===entry.id;}
 /* 한 단계 위. 우리 동네 첫 화면의 위는 홈이다 */
-function parentOf(entry){return entry.web&&mode()==='web'?NAV.get(entry.web):entry.id==='neighborhood'?(/^#\/my\/?(\?|$)/.test(curHash())?NAV.get('home'):{title:entry.title,href:'#/my'}):ownerLink(entry);}
+function parentOf(entry){return entry.web&&(mode()==='web'||isTabbed(entry)&&curHash().startsWith(NAV.link(entry)+'/'))?NAV.get(entry.web):entry.id==='neighborhood'?(/^#\/my\/?(\?|$)/.test(curHash())?NAV.get('home'):{title:entry.title,href:'#/my'}):ownerLink(entry);}
 function previousEntry(){
   if(window.navigation?.currentEntry){const index=navigation.currentEntry.index;const p=navigation.entries().find(x=>x.index===index-1);return !!p?.url&&new URL(p.url).pathname===location.pathname;}
   return !!history.state?.dgShellBack;
@@ -890,8 +892,8 @@ function header(){
   document.body.classList.toggle('ia-hub-on',!sub&&!home);
   hub.textContent=entry.title;search.hidden=home;
   /* 웹에서는 발언과 법안도 위쪽 탭이다. 그 첫 화면에는 경로를 두지 않고, 그 아래 화면은 탭 이름 밑에 둔다 */
-  const inside=path.startsWith((entry.base||NAV.link(entry))+'/'), webTab=mode()==='web'&&entry.web===entry.id;
-  const parent=parentOf(entry), person=(entry.primary||webTab)&&inside;
+  const inside=path.startsWith((entry.base||NAV.link(entry))+'/'), webTab=mode()==='web'&&isTabbed(entry);
+  const parent=parentOf(entry), person=(entry.primary||isTabbed(entry))&&inside;
   const title=person?(document.title||entry.title).split(' · ')[0]:entry.id==='report'&&path!=='#/성적표'?'의정 활동표':entry.title;
   const text=bk.querySelector('span');if(text.textContent!==title)text.textContent=title;bk.setAttribute('aria-label','뒤로 · '+title);
   let nav=document.getElementById('iaPath');

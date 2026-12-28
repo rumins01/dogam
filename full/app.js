@@ -2198,7 +2198,9 @@ function gotoQuoteOne(key){
       setTimeout(()=>t.classList.remove('qhit'), 2600); }
   }, 220);
 }
+function dgShell(route){ if(parent===self || !document.documentElement.classList.contains('embed')) return false; parent.location.hash=route; return true; }
 function gotoBillsByTag(ti){
+  if((D.tags||[])[ti] && dgShell('#/법안/표결?'+new URLSearchParams({주제:D.tags[ti]}))) return;
   try{ close(); }catch(e){}
   curTag=ti; viewMode='sess'; sesFilter='all';
   [...document.querySelectorAll('#view button')].forEach(z=>z.setAttribute('aria-pressed', z.dataset.v==='sess'));
@@ -2207,6 +2209,7 @@ function gotoBillsByTag(ti){
 }
 function gotoBill(id){
   const b=(D.bills||[]).find(x=>x.id===id); if(!b) return;
+  if(dgShell('#/법안/의안/'+encodeURIComponent(id))) return;
   try{ close(); }catch(e){}
   viewMode='sess'; curSess=b.s; sesFilter='all';
   [...document.querySelectorAll('#view button')].forEach(z=>z.setAttribute('aria-pressed', z.dataset.v==='sess'));
@@ -4401,7 +4404,7 @@ function a11yTips(){
   gotoQuoteOne=function(value){const text=String(value).split('|')[1];if(text)send('navigate',{route:'#/발언?'+new URLSearchParams({q:text})});};
   gotoQuotes=function(opt){const query=new URLSearchParams();if(opt?.tag)query.set('tag',opt.tag);if(opt?.q)query.set('q',opt.q);send('navigate',{route:'#/발언'+(query.size?'?'+query:'')});};
   gotoBill=function(id){if(id)send('navigate',{route:'#/법안/의안/'+encodeURIComponent(id)});};
-  gotoBillsByTag=function(i){const tag=D.tags?.[i];if(tag)send('navigate',{route:'#/법안/주제/'+encodeURIComponent(tag)});};
+  gotoBillsByTag=function(i){const tag=D.tags?.[i];if(tag)send('navigate',{route:'#/법안/표결?'+new URLSearchParams({주제:tag})});};
   open=function(member){if(member?.cd && member.cd!==q.get('m')){send('navigate',{route:'#/의원/'+encodeURIComponent(member.cd)});return;}return nativeOpen(member);};
   window.dgInlineReveal = el => {if(el?.isConnected)send('reveal',{y:el.getBoundingClientRect().top});};
   window.dgInlineSelect=function(key,seq){

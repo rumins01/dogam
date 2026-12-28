@@ -147,6 +147,60 @@ html[data-ui=web] .bl-leg dd{font-size:18px}
 }
 @media(forced-colors:active){.bl-strip i,.bl-leg i,.bl-tally i,.bl-track i{border:1px solid CanvasText}.bl-seg [aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px}}
 
+/* 본회의 표결(#/법안/표결, #/법안/의안/…). 줄과 막대는 위의 법안 화면, 검색칸과 고르는 칸은 president.css 것을 같이 쓴다 */
+.votes [data-tone=miss]{background:color-mix(in srgb,var(--ink3) 22%,var(--panel))}
+.votes [data-tone=out]{background:none;box-shadow:inset 0 0 0 1px var(--ink3)}
+html[data-ui] #app .pg.votes{display:block;max-width:none}
+html[data-ui=app] .votes>.rec-title{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;margin:0}
+.vt-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 6px}
+.votes .vt-picks .pr-select{max-width:none;margin:0;text-overflow:ellipsis}
+.votes .bl-votes .ui-tag{align-self:center}
+.votes .bl-note+.bl-votes{margin-top:4px}
+.votes .ui-btn.full{margin-top:10px}
+.votes .bl-list .bl-stage{padding-bottom:10px}
+.vt-lead{margin:18px 0 0}
+.votes .vt-lines{margin:0;padding:0}
+.vt-lines li{position:relative;padding:4px 0 4px 14px;font-size:16px;line-height:1.62;text-wrap:pretty}
+.vt-lines li::before{content:"";position:absolute;inset-inline-start:1px;top:.95em;width:5px;height:5px;border-radius:50%;background:var(--ink3)}
+.bl-stage .vt-lines li{font-size:15px}
+.vt-auto{margin-bottom:12px}
+html[data-ui] #app .votes .vt-name{margin:4px 0 0;font-size:22px;font-weight:750;line-height:1.38;letter-spacing:-.035em;text-wrap:pretty}
+.vt-name+.pr-meta a{display:inline-flex;align-items:center;min-height:44px;margin-block:-12px;color:var(--accent);text-underline-offset:.18em}
+.vt-sum{margin-top:18px}
+.vt-res{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin:0 0 10px;color:var(--ink2);font-size:14px}
+.vt-res b{color:var(--ink);font-size:20px;font-weight:750;letter-spacing:-.03em}
+.votes a.ui-fchip{display:inline-flex;align-items:center;color:var(--ink);text-decoration:none}
+.vt-parties li+li{border-top:1px solid var(--rule2)}
+.vt-parties button{display:block;width:100%;min-height:44px;padding:11px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.vt-parties .bl-strip{display:flex}
+.vt-parties .bl-strip i{display:block}
+.vt-p{display:block;color:var(--ink2);font-size:14px}
+.vt-p b{color:var(--ink);font-size:16px;font-weight:650;letter-spacing:-.02em}
+.vt-parties [aria-pressed=true] .vt-p b{color:var(--accent)}
+@media(hover:hover){.vt-parties button:hover .vt-p b{color:var(--accent)}}
+.vt-h3{display:flex;align-items:center;gap:6px}
+.vt-h3 i{width:10px;height:10px;border-radius:2px}
+.votes .bl-tally [data-tone]{width:10px;height:10px;border-radius:2px}
+.vt-people{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:0 12px}
+.vt-people a{display:block;min-height:44px;padding:6px 0;box-sizing:border-box;border-top:1px solid var(--rule2);color:var(--ink);text-decoration:none}
+.vt-people b{display:block;font-size:15px;font-weight:600;line-height:1.4}
+.vt-people small{display:block;color:var(--ink2);font-size:13px;line-height:1.4}
+.vt-people span{display:block;color:var(--ink2);font-size:13px;line-height:1.4}
+@media(hover:hover){.vt-people a:hover b{color:var(--accent)}}
+.vt-lead .vt-people{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}
+html[data-ui=app] #app .pg.votes .pr-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px}
+html[data-ui=app] .votes .pr-chips::-webkit-scrollbar{display:none}
+html[data-ui=app] #app .pg.votes .pr-chips .ui-fchip{flex:none}
+html[data-ui=web] .vt-picks{grid-template-columns:repeat(4,minmax(0,220px))}
+@media(min-width:1000px){
+  html[data-ui=web] #app .votes .vt-name{font-size:28px;margin-top:8px}
+  html[data-ui=web] .vt-grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:0 40px;align-items:start}
+  html[data-ui=web] .votes .bl-sec{padding:0;border:0;border-radius:0;background:none;margin-top:28px}
+  html[data-ui=web] .votes .vt-side{margin-top:18px}
+  html[data-ui=web] .votes>.rec-title+.rec-all+.pr-search{max-width:560px}
+}
+@media(forced-colors:active){.votes :is(.vt-h3,.bl-tally) i{border:1px solid CanvasText}.vt-parties [aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px}}
+
 /* 발언 모아 보기(#/발언). 카드와 검색칸은 president.css 것을 같이 쓴다 */
 html[data-ui] #app .pg.speech{display:block;max-width:none}
 html[data-ui=app] .speech>.rec-title{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;margin:0}

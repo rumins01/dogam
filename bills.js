@@ -1,7 +1,7 @@
 /* 법안 개요 (2026-12-28). window.DogamBills = {render(app)}
    #/법안 한 화면만 그린다. 숫자는 local/report.json의 billOverview 하나에서 읽고 국회 엔진은 부르지 않는다.
    최근 목록에만 정부가 낸 법안(local/pres-rec.json)을 섞는다. 정부 법안은 2025-06-04 취임 뒤 것만 모아서 건수와 비율에는 더하지 않는다.
-   표결 목록과 의안 상세(#/법안/표결, /회기, /의안)는 엔진이 맡는다. 고른 탭과 펼친 줄은 history.state에 남긴다. */
+   표결 목록과 의안 상세(#/법안/표결, #/법안/의안/…)는 votes.js가 여기 줄과 막대(parts)를 같이 써서 그린다. 고른 탭과 펼친 줄은 history.state에 남긴다. */
 (function(){
 'use strict';
 const VOTES = '#/법안/표결';
@@ -117,11 +117,15 @@ function laws(o, people){
 }
 
 /* ---- 5. 본회의 표결 ---- */
-function votes(o){
-  return `<ul class="bl-votes">${o.votes.map(v => `<li><a href="#/법안/의안/${encodeURIComponent(v.id)}"><span class="bl-t">${esc(v.t)}</span><span class="bl-s"><span>${dot(v.d)}</span> <b>${esc(v.r)}</b> <span>재석 ${num(v.tot)}명 / 재적 ${num(v.mem)}명</span></span>`
+/* 표결 한 줄. 표결 목록 화면도 같은 줄을 쓴다. show: 찾은 글자 강조, more: 위원회와 '찬반이 갈린 표결' 표시까지 */
+function voteRow(v, {show = esc, more = false} = {}){
+  return `<li><a href="#/법안/의안/${encodeURIComponent(v.id)}"><span class="bl-t">${show(v.t)}</span><span class="bl-s"><span>${dot(v.d)}</span> <b>${esc(v.r)}</b>${more && v.c ? ` <span>${show(v.c)}</span>` : ''} <span>재석 ${num(v.tot)}명 / 재적 ${num(v.mem)}명</span>${more && v.hot ? ` ${UI.tag('찬반이 갈린 표결')}` : ''}</span>`
     +strip('bl-vote',`재석 ${v.tot}명 가운데 찬성 ${v.y}명, 반대 ${v.n}명, 기권 ${v.a}명`,[['yes',v.y],['no',v.n],['abs',v.a]])
-    +`<span class="bl-tally"><span><i data-tone="yes" aria-hidden="true"></i>찬성 ${num(v.y)}</span><span aria-hidden="true"> · </span><span><i data-tone="no" aria-hidden="true"></i>반대 ${num(v.n)}</span><span aria-hidden="true"> · </span><span><i data-tone="abs" aria-hidden="true"></i>기권 ${num(v.a)}</span></span></a></li>`).join('')}</ul>`
-    +more(VOTES,'회기별 표결 모두 보기');
+    +`<span class="bl-tally"><span><i data-tone="yes" aria-hidden="true"></i>찬성 ${num(v.y)}</span><span aria-hidden="true"> · </span><span><i data-tone="no" aria-hidden="true"></i>반대 ${num(v.n)}</span><span aria-hidden="true"> · </span><span><i data-tone="abs" aria-hidden="true"></i>기권 ${num(v.a)}</span></span></a></li>`;
+}
+function votes(o){
+  return `<ul class="bl-votes">${o.votes.map(v => voteRow(v)).join('')}</ul>`
+    +more(VOTES,'본회의 표결 모두 보기');
 }
 
 /* ---- 6. 달마다 ---- */
@@ -196,9 +200,9 @@ function mount(root, o, people){
     }
   });
 }
-/* 검색어는 주소나 분석에 남기지 않고 엔진 검색칸으로만 넘긴다 */
+/* 찾는 말은 표결 목록 주소(#)에만 남긴다. 분석에는 보내지 않는다 */
 function bindSearch(root){
-  root.addEventListener('submit', ev => { ev.preventDefault(); const q = root.querySelector('.bl-search input').value.trim(); if (q) engineSearch(q); });
+  root.addEventListener('submit', ev => { ev.preventDefault(); const q = root.querySelector('.bl-search input').value.trim(); if (q) location.hash = VOTES+'?'+new URLSearchParams({q}); });
 }
 function render(app){
   document.title = '법안 · 정치인 도감';
@@ -214,5 +218,5 @@ function render(app){
   }).catch(err => { if (!root.isConnected) return; console.error(err); fallback(root,'법안 통계를 불러오지 못했어요','연결을 확인하고 다시 열어 주세요. 본회의 표결은 따로 볼 수 있어요.'); });
 }
 function fallback(root, title, text){ root.innerHTML = shell(search()+UI.empty(title,text,`<a class="ui-btn sm" href="${VOTES}">본회의 표결 보기</a>`)); }
-window.DogamBills = {render, merge};
+window.DogamBills = {render, merge, parts:{voteRow, billRow, stageOf, strip, pct}};
 })();

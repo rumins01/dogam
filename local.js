@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 122;
+var LOCAL_V = 123;
 var LOCAL_P = null;
 function loadLocalFile(name){
   return fetch('local/'+name+'?v='+LOCAL_V).then(response=>{
@@ -457,7 +457,7 @@ var ENG = {frame:null, ready:false, mute:false};
 var engineInner = function(h){ return decodeHash(h).replace(/^#\/국회의원발언(?=\/|\?|$)/, '#/발언'); };
 var engineOuter = function(h){ return decodeHash(h).replace(/^#\/발언(?=\/|\?|$)/, '#/국회의원발언'); };
 function decodeHash(h){ var at = String(h||'').indexOf('?'), p = at<0 ? String(h||'') : h.slice(0,at); try{ p = decodeURIComponent(p); }catch(e){} return p+(at<0 ? '' : h.slice(at)); }
-var ENGINE_RE = /^#\/(의원|국회의원발언|법안|내의원)(\/|\?|$)/;   /* 표결 매칭은 새 화면(renderMatch) */   /* 의원 카드·의원 상세·발언·법안·매칭은 정치인 도감 엔진 그대로. 지역구 지도는 합친 지도(renderMap) */
+var ENGINE_RE = /^#\/(의원|국회의원발언|내의원)(\/|\?|$)/;   /* 표결 매칭은 새 화면(renderMatch) */   /* 의원 카드·의원 상세·국회의원 발언은 정치인 도감 엔진 그대로. 법안과 본회의 표결은 bills.js와 votes.js, 지역구 지도는 합친 지도(renderMap) */
 function engineHost(){
   var host = document.getElementById('engHost');
   if (!host){
@@ -495,9 +495,8 @@ function engineTheme(){
     var t = document.documentElement.getAttribute('data-theme');
     if (t) r.setAttribute('data-theme', t); else r.removeAttribute('data-theme');
     var route = decodeURIComponent(location.hash || '');
-    var record = !ENG.sheet && /^#\/(법안|국회의원발언)(\/|\?|$)/.test(route);
+    var record = !ENG.sheet && /^#\/국회의원발언(\/|\?|$)/.test(route);
     r.classList.toggle('dg-record-shell', record);
-    r.dataset.recordKind = /^#\/법안/.test(route) ? 'bills' : 'speech';
     r.dataset.shellUi = document.documentElement.dataset.ui || 'app';
     if (!record) return;
     var shell = getComputedStyle(document.documentElement);
@@ -512,17 +511,13 @@ function engineTheme(){
         'html.dg-record-shell:not(.sheetmode){scrollbar-width:none;--bg:var(--shell-bg);--panel:var(--shell-panel);--ink:var(--shell-ink);--ink2:var(--shell-ink2);--ink3:var(--shell-ink3);--accent:var(--shell-accent);--line:var(--shell-line);--line2:var(--shell-line2)}',
         'html.dg-record-shell:not(.sheetmode) body{font-family:var(--shell-font);background:var(--bg)}',
         'html.dg-record-shell:not(.sheetmode) body>.toolbar{padding:20px 20px 0;margin:0 auto 12px;max-width:1280px;box-sizing:border-box;box-shadow:none;background:var(--bg);position:static}',
-        'html.dg-record-shell:not(.sheetmode)[data-record-kind="bills"] :is(#qtCtl,#qtMeta):empty{display:none!important}',
         'html.dg-record-shell:not(.sheetmode) #alphaNav:empty{display:none}',
         'html.dg-record-shell:not(.sheetmode) main.wrap{padding:0 20px 32px}',
-        'html.dg-record-shell:not(.sheetmode) :is(.seslist,.sesmain,.qthead,.qtc){box-shadow:none;border-radius:8px}',
-        'html.dg-record-shell:not(.sheetmode) .sesmain{max-height:none;overflow:visible}',
-        'html.dg-record-shell:not(.sheetmode) .seswrap{margin-top:0}',
+        'html.dg-record-shell:not(.sheetmode) :is(.qthead,.qtc){box-shadow:none;border-radius:8px}',
         'html.dg-record-shell:not(.sheetmode)[data-shell-ui="web"] :is(body>.toolbar,main.wrap){width:var(--shell-width);max-width:none;padding-inline:0}',
         'html.dg-record-shell:not(.sheetmode)[data-shell-ui="web"] .idx{padding-inline:max(0px,calc((100% - var(--shell-width))/2))}',
-        'html.dg-record-shell:not(.sheetmode)[data-shell-ui="app"] .seslist{max-height:180px}',
         '@media(min-width:600px) and (max-width:839px){html.dg-record-shell:not(.sheetmode)[data-shell-ui="app"] :is(body>.toolbar,main.wrap){max-width:600px}}',
-        '@media(max-width:520px){html.dg-record-shell:not(.sheetmode)[data-record-kind="speech"] #toolbar{',
+        '@media(max-width:520px){html.dg-record-shell:not(.sheetmode) #toolbar{',
         '  --ch:44px;flex-wrap:wrap;gap:8px;reading-flow:flex-visual;',
         '  #q{order:1;flex:1 0 100%;min-width:0}',
         '  #qtCtl:not([hidden]){display:contents}',
@@ -566,8 +561,6 @@ function engineHook(){
     if (/^#\/매칭/.test(dh)){ location.hash = '#/매칭'; return; }
     /* 동명이인은 바깥 주소에 의원 코드를 남긴다 */
     if (ENG.sheet && ENG.focusCd){ var mk0 = memFind(ENG.focusCd); if (mk0 && memKey(mk0)!==mk0.name && dh.indexOf('#/의원/'+mk0.name)===0){ dh = '#/의원/'+mk0.cd+dh.slice(('#/의원/'+mk0.name).length); h = encodeURI(dh); } }
-    /* #/법안은 셸의 개요 주소라서, 엔진이 회기를 고르기 전의 짧은 주소는 표결 목록 주소로 바꿔 적는다 */
-    if (/^#\/법안\/?$/.test(dh)) { dh = VOTES_ROUTE; h = encodeURI(dh); }
     if (ENGINE_RE.test(dh) && h !== location.hash){ try{ history.replaceState(null, '', h); }catch(e){} syncTabs(dh); }
   }
   /* 방문 기록은 사용자가 엔진 안에서 직접 누른 이동만 쌓는다. 의안 주소를 열거나 뒤로 가면 엔진이 회기를 찾아 주소를 스스로 고치는데,
@@ -578,18 +571,17 @@ function engineHook(){
   var oRep = cw.history.replaceState;
   ['pushState','replaceState'].forEach(function(k){ var o = cw.history[k]; cw.history[k] = function(){ var r = (ENG.sheet || Date.now()-ENG.act > 1500 ? oRep : o).apply(cw.history, arguments); setTimeout(up, 0); return r; }; });
   cw.addEventListener('hashchange', up); cw.addEventListener('popstate', up);
-  engineFit(); engineFind();
+  engineFit();
   if (ENG.sheet && ENG.afterReady){ var f = ENG.afterReady; ENG.afterReady = null; f(); }
 }
 function engineRecordSwitch(route){
   const header=document.getElementById('engRecord');
   if(!header)return;
-  const entry=UI.NAV.resolve(route), show=!ENG.sheet && ['memberSpeech','bills'].includes(entry.id);
-  const kind=!show?'':entry.id==='bills'?'bills':'speech';
+  const entry=UI.NAV.resolve(route), show=!ENG.sheet && entry.id==='memberSpeech', kind=show?'speech':'';
   if(header.dataset.kind===kind)return;
   header.dataset.kind=kind;
   header.hidden=!show;
-  header.innerHTML=show?'<h1 class="rec-title">'+UI.e(kind==='bills'?'본회의 표결':entry.title)+'</h1>'+UI.recordSwitch(kind,kind==='bills'?'votes':'asm'):'';
+  header.innerHTML=show?'<h1 class="rec-title">'+UI.e(entry.title)+'</h1>'+UI.recordSwitch(kind,'asm'):'';
 }
 function syncTabs(dh){
   var bar = document.getElementById('engBar'); if (bar){ var was = bar.hidden; bar.hidden = !/^#\/의원(\?|$)/.test(dh); if (was !== bar.hidden) requestAnimationFrame(engineFit); }
@@ -599,23 +591,6 @@ function syncTabs(dh){
 /* 엔진을 다시 받을 때 방문 기록을 늘리지 않는다 (src를 바꾸면 기록이 하나 더 쌓여 뒤로 가기가 옛 엔진으로 간다) */
 function engineReload(hash){ var u = new URL(ENGINE_URL + '&v=' + LOCAL_V + '&s=' + Date.now() + hash, document.baseURI).href; ENG.ready = false; try{ ENG.frame.contentWindow.location.replace(u); }catch(e){ ENG.frame.src = u; } }
 function engineFullIfSliced(hash){ if (ENG.frame && frameM()){ ENG.fm = null; engineReload(hash||'#/의원'); return true; } return false; }
-/* ---- 본회의 표결 목록(#/법안/표결): 언제나 최신 회기에서 시작한다 ---- */
-var VOTES_ROUTE = '#/법안/표결';
-function engineVotesHash(){
-  var items = ENG.frame.contentDocument.querySelectorAll('#seslist .sesitem');
-  var latest = Array.from(items).find(function(x){ return !/처리 0건/.test(x.textContent); });
-  return latest ? encodeURI('#/법안/회기/'+latest.dataset.s) : encodeURI(VOTES_ROUTE);
-}
-/* 개요의 검색어를 엔진 검색칸으로 넘긴다. 주소에는 남기지 않는다 */
-function engineSearch(text){ ENG.find = text; location.hash = VOTES_ROUTE; }
-function engineFind(tries){
-  if (ENG.find==null || ENG.sheet) return;
-  var doc = ENG.ready && ENG.frame.contentDocument, q = doc && doc.getElementById('q');
-  if (!q || !doc.querySelector('#sesmain>*')){ if ((tries||0) < 200) setTimeout(function(){ engineFind((tries||0)+1); }, 150); return; }
-  ENG.frame.contentWindow.CURBILL = null;   /* 앞서 펼친 의안이 검색 결과 주소에 따라붙지 않게 */
-  q.value = ENG.find; ENG.found = !!ENG.find; ENG.find = null;
-  q.dispatchEvent(new (ENG.frame.contentWindow.Event)('input'));
-}
 function renderEngine(hash){
   engineFullIfSliced(hash);
   if (!hash || hash==='#' || hash==='#/') hash = '#/의원';
@@ -625,11 +600,8 @@ function renderEngine(hash){
   try{ ENG.frame && ENG.frame.contentDocument.documentElement.classList.remove('sheetmode'); }catch(e){}
   APP.hidden = true; host.hidden = false; document.body.classList.add('eng-on');
   if (ENG.frame && ENG.ready && ENG.stamp !== localStorage.getItem(STAR_K)+'|'+localStorage.getItem(CMP_K)) engineReload(hash);
-  var titles = {'국회의원발언':'국회의원 발언','법안':'본회의 표결','매칭':'표결 매칭','지역구':'지역구 지도','내의원':'내 의원'};
+  var titles = {'국회의원발언':'국회의원 발언','매칭':'표결 매칭','지역구':'지역구 지도','내의원':'내 의원'};
   var dh = outer; try{ dh = decodeURIComponent(outer); }catch(e){}
-  var votesTop = dh.replace(/\/$/,'')===VOTES_ROUTE;
-  /* 개요에서 넘긴 검색어는 표결 목록, 회기, 의안을 새로 열거나 발언으로 옮길 때 지운다(남으면 고른 의안이 펼쳐지지 않는다). 뒤로 가기에서는 남긴다 */
-  if (ENG.find==null && ENG.ready && (POP_NAV ? ENG.found && !/^#\/법안\//.test(dh) : ENG.found || /^#\/법안\/.*의안\//.test(dh))){ ENG.found = false; ENG.frame.contentDocument.getElementById('q').value = ''; }
   var slug = (dh.match(ENGINE_RE)||[])[1];
   document.title = slug==='의원' ? '정치인 도감 · 국회부터 우리 동네까지' : (titles[slug]||'국회 기록')+' · 정치인 도감';
   document.getElementById('engBar').hidden = !/^#\/의원(\?|$)/.test(dh);
@@ -646,14 +618,13 @@ function renderEngine(hash){
     new MutationObserver(engineTheme).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme','data-ui']});
   } else if (ENG.ready){
     var cw = ENG.frame.contentWindow;
-    if (votesTop){ hash = engineVotesHash(); cw.CURBILL = null; }
     if (cw.location.hash !== hash){
       ENG.mute = true; ENG.act = 0;
       try{ cw.history.replaceState(null, '', hash); if (typeof cw.applyRoute==='function') cw.applyRoute(); else cw.location.hash = hash; }catch(e){ cw.location.hash = hash; }
       ENG.mute = false;
     }
   }
-  engineTheme(); engineFind();
+  engineTheme();
   requestAnimationFrame(engineFit);
 }
 function hideEngine(){
@@ -2610,7 +2581,7 @@ function homeInsights(elId, which){
     var M = a[0], L = a[1], S = M.meta.stats||{}, list = M.list;
     var tot = Math.max.apply(null, list.map(function(m){ return m.tot||0; }));
     var cn = (L.meta && L.meta.contestedN) || 0;
-    put('kiA', kpiCard('쟁점 표결', cn+'건', 'accent', '본회의 표결 '+tot.toLocaleString()+'건 중 찬반이 갈린 표결', '#/법안/쟁점'));
+    put('kiA', kpiCard('쟁점 표결', cn+'건', 'accent', '본회의 표결 '+tot.toLocaleString()+'건 중 찬반이 갈린 표결', '#/법안/표결?쟁점=1'));
     var under = list.filter(function(m){ return m.tot && m.part<50; }).length;
     put('kiB', kpiCard('표결 참여율', S.medPart+'%', 'accent', '중앙값 · 절반도 안 한 의원 <b>'+under+'명</b>(기록 있는 '+list.filter(function(m){return m.tot;}).length+'명 중)', '#/의원?sort=part_a'));
     var dv = list.filter(function(m){ return m.cdn>=20; }).sort(function(x,y){ return (y.cdef||0)-(x.cdef||0); })[0];
