@@ -4,6 +4,7 @@
   const token='0ae4a4cf9b65206d1af1d563565c66f6';
   const schemas=Object.freeze({
     page_viewed:{}, screen_viewed:{screen:'word',tab:'word'}, nav_action:{action:['menu_open','menu_destination'],screen:'word'},
+    record_card_clicked:{kind:['speech','bills','pledges','president'],place:['home','asm','head']},
     quiz_started:{entry:['ad','share','organic']}, quiz_answered:{q_no:'number',round:'number',kind:['decided','unsure']},
     quiz_round_completed:{round:'number',decided_n:'number',tie_n:'number',top_same:'number'}, quiz_result_viewed:{round:'number',final:'boolean'},
     quiz_more_clicked:{from_round:'number',placement:['inline','sticky']},
@@ -72,6 +73,8 @@
   };
   addEventListener('hashchange',screen);
   document.addEventListener('click',event=>{
+    const card=event.target.closest?.('a[data-rec-kind][data-rec-place]');
+    if(card)window.dgTrack('record_card_clicked',{kind:card.dataset.recKind,place:card.dataset.recPlace});
     const action=event.target.closest?.('#iaMenu,#iaMenuEntry,.ia-menu [data-nav-id]');if(!action)return;
     if(action.id==='iaMenu'||action.id==='iaMenuEntry'){emit('nav_action',{action:'menu_open'});return;}
     const entry=window.UI?.NAV.get(action.dataset.navId);

@@ -1,0 +1,37 @@
+/* Record hubs share the directory's panels and shell navigation tokens. */
+.rec-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 0}
+.rec-card{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;min-height:76px;padding:8px 11px;box-sizing:border-box;border:1px solid var(--rule);border-radius:var(--r);background:var(--panel);color:var(--ink);text-decoration:none}
+.rec-card-copy{display:block;min-width:0;overflow-wrap:anywhere}
+.rec-card strong{display:block;font-size:17px;font-weight:750;line-height:1.3;font-synthesis:none}
+.rec-card small{display:flex;flex-wrap:wrap;column-gap:0.8em;overflow:hidden;margin-top:3px;color:var(--ink2);font-size:12px;line-height:1.35;font-variant-numeric:tabular-nums}
+.rec-value-part{position:relative;white-space:nowrap}
+/* The separator falls outside the clipped value box when its part starts a line. */
+.rec-value-part+.rec-value-part::before{content:'·';position:absolute;inset-inline-end:calc(100% + 0.25em)}
+.rec-card .ui-chev{flex:none;width:14px;height:14px;color:var(--ink2)}
+.rec-card:hover{color:var(--accent);border-color:var(--accent);text-decoration:none!important}
+.rec-card:focus-visible,.rec-switch a:focus-visible,.rec-shortcuts a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rec-card.rec-president{grid-column:1/-1;min-height:48px;border-width:1px 0 0;border-radius:0;background:transparent;padding:4px 2px}
+.rec-president .rec-card-copy{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 9px}
+.rec-president strong{font-size:15px}
+.rec-president small{margin:0}
+.rec-grid:has(.rec-president){margin-bottom:8px}
+.rec-shortcuts{display:flex;flex-wrap:wrap;column-gap:14px;align-items:center;border-bottom:1px solid var(--rule)}
+.rec-shortcuts a{display:inline-flex;gap:3px;align-items:center;min-height:44px;color:var(--ink2);font-size:13px}
+.rec-shortcuts .ui-chev{width:13px;height:13px}
+.rec-map-row{margin:0 0 10px}
+.rec-map-row a{min-height:44px}
+.rec-title{margin:0 0 4px;color:var(--ink);font-size:clamp(20px,4vw,26px);line-height:1.3;letter-spacing:-.035em}
+.rec-switch{display:flex;flex-wrap:wrap;gap:0 12px;border-bottom:1px solid var(--rule);margin:0 0 10px}
+.rec-switch a{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 8px;border-bottom:2px solid transparent;color:var(--ink2);font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
+.rec-switch a:hover,.rec-switch a[aria-current=page]{color:var(--accent)}
+.rec-switch a[aria-current=page]{border-color:var(--accent);font-weight:750}
+#engRecord{margin:0 auto;padding:8px 20px 0;box-sizing:border-box}
+#engRecord .rec-switch{margin-bottom:0}
+html[data-ui=app] :is(#engRecord>.rec-title,.hqv>.rec-title,.rec-pledges-head>h1,.pres[data-kind=pres]:not([data-sec=""])>.pr-main>h1){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;margin:0}
+html[data-ui=app] #engRecord,html[data-ui=app] .rec-pledges-head{padding-top:0}
+#engHost.eng-sheet #engRecord{display:none}
+html[data-ui=web] #engRecord{width:var(--web-width);padding-inline:0}
+@media(min-width:600px) and (max-width:839px){html[data-ui=app] #engRecord{max-width:600px}}
+@media(max-width:359px){.rec-card{padding-inline:8px}.rec-shortcuts{column-gap:10px}.rec-shortcuts a{font-size:12px}}
+html[data-ui=app] body.eng-on:not(.sheet-on){padding-bottom:var(--tabbarH,0px)}
+html:has(body.eng-on:not(.sheet-on)){overflow:hidden}

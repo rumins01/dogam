@@ -18,17 +18,17 @@ html[data-ui="web"]{scrollbar-gutter:stable}
 html[data-ui="web"]{--web-width:min(calc(100% - 80px),1200px);--web-gap:24px;--web-pad:24px;--web-radius:16px;--web-surface:var(--panel);--web-sticky:calc(var(--navH,108px) + 20px)}
 html[data-ui="web"] :is(header.top>.wrap,nav.tabs>.wrap,#foot.wrap){width:var(--web-width);max-width:none;padding-inline:0}
 html[data-ui="web"] header.top{background:var(--bg);z-index:41}
-html[data-ui="web"] header.top>.wrap{height:63px;padding-block:0;gap:16px}
+html[data-ui="web"] header.top>.wrap{height:64px;padding-block:0;gap:16px}
 html[data-ui="web"] header.top .brand{display:flex!important;flex:none;font-size:19px;gap:8px;white-space:nowrap}
 html[data-ui="web"] header.top :is(.bsub,#uiBack){display:none!important}
 html[data-ui="web"] nav.tabs{display:none}
-html[data-ui="web"] .webnav{display:flex;align-items:stretch;align-self:stretch;gap:clamp(8px,1.8vw,26px);min-width:0;margin-left:18px}
-html[data-ui="web"] .webnav a{display:flex;align-items:center;position:relative;color:var(--ink2);font-size:15px;font-weight:650;white-space:nowrap;text-decoration:none;padding-inline:3px}
+html[data-ui="web"] .webnav{display:flex;flex:none;align-items:stretch;align-self:stretch;gap:clamp(5px,1.1vw,16px);min-width:0;margin-left:10px}
+html[data-ui="web"] .webnav a{display:flex;flex:none;align-items:center;position:relative;color:var(--ink2);font-size:15px;font-weight:650;white-space:nowrap;text-decoration:none;padding-inline:3px}
 html[data-ui="web"] .webnav a:is(:hover,[aria-current]){color:var(--ink)}
 html[data-ui="web"] .webnav a[aria-current]::after{content:'';position:absolute;height:3px;inset:auto 1px 0;background:var(--accent);border-radius:3px 3px 0 0}
 html[data-ui="web"] #themeBtn{margin:0;flex:none}
 html[data-ui="web"] .websearch{position:relative;min-width:0;flex:0 1 230px;margin-left:auto}
-html[data-ui="web"] .websearch input{width:100%;height:38px;border:1px solid var(--rule);border-radius:8px;padding:0 32px 0 32px;background:var(--bg2);color:var(--ink);font:inherit;font-size:13px;text-overflow:ellipsis}
+html[data-ui="web"] .websearch input{box-sizing:border-box;width:100%;height:38px;border:1px solid var(--rule);border-radius:8px;padding:0 32px 0 32px;background:var(--bg2);color:var(--ink);font:inherit;font-size:13px;text-overflow:ellipsis}
 html[data-ui="web"] .websearch svg{position:absolute;top:11px;left:10px;pointer-events:none;color:var(--ink2)}
 html[data-ui="web"] .websearch kbd{position:absolute;right:9px;top:8px;border:1px solid var(--rule);padding:0 5px;border-radius:4px;color:var(--ink2);pointer-events:none}
 html[data-ui="web"] .websearch .sugg{position:absolute;z-index:2;top:calc(100% + 7px);width:min(380px,calc(100vw - 48px));left:auto;right:0;border:1px solid var(--rule);background:var(--panel);border-radius:10px;max-height:50vh;overflow:auto}
@@ -175,19 +175,22 @@ html[data-ui="web"] .pg[data-pg="match"]>.pg-hd{padding-right:0}
 html[data-ui="web"] .pg .vz-fig:not(.vz-bh){max-width:100%}
 html[data-ui="web"] .pg[data-pg="pick"] .rpick.web-picker{grid-template-columns:minmax(0,1fr)}
 }
-@media(max-width:620px){
-html[data-ui="web"]{--web-width:calc(100% - 28px);--web-gap:12px;--web-pad:14px;scroll-padding-bottom:0}
-html[data-ui="web"] body{padding-bottom:0!important}
-html[data-ui="web"] header.top>.wrap{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:51px 44px;column-gap:10px;row-gap:0;height:95px}
+@media(max-width:960px){
+html[data-ui="web"] header.top>.wrap{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-rows:51px 44px;gap:0 10px;height:95px}
 html[data-ui="web"] header.top .brand{font-size:16px;grid-area:1/1}
 html[data-ui="web"] header.top .brand .dmark{width:24px;height:24px}
 html[data-ui="web"] .websearch{grid-area:1/2;width:100%;margin:0}
 html[data-ui="web"] .websearch input{padding-right:12px}
 html[data-ui="web"] .websearch kbd{display:none}
 html[data-ui="web"] .websearch .sugg{width:min(280px,calc(100vw - 32px));min-width:0;right:-34px}
-html[data-ui="web"] #themeBtn{grid-area:1/3}
-html[data-ui="web"] .webnav{grid-area:2/1/3/4;justify-content:space-between;gap:4px}
+html[data-ui="web"] #iaMenu{grid-area:1/3}
+html[data-ui="web"] #themeBtn{grid-area:1/4}
+html[data-ui="web"] .webnav{grid-area:2/1/3/5;justify-content:space-between;gap:4px}
 html[data-ui="web"] .webnav a{padding-inline:3px}
+}
+@media(max-width:620px){
+html[data-ui="web"]{--web-width:calc(100% - 28px);--web-gap:12px;--web-pad:14px;scroll-padding-bottom:0}
+html[data-ui="web"] body{padding-bottom:0!important}
 html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
 }
 `;
@@ -195,7 +198,6 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
 
   const app = $('#app');
   const top = $('header.top>.wrap');
-  const primary = $('nav.tabs>.wrap:not(.subnav)');
   const nav = document.createElement('nav');
   nav.className = 'webnav';
   nav.setAttribute('aria-label', '주요 메뉴');
@@ -204,19 +206,28 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
   search.innerHTML = UI.SEARCH_ICON + '<input id="webSearch" type="search" placeholder="이름, 동네 검색" aria-label="이름, 동네, 메뉴 통합 검색" aria-keyshortcuts="/" aria-controls="webSearchResults" aria-expanded="false" autocomplete="off"><kbd aria-hidden="true">/</kbd><div id="webSearchResults" class="suggest sugg" hidden></div>';
   const searchInput = $('input', search);
   const results = $('.sugg', search);
+  const webTabs=['home','president','assembly','leaders','speech','bills','neighborhood','district'];
+  const recordTabs={leaderQuotes:'speech',presSpeech:'speech',presBills:'bills',tax:'district'};
   function syncTabs() {
-    $$('a[data-tab]', primary).forEach((a, i) => {
-      const href = a.getAttribute('href');
-      let copy = nav.children[i];
-      if (!copy) { copy = document.createElement('a'); nav.append(copy); }
-      copy.dataset.tab=a.dataset.tab;
-      copy.setAttribute('href', href);
-      copy.textContent = a.textContent;
-      if (a.classList.contains('on')) copy.setAttribute('aria-current', 'page');
-      else copy.removeAttribute('aria-current');
+    if(!nav.isConnected)return;
+    const entry=UI.NAV.resolve();
+    const active=recordTabs[entry.id] || (webTabs.includes(entry.id)?entry.id:
+      UI.NAV.primary.find(x=>x.owner===entry.owner)?.id);
+    webTabs.forEach((id,i)=>{
+      const item=UI.NAV.get(id), href=UI.NAV.link(item);
+      let link=nav.children[i];
+      if(!link){
+        link=document.createElement('a');
+        link.dataset.navId=id;
+        link.textContent=id==='speech'?'발언':item.title;
+        nav.append(link);
+      }
+      if(link.getAttribute('href')!==href)link.setAttribute('href',href);
+      if(id===active)link.setAttribute('aria-current','page');
+      else link.removeAttribute('aria-current');
     });
   }
-  new MutationObserver(syncTabs).observe(primary, {subtree:true, attributes:true, attributeFilter:['class','href','aria-current']});
+  window.addEventListener('dg-nav',syncTabs);
   const closeSearch = UI.bindFinder(searchInput, results);
 
   let active = null;

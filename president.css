@@ -1,0 +1,121 @@
+/* 대통령 화면 (2026-12-28). 사람 화면(person.css)의 틀과 토큰을 그대로 쓰고, 여기서는 이 화면에만 있는 것만 정한다 */
+.pres{--pr-gap:12px;word-break:keep-all;overflow-wrap:anywhere}
+.pres .pr-rail,.pres .pr-main{min-width:0}
+.pres :is(h1,h2,h3).ui-q,.pres p.ui-q{margin:0}
+html[data-ui] .pres .fact-head .ui-ph.big{flex:none;width:66px;height:88px}
+.pres .ui-ph img{object-position:50% 0}
+
+/* 구역 칩: 의원 요약의 탭과 같은 모양 */
+.pr-nav{display:flex;margin-top:12px;border-bottom:1px solid var(--rule);overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:none}
+.pr-nav::-webkit-scrollbar{display:none}
+.pr-nav .ps-chip{flex:1 0 auto;justify-content:center;min-width:44px;min-height:46px;padding:0 10px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--ink2);font-size:15px;font-weight:500;letter-spacing:-.025em}
+.pr-nav .ps-chip[aria-current]{color:var(--accent);font-weight:750;border-bottom-color:currentColor}
+.pr-nav .ps-chip:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+
+html[data-ui] #app .pres .pr-num>div{padding:0}
+.pr-num a{display:flex;flex-direction:column;justify-content:space-between;height:100%;min-height:64px;box-sizing:border-box;padding:10px;color:var(--ink);text-decoration:none}
+.pr-num b{line-height:1.35;font-size:20px;font-weight:700;letter-spacing:-.035em}
+.pr-num a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:8px}
+@media(hover:hover){.pr-num a:hover b{color:var(--accent)}}
+/* 앱과 좁은 웹의 하위 화면은 전환 줄과 제목으로 시작한다. 구역 이동은 뒤로 가기로 */
+.pres:not([data-sec=""])>.pr-rail{display:none}
+html[data-ui=app] .pres[data-sec=""] .pr-who{padding-top:16px}
+
+/* 본문 */
+.pr-main .pr-sec{margin-top:30px;scroll-margin-top:calc(var(--navH,56px) + 12px)}
+.pr-main .pr-sec>.ui-h2{margin:0 0 10px}
+.pr-main>.ui-h1{margin:14px 0 12px}
+.pr-h3{margin:18px 0 8px;color:var(--ink2);font-size:14px;font-weight:650;line-height:1.45}
+.pr-h3:first-child,.ui-h2+.pr-h3{margin-top:4px}
+.pr-all .ui-chev{width:16px;height:16px;color:inherit}
+.pr-meta{margin:6px 0 0;color:var(--ink2);font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
+html[data-ui] #app .pres .ui-tbtn:not([hidden]){display:inline-flex;align-items:center;min-height:44px;padding-block:0}
+html[data-ui] #app .pres .ui-acc>.ui-accb{padding:0 14px 10px}
+.pres :is(.ui-tbtn,.ui-fchip,.ui-seg button,.pr-select,.ui-btn):focus-visible,.pr-src a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+
+.pr-card{padding:14px 16px 6px;border:1px solid var(--rule);border-radius:12px;background:var(--panel)}
+.pr-card+.pr-card{margin-top:8px}
+.pr-ct{margin:0;font-size:17px;line-height:1.4;font-weight:700;letter-spacing:-.02em}
+.pr-q{margin:0;font-size:16px;line-height:1.65;color:var(--ink);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.pr-q.open{display:block}
+.pr-meta+.pr-qw{margin-top:10px}
+.pr-qw+.pr-qw{margin-top:10px;padding-top:10px;border-top:1px solid var(--rule2)}
+.pr-ft{display:flex;align-items:center;flex-wrap:wrap;gap:0 14px;min-height:44px}
+.pr-mark{background:var(--accent-soft);color:var(--accent);font-weight:650;padding:0 1px;border-radius:2px}
+
+/* 막대 한 줄: 강조색 하나의 농도와 회색만 */
+.pr-bar{margin:12px 0}
+.pr-track{display:flex;gap:2px;height:14px;border-radius:4px;overflow:hidden}
+.pr-track i{min-width:3px;flex:0 1 0}
+.pr-bar i[data-tone="0"]{background:var(--accent)}
+.pr-bar i[data-tone="1"]{background:color-mix(in srgb,var(--accent) 55%,var(--panel))}
+.pr-bar i[data-tone="2"]{background:var(--ink2)}
+.pr-bar i:is([data-tone="3"],[data-tone="4"]){background:color-mix(in srgb,var(--ink3) 60%,var(--panel))}
+.pr-leg{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:9px;color:var(--ink2);font-size:14px}
+.pr-leg span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pr-leg i{width:10px;height:10px;border-radius:2px}
+.pr-leg b{color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}
+
+.pr-pl{margin:0;padding:0;list-style:none}
+.pr-pl li{display:grid;grid-template-columns:26px minmax(0,1fr);padding:12px 0;border-top:1px solid var(--rule2)}
+.pr-pl li:first-child{border-top:0}
+.pr-pl b{grid-row:1/3;color:var(--ink2);font-weight:650;line-height:1.5;font-variant-numeric:tabular-nums}
+.pr-pl p{margin:0;font-size:16px;line-height:1.5}
+.pr-pl small,.pr-tasks small{color:var(--ink2);font-size:13px;line-height:1.5}
+.pr-tasks{margin:0;padding:0;list-style:none}
+.pr-tasks li{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:9px 0;border-top:1px solid var(--rule2);font-size:15px;line-height:1.5}
+.pr-tasks small{flex:none;max-width:38%;text-align:end}
+
+.pr-big{margin:8px 0 0;font-size:28px;line-height:1.3;font-weight:750;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.pr-diff{margin:4px 0 0;font-size:16px;color:var(--ink2)}
+.pr-diff b{color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}
+.pr-dl{margin:12px 0 4px}
+.pr-dl>div{display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px;padding:7px 0;font-size:15px;line-height:1.5}
+.pr-dl dt{color:var(--ink2)}
+.pr-dl dd{margin:0;font-variant-numeric:tabular-nums}
+
+/* 검색·필터 */
+.pres .ui-seg button{min-height:44px;font-variant-numeric:tabular-nums}
+.pres .pr-chips{gap:6px;margin:10px 0}
+.pres .pr-chips .ui-fchip{min-height:44px;padding-inline:12px;font-size:14px}
+.pr-chips span{color:var(--ink2);font-weight:500;font-variant-numeric:tabular-nums}
+.pr-chips .on span{color:inherit}
+.pr-select{display:block;width:100%;max-width:340px;min-height:44px;padding:0 12px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:15px}
+.pr-cnt{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.pres .pr-cnt .ui-cnt{margin:0}
+.pr-main .ui-btn.full{margin-top:10px}
+.pr-accs .ui-accb>.pr-dl{margin-top:0}
+.pr-accs .ui-acc+.ui-acc{margin-top:6px}
+.pr-accs .ui-acc{scroll-margin-top:calc(var(--navH,56px) + 12px)}
+
+.pr-src{margin-top:34px}
+.pr-srcl{margin:0;padding-inline-start:18px;color:var(--ink2);font-size:14px;line-height:1.65}
+.pr-srcl li+li{margin-top:6px}
+.pr-srcl a{color:var(--accent);text-underline-offset:.18em}
+
+.pr-wait{min-height:70vh;padding:24px 0;color:var(--ink2);font-size:15px}
+.pr-fail .ui-btn{margin-top:12px}
+
+/* 웹: 12칸 중 왼쪽 4칸은 고정된 인물 칸, 오른쪽 8칸은 본문 */
+html[data-ui=web] #app .pg.pres{grid-template-areas:none;grid-template-columns:minmax(0,1fr)}
+html[data-ui=web] .pres>*{grid-column:1/-1}
+html[data-ui=web] .pres .pr-who{grid-area:auto}
+@media(min-width:1000px){
+  html[data-ui=web] #app .pg.pres{grid-template-columns:repeat(12,minmax(0,1fr))}
+  html[data-ui=web] .pres>.pr-rail{grid-column:1/5;position:sticky;top:var(--web-sticky,128px);padding-inline-end:12px}
+  html[data-ui=web] .pres>.pr-main{grid-column:5/-1}
+  html[data-ui=web] #app .pres>.pr-rail{display:flex;flex-direction:column}
+  html[data-ui=web] .pres .pr-num{order:1;margin:16px 0 0}
+  html[data-ui=web] .pres .pr-nav{order:2;flex-direction:column;margin-top:14px;border-bottom:0;overflow:visible}
+  html[data-ui=web] .pr-nav .ps-chip{flex:none;justify-content:flex-start;min-height:44px;padding:0 12px;border-bottom:0;border-inline-start:2px solid var(--rule)}
+  html[data-ui=web] .pr-nav .ps-chip[aria-current]{border-inline-start-color:var(--accent)}
+  html[data-ui=web] .pr-main>.pr-sec:first-child,html[data-ui=web] .pr-main>.ui-h1:first-child{margin-top:0}
+  html[data-ui=web] .pres .fact-head .ui-ph.big{width:84px;height:112px}
+  html[data-ui=web] .pr-cards{display:grid;gap:8px}
+  html[data-ui=web] .pr-card+.pr-card{margin-top:8px}
+  html[data-ui=web] .pr-cards .pr-card+.pr-card{margin-top:0}
+}
+@media(forced-colors:active){.pr-bar i{border:1px solid CanvasText}.pr-nav .ps-chip[aria-current]{border-color:Highlight}}
+/* 앱에서는 머리에 제목이 있어 본문 제목이 숨는다(records.css). 전환 줄이 없는 화면은 위 여백을 따로 둔다 */
+html[data-ui=app] .pres:is([data-sec="재산"],[data-sec="의원시절"])>.pr-main{padding-top:14px}
+#prTasks .pr-search{margin-bottom:8px}

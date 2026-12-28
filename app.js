@@ -385,7 +385,7 @@ function fillSidoBiz(N){
 function renderHome(){
   document.title = '정치인 도감 · 우리를 대표하는 사람들';
   const saved = !!myPlace();
-  const counts = '<div class="front-index"><a href="#/의원">국회의원 <b id="frontMembers"></b>'+UI.CHEV+'</a>'+
+  const counts = '<div class="front-index"><a href="#/대통령">대통령'+UI.CHEV+'</a><a href="#/의원">국회의원 <b id="frontMembers"></b>'+UI.CHEV+'</a>'+
     '<a href="#/단체장">단체장 <b id="frontLeaders"></b>'+UI.CHEV+'</a></div>';
   const search = '<div class="h-search"><div class="searchbox"><span class="ico">'+UI.SEARCH_ICON+'</span>'+
     '<input id="q" type="search" placeholder="정치인 이름, 동네, 지역구 검색" autocomplete="off" aria-label="정치인, 동네, 화면 검색"><kbd>/</kbd><div class="sugg" id="sg" hidden></div></div></div>';
@@ -393,8 +393,8 @@ function renderHome(){
     '<a href="#/지역구">'+UI.rowIcon('district')+'지도에서 찾기</a><a href="#/my">시·도 목록'+UI.CHEV+'</a></div>';
   let h = '<div id="admStat" class="admstat" hidden></div><section class="pg dg-home" data-pg="home">'+
     '<div class="front-grid front-top"><div class="front-intro">'+counts+
-    (saved?'':'<h1>우리 동네를 <br>대표하는 사람들</h1>')+search+
-    (saved?'<div class="h-people" id="homeMine" aria-busy="true"></div>':locate)+
+    (saved?'':'<h1>우리 동네를 <br>대표하는 사람들</h1>')+search+locate+hubEntries('home')+
+    (saved?'<div class="h-people" id="homeMine" aria-busy="true"></div>':'')+
     '</div><section id="frontSeats" aria-label="국회의원 구성"></section></div>';
   if (saved) h+='<section id="homeViz" class="h-figure" aria-busy="true"></section>';
   let stars=0;
@@ -415,7 +415,8 @@ function renderHome(){
   UI.bindFinder(document.getElementById('q'),document.getElementById('sg'));
   UI.placeMore();
   if (saved) homeMine('homeMine','homeViz');
-  else bindLocation();
+  bindLocation();
+  fillRecordCards(APP.querySelector('.front-intro'),'home');
   Front.mount(APP.querySelector('.dg-home'));
 }
 function bindLocation(){
@@ -1940,7 +1941,9 @@ var LAST_TAB = 'home';
 var SUBNAV = Object.fromEntries(UI.NAV.primary.map(x=>[x.owner,UI.NAV.entries.filter(y=>y.owner===x.owner&&!y.primary)]));
 function tabOf(hsh){return UI.NAV.resolve(hsh).owner;}
 function setTabs(hsh){
-  LAST_TAB=tabOf(hsh);UI.syncPrimary(LAST_TAB);UI.header();navMeasure();
+  LAST_TAB=tabOf(hsh);UI.syncPrimary(LAST_TAB);UI.header();
+  window.dispatchEvent(new Event('dg-nav'));
+  navMeasure();
   window.dgTrackScreen?.();
 }
 /* 고정 메뉴 높이: 하위 메뉴가 생기고 없어질 때마다 다시 재서, 스크롤 위치·엔진 높이에 쓴다 */
@@ -2044,6 +2047,8 @@ function route0(e){
   if (/^#\/my\/?(\?.*)?$/.test(hsh)) return renderPickPage((hsh.split('?')[1]||''));
   if (!hsh || hsh==='#' || hsh==='#/') return renderHome();
   if ((m = hsh.match(/^#\/홈\/([^\/?]+)/))) return renderHomeSub(m[1]);
+  if ((m = hsh.match(/^#\/대통령발언(\?.*)?$/))){ location.replace('#/대통령/발언'+(m[1]||'')); return; }
+  if ((m = hsh.match(/^#\/대통령(?:\/([^\/?]+))?\/?(?:\?(.*))?$/))) return renderPresident(m[1]||'', m[2]||'');
   if (/^#\/의원(\?|$)/.test(hsh)) return renderAssembly();
   if (/^#\/공약/.test(hsh)) return renderPledges();
   if (/^#\/단체장발언/.test(hsh)) return renderHeadQuotes();
@@ -2068,6 +2073,12 @@ function route0(e){
   if ((m = hsh.match(/^#\/brand\/(.+)$/))) return renderBrand(m[1]);
   if (hsh.indexOf('#/brand')===0) return renderBrand();
   return renderHome();
+}
+/* 대통령 화면은 president.js가 그린다(defer라 먼저 불릴 수 있어 기다린다) */
+function renderPresident(sec, query){
+  if (window.DogamPresident) return window.DogamPresident.render(APP, sec, query);
+  APP.innerHTML = '<div class="skel" style="height:300px"></div>';
+  if (document.readyState!=='complete') addEventListener('load', function(){ if (/^#\/대통령(\/|\?|$)/.test(decodeURIComponent(location.hash||''))) route(); }, {once:true});
 }
 countVisit();
 window.addEventListener('hashchange', route);

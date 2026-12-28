@@ -33,8 +33,6 @@ html[data-ui] .brand{color:var(--ink);letter-spacing:-.052em}
 html[data-ui] #themeBtn,html[data-ui] #iaMenu{width:44px;height:44px;margin-block:0;border:0;background:none;color:var(--ink2)}
 html[data-ui] header.top :is(#themeBtn,#iaMenu):hover{color:var(--ink);background:var(--bg2)}
 html[data-ui=web] header.top:has(~ #app:not([hidden])>.dg-home) .websearch{visibility:hidden}
-html[data-ui=web] header.top>.wrap{height:64px}
-html[data-ui=web] header.top .webnav{margin-left:32px;gap:clamp(12px,2.2vw,34px)}
 html[data-ui=web] #app:has(>.dg-home){padding-block:0}
 html[data-ui=web] #app>.dg-home{width:var(--web-width);max-width:1200px;padding:0 0 40px}
 @media(min-width:1024px){html:root[data-ui=web] {--web-width:min(calc(100% - 80px),1200px)}}
@@ -116,8 +114,6 @@ html[data-ui] #foot details>summary{cursor:pointer;padding-block:10px;min-height
 html[data-ui] #foot details>p{margin:8px 0 16px}
 @media (max-width:1023px){
   html[data-ui=web] #app>.dg-home{width:min(calc(100% - 48px),760px)}
-  html[data-ui=web] header.top .webnav{margin-left:4px;gap:12px}
-  html[data-ui=web] header.top>.wrap{gap:7px}
   html[data-ui] #app .dg-home .front-grid{gap:36px}
 }
 @media(max-width:1023px){
