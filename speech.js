@@ -101,8 +101,7 @@ function newest(list){
 /* ---- 그리기 ---- */
 function card(x, terms){
   const {mark, quote, day, out} = P(), w = x.w, hit = terms.length ? x.s.filter(s => P().matches(s,terms)) : [], said = hit.length ? hit : x.s.slice(0,1);
-  const face = w.photo ? `<img src="${esc(w.photo)}" alt="" width="40" height="48" loading="lazy" decoding="async">` : `<span aria-hidden="true">${esc(w.name.slice(0,1))}</span>`;
-  return `<article class="pr-card sp-card"><a class="sp-by" href="${esc(w.href)}"${w.jump ? ` data-hqjump="${esc(w.jump)}"` : ''}><span class="sp-face">${face}</span><span><b>${mark(w.name,terms)}</b><small>${mark(w.line,terms)}${w.party ? ' · '+esc(w.party) : ''}</small></span></a>`
+  return `<article class="pr-card sp-card">${UI.speaker(w, t => mark(t,terms))}`
     +said.map(s => quote(s,terms)).join('')
     +`<p class="pr-meta">${day(x.d)}${x.t ? ' · <span class="sp-t">'+mark(x.t,terms)+'</span>' : ''}</p><div class="pr-ft">${UI.tag(esc(x.tag))}${UI.tag(x.era||'')}${out(x.u,'원문 보기',w.name+' '+x.tag)}</div></article>`;
 }

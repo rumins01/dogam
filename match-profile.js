@@ -109,7 +109,8 @@ const MatchProfile = (() => {
     if (!items.length) return '';
     return `<section class="mxp-speech"><h4>대표 발언</h4><ul>${items.map(({q,date}) => {
       const meeting = q.src === '언론' ? q.ms || q.m || '언론' : q.m && !/(위원회|회의|본회의)$/u.test(q.m) ? q.m+'위원회' : q.m;
-      return `<li><blockquote>“${esc(q.s)}”</blockquote><div class="mxp-row-meta">${esc([meeting,date].filter(Boolean).join(' · '))}</div></li>`;
+      const by = q.src === '언론' ? UI.speaker({name:slice.m.name, line:'국회의원 · '+slice.m.dist, party:slice.m.party, photo:slice.m.photo}) : '';
+      return `<li>${by}<blockquote>“${esc(q.s)}”</blockquote><div class="mxp-row-meta">${esc([meeting,date].filter(Boolean).join(' · '))}</div></li>`;
     }).join('')}</ul></section>`;
   }
 

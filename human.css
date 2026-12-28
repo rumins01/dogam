@@ -31,15 +31,11 @@ html[data-ui] .rc[data-web-current] .ui-t::after{content:'현재';font-weight:50
 html[data-ui] .ps-chip[role=tab]{min-height:44px;border:0;border-bottom:2px solid transparent;box-shadow:none;border-radius:0;background:transparent}
 html[data-ui] .ps-chip[role=tab][aria-selected=true]{border-bottom-color:var(--accent);color:var(--ink);background:transparent}
 html[data-ui] [data-surface=editorial]{border:0;border-top:1px solid var(--rule);border-radius:0;background:transparent;box-shadow:none;padding:16px 0 0;min-width:0}
-html[data-ui] .qc .qc-who.rc,html[data-ui] .qc .qc-lnk.rc,html[data-ui] .qc .qc-more.rc,html[data-ui] .qc .qc-tx.rc{border:0;background:transparent;box-shadow:none;min-height:44px;padding-inline:2px}
-html[data-ui] .qc .qc-who.rc{gap:8px;flex-wrap:wrap}
-html[data-ui] .qc .qc-who:hover .qc-nm,html[data-ui] .qc .qc-tx.rc:hover,html[data-ui] .qc .qc-lnk{text-decoration:underline;text-underline-offset:.18em}
+html[data-ui] .qc .qc-lnk.rc,html[data-ui] .qc .qc-more.rc,html[data-ui] .qc .qc-tx.rc{border:0;background:transparent;box-shadow:none;min-height:44px;padding-inline:2px}
+html[data-ui] .qc .qc-tx.rc:hover,html[data-ui] .qc .qc-lnk{text-decoration:underline;text-underline-offset:.18em}
 html[data-ui] .qc .qc-src,html[data-ui] .qc .qc-tg span,html[data-ui] .plcard .plcs span{background:none;color:var(--ink2);padding:0;border:0;border-radius:0;font-size:13px}
 html[data-ui] .qc .qc-mk{font:inherit;color:inherit;opacity:1;vertical-align:baseline;margin:0}
-html[data-ui] .qc .qc-ph{width:40px;height:48px;flex:0 0 40px;border-radius:6px;border:none;background:none}
-html[data-ui=web] .qc .qc-ph{width:48px;height:56px;flex-basis:48px}
-html[data-ui] .qc .qc-ph img{object-fit:cover;width:100%;height:100%;filter:none}
-html[data-ui] .qc .qc-who:focus-visible,html[data-ui] .fact-head a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+html[data-ui] .fact-head a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 html[data-ui] .pvrow{min-height:44px}.pvrow .pvn::before{content:'✓';visibility:hidden;color:var(--accent)}.pvrow.on .pvn::before{visibility:visible}
 .vp-yes,.pvbar .vp-yes,.mxvbar .y{background:var(--ink2)}
 .vp-no,.pvbar .vp-no,.mxvbar .n{background:repeating-linear-gradient(135deg,var(--ink3) 0 1px,var(--bg2) 1px 4px)}
@@ -63,7 +59,6 @@ html[data-ui] .mxvmy:is(.y,.n,.s){color:var(--ink2);background:transparent;borde
 html[data-ui] .vz-card [data-info]{vertical-align:middle}
 html[data-ui] .hqv .hqhead{border:0;border-block-start:1px solid var(--rule);border-radius:0;background:transparent;padding-inline:0;box-shadow:none}
 html[data-ui] .hqv .hqlede{margin-block:0}.hqv :is(.hqgrp,.hqseg) button{min-height:44px}
-html[data-ui] .qc .qc-pt{color:var(--ink2)}
 html[data-ui] .fact-locator[data-size=person] figcaption{font-size:12px}
 /* 2026-12-06 COS: 사람 머리의 위치도는 이름 오른쪽 작은 그림으로(줄바꿈으로 아래로 떨어지지 않게), 캡션은 화면에서 숨기고 aria로 */
 section.pg[data-pg="person"] .fact-head{display:flex;align-items:flex-start;gap:12px;flex-wrap:nowrap}

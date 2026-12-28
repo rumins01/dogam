@@ -852,6 +852,10 @@ body.sheet-on .mx-sticky-more,body:has(#dc-panel[open]) .mx-sticky-more {visibil
 .mxp-laws h4,.mxp-speech h4 {font-size:14px;line-height:20px;margin:0 0 2px;color:var(--ink)}
 .mxp-laws ul,.mxp-speech ul {margin:0;padding:0;list-style:none}
 .mxp-laws li,.mxp-speech li {box-sizing:border-box;height:62px;padding:3px 0;border-top:1px solid var(--rule);min-width:0}
+.mxp-speech li {height:auto;padding:8px 0}
+.mxp-speech .sp-by {margin-bottom:6px}
+.mxp-speech .sp-by b {font-size:14px}
+.mxp-speech .sp-by small {font-size:13px}
 .mxp-laws li>a {display:block;padding:0;min-height:0;width:fit-content;max-width:100%;text-decoration-thickness:1px;text-underline-offset:2px}
 .mxp-law-name,.mxp-speech blockquote {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0;padding:0;font-size:13px;line-height:17px;overflow-wrap:anywhere}
 .mxp-row-meta {display:flex;gap:6px;align-items:center;margin-top:1px;font-size:11px;color:var(--ink2);overflow:hidden;white-space:nowrap}
@@ -859,6 +863,7 @@ body.sheet-on .mx-sticky-more,body:has(#dc-panel[open]) .mx-sticky-more {visibil
 .mxp-skeleton:is(.mxp-laws,.mxp-speech) {display:grid;gap:5px;padding-top:22px}
 .mxp-skeleton:is(.mxp-laws,.mxp-speech)>i {height:57px;background:var(--bg2);border-radius:var(--r-sm)}
 .mxp-skeleton:is(.mxp-laws,.mxp-speech)>i:last-child {height:62px}
+.mxp-skeleton.mxp-speech>i:nth-child(n) {height:118px}
 .mxp-detail {align-self:start;justify-self:start;color:var(--accent);line-height:22px;font-size:13px;font-weight:700}
 .mxp-detail:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
 @media(min-width:941px) {
@@ -1424,7 +1429,7 @@ html[data-ui=web] .ia-path:not([hidden]){display:flex;align-items:center;gap:8px
 html[data-ui=web] header.top:has(#iaMenu) #iaMenu{flex:none}
 
 </style>
-<link rel="stylesheet" href="human.css?v=15">
+<link rel="stylesheet" href="human.css?v=16">
 <link rel="stylesheet" href="chat.css?v=3">
 <script defer src="chat.js?v=3"></script>
 <link rel="stylesheet" href="figures.css?v=1">
@@ -1434,18 +1439,18 @@ html[data-ui=web] header.top:has(#iaMenu) #iaMenu{flex:none}
 <link rel="stylesheet" href="leaders.css?v=1">
 <link rel="stylesheet" href="directory.css?v=3">
 <link rel="stylesheet" href="person.css?v=1">
-<link rel="stylesheet" href="member-speech.css?v=3">
+<link rel="stylesheet" href="member-speech.css?v=4">
 <link rel="stylesheet" href="member-assets.css?v=3">
 <link rel="stylesheet" href="member-news.css?v=3">
-<link rel="stylesheet" href="records.css?v=3">
+<link rel="stylesheet" href="records.css?v=4">
 <link rel="stylesheet" href="bill-stage.css?v=1">
 <link rel="stylesheet" href="president.css?v=2">
-<script defer src="president.js?v=3"></script>
-<link rel="stylesheet" href="gov.css?v=1">
-<script defer src="gov.js?v=1"></script>
+<script defer src="president.js?v=4"></script>
+<link rel="stylesheet" href="gov.css?v=2">
+<script defer src="gov.js?v=2"></script>
 <script defer src="bill-stage.js?v=1"></script>
 <script defer src="bills.js?v=2"></script>
-<script defer src="speech.js?v=1"></script>
+<script defer src="speech.js?v=2"></script>
 <script>
 (function(){
   var KEY='uv_theme';
@@ -1560,8 +1565,8 @@ html[data-ui=web] header.top:has(#iaMenu) #iaMenu{flex:none}
       return runScript(text[0]);
     }).then(function(){
       // 동시에 내려받되 의존하는 순서대로 실행한다. 부분 로드 후 재시도는 새 문서에서 한다.
-      const files=['viz.js?v=10','ui.js?v=46','ui-app.js?v=16','ui-web.js?v=20','match-questions.js?v=2','match-share.js?v=3','match-profile.js?v=3','match-rank.js?v=1',
-        'member-speech.js?v=2','member-assets.js?v=2','member-news.js?v=3','member-records.js?v=2','member-leadership.js?v=1','local.js?v=133','directory.js?v=1',
+      const files=['viz.js?v=10','ui.js?v=47','ui-app.js?v=16','ui-web.js?v=20','match-questions.js?v=2','match-share.js?v=3','match-profile.js?v=4','match-rank.js?v=1',
+        'member-speech.js?v=3','member-assets.js?v=2','member-news.js?v=3','member-records.js?v=2','member-leadership.js?v=1','local.js?v=134','directory.js?v=1',
         'front.js?v=1','fx_report.js?v=13','fx_budget.js?v=15','fx_council.js?v=11','app.js?v=132'];
       function script(src, independent=false){
         return new Promise(function(resolve,reject){

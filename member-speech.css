@@ -256,6 +256,11 @@
 .dg-press-head h3{margin:0;color:var(--ink);font-size:1.1875rem;line-height:1.35;letter-spacing:-.025em}
 .dg-press-head p,.dg-press-count,.dg-press-uncertain>p{font-size:.8125rem;color:var(--ink2);margin:4px 0 10px}
 .dg-press .dg-reps{margin-top:12px}
+.dg-press-by{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:8px;color:var(--ink)}
+.dg-press-by img{display:block;width:40px;height:48px;border-radius:4px;object-fit:cover;object-position:50% 0;background:var(--bg2)}
+.dg-press-by :is(b,small){display:block;overflow-wrap:anywhere}
+.dg-press-by b{font-size:.9375rem;font-weight:700;line-height:1.35}
+.dg-press-by small{color:var(--ink2);font-size:.8125rem;line-height:1.45}
 .dg-press-card .dg-rep-title{white-space:normal;font-size:1rem;font-weight:650;line-height:1.55}
 .dg-press-card .dg-rep-labels{margin-top:2px}
 .dg-press-card .dg-rep-sub{margin-top:4px}

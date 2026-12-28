@@ -80,7 +80,8 @@ const has = {
 };
 const SECS = [['','프로필'],['발언','발언'],['법안','법안'],['국정과제','국정과제'],['재산','재산'],['의원시절','의원 시절']];
 const speechUrl = id => SPEECH+encodeURIComponent(id), pressUrl = id => PRESS+encodeURIComponent(id);
-const toldCard = (x, terms, head) => P().quoteCard({text:x.s, date:x.d, title:x.t, tag:x.k==='speech' ? '연설문' : '보도자료', href:(x.k==='speech' ? speechUrl : pressUrl)(x.id), head}, terms);
+const speaker = w => UI.speaker({name:w.name, line:officeOf(w), photo:w.photo?.src});
+const toldCard = (x, head, terms) => P().quoteCard({text:x.s, date:x.d, title:x.t, tag:x.k==='speech' ? '연설문' : '보도자료', href:(x.k==='speech' ? speechUrl : pressUrl)(x.id), head}, terms);
 function sceneRow(g, kind, x, terms=[]){
   const who = x.q ? `질의 ${mark(x.q,terms)} 의원${x.p ? '('+esc(x.p)+')' : ''}` : (kind==='hear' ? '후보자' : roleOf(g.who))+' 발언';
   const meeting = x.m.replace(/^제0*(\d+)차/,'제$1차'), before = kind==='hear';
@@ -131,7 +132,7 @@ function profile(g){
   const said = [...g.speech.map(x => ({k:'speech', s:x.q[0], d:x.d, t:x.t, id:x.id})), ...g.told].sort((a,b) => b.d.localeCompare(a.d)).slice(0,3);
   const scene = g.qa.length ? 'qa' : 'hear';
   const after = g.bills.filter(b => !b.pre);
-  return (has.발언(g) ? block('발언', (said.length ? said.map(x => toldCard(x)).join('') : sub(KINDS.find(k => k[0]===scene)[1])+rows(g[scene].slice(0,3).map(x => sceneRow(g,scene,x)).join('')))+more(base+'/발언','발언 모두 보기')) : '')
+  return (has.발언(g) ? block('발언', (said.length ? said.map(x => toldCard(x,speaker(w))).join('') : sub(KINDS.find(k => k[0]===scene)[1])+rows(g[scene].slice(0,3).map(x => sceneRow(g,scene,x)).join('')))+more(base+'/발언','발언 모두 보기')) : '')
     +meetBlock(g)
     +(g.bills.length ? block('정부 법안', (after.length ? '' : note(startWord(w)+' 뒤에 낸 법안은 아직 없어요.')+sub(startWord(w)+' 전에 낸 법안'))+rows((after.length ? after : g.bills).slice(0,3).map(x => P().govRow(x)).join(''))+more(base+'/법안','법안 모두 보기')) : '')
     +(g.tasks.length ? block('국정과제', rows(g.tasks.slice(0,3).map(x => taskRow(g.id,x)).join(''))+more(base+'/국정과제','국정과제 모두 보기')) : '')
@@ -151,7 +152,7 @@ const PAGES = {
       const fields = [...count(all,'f').keys()].sort((a,b) => (a==='기타')-(b==='기타'));
       put('filters', '<div class="gv-kinds">'+UI.seg(kinds.map(([k,t]) => [k,'<span>'+t+' <b>'+num(g[k].length)+'</b></span>']), kind, 'data-kind')+'</div>'
         +(kind==='told' ? note(NOTES.told) : scene ? note(NOTES.qa) : '')+(scene ? '' : chips('field','분야',fields.map(k => [k,now.get(k)||0]),field)));
-      const card = x => kind==='speech' ? P().speechGroup(x,terms,speechUrl) : toldCard(x,terms);
+      const by = speaker(g.who), card = x => kind==='speech' ? P().speechGroup(x,by,terms,speechUrl) : toldCard(x,by,terms);
       put('list', countLine(KINDS.find(k => k[0]===kind)[1]+' '+num(list.length)+'건', terms.length||field)
         +(!list.length ? empty : (scene ? rows(list.slice(0,n).map(x => sceneRow(g,kind,x,terms)).join('')) : '<div class="pr-cards">'+list.slice(0,n).map(card).join('')+'</div>')+moreButton('list',list.length-n,PAGE)));
     }},
@@ -218,7 +219,7 @@ function drawAll(root, L, G, query){
       +(picked ? more(picked.href+'/발언',esc(picked.slug)+' 발언 모두 보기') : ''));
     put('list', countLine(num(list.length)+'건',org)+(list.length ? '<div class="pr-cards">'+list.slice(0,n).map(x => {
       const s = who.get(x.i);
-      return toldCard(x,[],`<p class="gv-by"><a href="${esc(seat(x.i).href)}">${esc(s.name)}</a> <span>${esc(officeOf(s))}</span></p>`);
+      return toldCard(x,UI.speaker({name:s.name, line:officeOf(s), photo:s.photo, href:seat(x.i).href}));
     }).join('')+'</div>'+moreButton('list',list.length-n,PAGE) : org ? '<div class="ui-empty"><b>최근 '+num(L.rows.length)+'건 안에는 없어요.</b><button class="ui-btn sm" type="button" data-clear>조건 지우기</button></div>' : empty));
   }});
 }

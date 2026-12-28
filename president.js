@@ -92,15 +92,16 @@ const quote = (text, terms=[]) => `<div class="pr-qw"><blockquote class="pr-q">�
 function teller(title){
   return /대변인/.test(title) ? '대변인 전언' : /수석/.test(title) ? '수석 전언' : /실장/.test(title) ? '실장 전언' : '브리핑 전언';
 }
-/* 요약: 문장 하나 + 날짜·행사명 + 꼬리표 + 원문. head는 여러 사람의 말을 모을 때 누구의 말인지 */
-function quoteCard({text,date,title,tag,href,head=''}, terms=[]){
+/* 요약: 누구의 말인지(head) + 문장 하나 + 날짜·행사명 + 꼬리표 + 원문 */
+function quoteCard({text,date,title,tag,href,head}, terms=[]){
   return `<article class="pr-card">${head}${text ? quote(text,terms) : ''}<p class="pr-meta">${day(date)} · ${mark(title,terms)}</p><div class="pr-ft">${UI.tag(tag)}${out(href,'원문 보기',title)}</div></article>`;
 }
-const speechCard = (x, terms) => quoteCard({text:x.q[0], date:x.d, title:x.t, tag:'연설문', href:URLS.speech(x.id)}, terms);
-const toldCard = (x, terms) => quoteCard({text:x.s, date:x.d, title:x.t, tag:teller(x.t), href:URLS.told(x.id)}, terms);
+const speaker = P => UI.speaker({name:P.who.name, line:P.who.office, photo:P.who.photo?.src});
+const speechCard = (x, head, terms) => quoteCard({text:x.q[0], date:x.d, title:x.t, tag:'연설문', href:URLS.speech(x.id), head}, terms);
+const toldCard = (x, head, terms) => quoteCard({text:x.s, date:x.d, title:x.t, tag:teller(x.t), href:URLS.told(x.id), head}, terms);
 /* 전체 목록: 연설은 행사 하나가 한 묶음 */
-function speechGroup(x, terms, url=URLS.speech){
-  return `<article class="pr-card"><h2 class="pr-ct">${mark(x.t,terms)}</h2><p class="pr-meta">${day(x.d)} · ${esc(x.f)}</p>${x.q.map(q => quote(q,terms)).join('')}<div class="pr-ft">${UI.tag('연설문')}${out(url(x.id),'원문 보기',x.t)}</div></article>`;
+function speechGroup(x, head, terms, url=URLS.speech){
+  return `<article class="pr-card">${head}<h2 class="pr-ct">${mark(x.t,terms)}</h2><p class="pr-meta">${day(x.d)} · ${esc(x.f)}</p>${x.q.map(q => quote(q,terms)).join('')}<div class="pr-ft">${UI.tag('연설문')}${out(url(x.id),'원문 보기',x.t)}</div></article>`;
 }
 
 /* ---- 법안·국무회의 ---- */
@@ -172,8 +173,8 @@ function sources(P){
 
 /* ---- 구역별 화면: html(P,R,query)와 목록 갱신 update ---- */
 function summaryPage(P){
-  const L = P.latest, n = P.num;
-  return block('발언', sub('최근 연설')+L.speech.slice(0,2).map(x => speechCard(x)).join('')+sub('브리핑 전언')+L.told.slice(0,2).map(x => toldCard(x)).join('')+more(BASE+'/발언','발언 모두 보기'))
+  const L = P.latest, n = P.num, by = speaker(P);
+  return block('발언', sub('최근 연설')+L.speech.slice(0,2).map(x => speechCard(x,by)).join('')+sub('브리핑 전언')+L.told.slice(0,2).map(x => toldCard(x,by)).join('')+more(BASE+'/발언','발언 모두 보기'))
     +block('정부 제출 법안', bar('정부 제출 법안 처리 상태', STATUS.map(k => [k,n.st[k]||0]).concat(Object.entries(n.st).filter(([k]) => !STATUS.includes(k))))+rows(L.gov.map(govRow).join(''))+more(BASE+'/법안','정부 제출 법안 모두 보기'))
     +block('국무회의', rows(L.meet.map(x => meetRow(x,false)).join(''))+more(BASE+'/법안?at=meet','국무회의 모두 보기'))
     +block('공약', sub('대선 10대 공약')+pledgeList(P.pledges.slice(0,3))+more(BASE+'/공약','10대 공약 모두 보기')+sub(num(P.tasks.reduce((s,g) => s+taskCount(g),0))+'대 국정과제')
@@ -190,11 +191,11 @@ const PAGES = {
       const all = told ? R.told : R.speech;
       const found = all.filter(x => matches(x.t+' '+(told ? x.s : x.q.join(' ')), terms));
       const byField = [...count(all,'f').keys()].sort((a,b) => (a==='기타')-(b==='기타'));
-      const now = count(found,'f'), list = field ? found.filter(x => x.f===field) : found, n = shown('list',PAGE);
+      const now = count(found,'f'), list = field ? found.filter(x => x.f===field) : found, n = shown('list',PAGE), by = speaker(P);
       put('filters', UI.seg([['speech','연설 '+num(R.speech.length)],['told','브리핑 전언 '+num(R.told.length)]], told?'told':'speech', 'data-kind')
         +chips('field','분야',byField.map(k => [k,now.get(k)||0]),field));
       put('list', countLine((told?'브리핑 전언 ':'연설 ')+num(list.length)+'건', terms.length||field)
-        +(list.length ? '<div class="pr-cards">'+list.slice(0,n).map(x => told ? toldCard(x,terms) : speechGroup(x,terms)).join('')+'</div>'+moreButton('list',list.length-n,PAGE) : empty));
+        +(list.length ? '<div class="pr-cards">'+list.slice(0,n).map(x => told ? toldCard(x,by,terms) : speechGroup(x,by,terms)).join('')+'</div>'+moreButton('list',list.length-n,PAGE) : empty));
     }},
   법안:{needsRecords:true,
     html:(P,R,q) => switcher('bills')+`<h1 class="ui-h1">정부 제출 법안 ${num(R.gov.length)}건</h1>`+searchBox(q.get('q')||'','법안명 검색')+'<div data-part="filters"></div><div data-part="list"></div>'

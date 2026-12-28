@@ -292,6 +292,18 @@ function j(w, a, b){ w = String(w==null?'':w); var c = w.charCodeAt(w.length-1);
 function ph(src, name, party, big){
   return src ? '<span class="ui-ph'+(big?' big':'')+'"><img class="fact-portrait" src="'+e(src)+'" alt="" loading="'+(big?'eager':'lazy')+'" decoding="async" width="'+(big?64:40)+'" height="'+(big?80:48)+'" onerror="this.parentElement.remove()"></span>' : '';
 }
+/* 발언 카드 머리: 말한 사람의 사진, 이름, 직책. w = {name, line, party, photo, href, jump}, show는 찾은 글자 강조.
+   그 사람 화면 안처럼 옮겨 갈 곳이 없으면 href 없이 글자로만 둔다. 사진이 없거나 못 받으면 이름 첫 글자를 쓴다. */
+function speaker(w, show){
+  show = show || e;
+  const face = w.photo ? '<img src="'+e(w.photo)+'" alt="" width="40" height="48" loading="lazy" decoding="async">' : '<span aria-hidden="true">'+e(w.name.slice(0,1))+'</span>';
+  const body = '<span class="sp-face">'+face+'</span><span><b>'+show(w.name)+'</b><small>'+show(w.line)+(w.party ? ' · '+e(w.party) : '')+'</small></span>';
+  return w.href ? '<a class="sp-by" href="'+e(w.href)+'"'+(w.jump ? ' data-hqjump="'+e(w.jump)+'"' : '')+'>'+body+'</a>' : '<div class="sp-by">'+body+'</div>';
+}
+document.addEventListener('error', ev => {
+  const img = ev.target, face = img.tagName==='IMG' && img.closest('.sp-face'); if (!face) return;
+  face.innerHTML = '<span aria-hidden="true">'+e(face.closest('.sp-by').querySelector('b').textContent.slice(0,1))+'</span>';
+}, true);
 function psq(){ return ''; }
 function metaLine(items){ return items.filter(x=>x!=null&&x!=='').map(e).join(' · '); }
 const factSido = new Set(['서울','부산','대구','인천','광주','대전','울산','세종','경기','강원','충북','충남','전북','전남','경북','경남','제주']);
@@ -1171,5 +1183,5 @@ function person(o){
   if (!records && o.src) s += '<div class="pg-src">'+o.src+'</div>';
   return s+'</section>';
 }
-window.UI = {NAV:NAV, recordSwitch:recordSwitch, recordCard:recordCard, SEARCH_ICON:SEARCH_ICON, bindFinder:bindFinder, sheetDestination:sheetDestination, trend:trend, j:j, e:e, factMedia:factMedia, factRegion:factRegion, metaLine:metaLine, ph:ph, psq:psq, row:row, rowIcon:rowIcon, rowLead:rowLead, big:big, three:three, chip:chip, seg:seg, empty:empty, acc:acc, sheet:sheet, close:close, info:info, partyAccent:partyAccent, partyAccentInto:partyAccentInto, note:note, infoBtn:infoBtn, tag:tag, src:src, foot:foot, toast:toast, header:header, syncPrimary:syncPrimary, placeMore:placeMore, openMenu:openMenu, CHEV:CHEV, DOWN:DOWN, INFO:INFO, isSheet:function(){ return !!CUR; }, person:person, mountPersonTabs:mountPersonTabs, personUrl:personUrl, STAR_SVG:STAR_SVG, LINK_SVG:LINK_SVG, mode:mode, stage:stage, vizSize:vizSize, openDetail:openDetail, detailRenderers:detailRenderers, detailPane:detailPane, inertBg:inertBg};
+window.UI = {NAV:NAV, recordSwitch:recordSwitch, recordCard:recordCard, SEARCH_ICON:SEARCH_ICON, bindFinder:bindFinder, sheetDestination:sheetDestination, trend:trend, j:j, e:e, factMedia:factMedia, factRegion:factRegion, metaLine:metaLine, ph:ph, speaker:speaker, psq:psq, row:row, rowIcon:rowIcon, rowLead:rowLead, big:big, three:three, chip:chip, seg:seg, empty:empty, acc:acc, sheet:sheet, close:close, info:info, partyAccent:partyAccent, partyAccentInto:partyAccentInto, note:note, infoBtn:infoBtn, tag:tag, src:src, foot:foot, toast:toast, header:header, syncPrimary:syncPrimary, placeMore:placeMore, openMenu:openMenu, CHEV:CHEV, DOWN:DOWN, INFO:INFO, isSheet:function(){ return !!CUR; }, person:person, mountPersonTabs:mountPersonTabs, personUrl:personUrl, STAR_SVG:STAR_SVG, LINK_SVG:LINK_SVG, mode:mode, stage:stage, vizSize:vizSize, openDetail:openDetail, detailRenderers:detailRenderers, detailPane:detailPane, inertBg:inertBg};
 })();

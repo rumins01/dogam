@@ -49,9 +49,6 @@ html[data-ui=app] .gov-list .gv-check{margin-top:8px}
   .gv-kinds .ui-seg:has(>:nth-child(3)):not(:has(>:nth-child(4))) b{display:block}
 }
 .gv-kinds b{font-weight:500}
-.gv-by{margin:0 0 8px;font-size:14px;line-height:1.5;color:var(--ink2)}
-.gv-by a{display:inline-flex;align-items:center;min-height:44px;margin-block:-11px;color:var(--ink);font-size:16px;font-weight:700;text-underline-offset:.18em}
-.gv-by a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 html[data-ui=app] .pres[data-kind=gov]:not([data-sec=""])>.pr-main>h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;margin:0}
 /* 좁은 화면의 하위 구역: 이름과 숫자는 접고 구역 칩은 남긴다 */
 @media(max-width:999px){
