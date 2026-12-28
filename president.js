@@ -125,7 +125,7 @@ function billOrgs(list){
 const govRow = x => UI.row({href:URLS.bill(x.id), t:esc(x.n), s:govLine(x), variant:'compact', attrs:` target="_blank" rel="noopener" aria-label="${esc(x.n+' · '+x.r)} · 국회 원문 (새 창)"`});
 function govDetail(x, terms, extra=[]){
   const vote = x.v && VOTES.slice(0,3).map((k,i) => k+' '+num(x.v[i])).join(' · ');
-  const body = facts([['제안일',day(x.d)],['처리일',day(x.p)],['처리 결과',esc(x.r)],['본회의 표결',vote],['의안번호',esc(x.no)],...extra])
+  const body = window.DogamBriefs.slot(x.id)+facts([['제안일',day(x.d)],['처리일',day(x.p)],['처리 결과',esc(x.r)],['본회의 표결',vote],['의안번호',esc(x.no)],...extra])
     +`<div class="pr-ft">${x.v ? `<a class="ui-tbtn" href="${esc(URLS.votes(x.id))}">의원별 표결 보기</a>` : ''}${out(URLS.bill(x.id),'국회 원문',x.n)}</div>`;
   return UI.acc(mark(x.n,terms), govLine(x), body);
 }

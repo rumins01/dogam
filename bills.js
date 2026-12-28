@@ -57,7 +57,7 @@ const search = () => `<form class="bl-search" role="search" data-sec="search"><d
   +'<input type="search" placeholder="법안·표결 기록 검색" aria-label="법안·표결 기록 검색" aria-describedby="blHint" autocomplete="off" enterkeyhint="search"><button type="submit">찾기</button></div>'
   +'<p class="bl-fine" id="blHint">본회의 표결과 의원별 최근 발의에서 찾아요</p></form>';
 
-/* ---- 2. 법안 줄: 누르면 심사 단계 ---- */
+/* ---- 2. 법안 줄: 누르면 핵심 내용과 심사 단계 ---- */
 function billRow(b, people, scope, open){
   const m = people[b.m], key = scope+':'+b.id, id = 'bl-'+key.replace(/[^\w-]/g,'-'), when = whenOf(b,scope);
   const face = m ? `<a class="bl-face" href="#/의원/${encodeURIComponent(b.m)}" aria-label="${esc(m.nm)} 의원 보기">${m.ph ? `<img src="local/${esc(m.ph)}" alt="" width="40" height="48" loading="lazy" decoding="async">` : esc(m.nm.slice(0,1))}</a>`
@@ -68,7 +68,7 @@ function billRow(b, people, scope, open){
     +`<div class="bl-stage" id="${id}"${open===key ? '' : ' hidden'}>${open===key ? stageOf(b) : ''}</div></li>`;
 }
 /* 기명표결 기록이 있는 의안(v)만 표결 상세로 잇는다 */
-const stageOf = b => b.gov ? govFacts(b) : window.billStageHtml(b, {vote:b.v ? '#/법안/의안/'+encodeURIComponent(b.id) : null});
+const stageOf = b => window.DogamBriefs.slot(b.id)+(b.gov ? govFacts(b) : window.billStageHtml(b, {vote:b.v ? '#/법안/의안/'+encodeURIComponent(b.id) : null}));
 
 /* 정부 법안은 단계별 날짜를 모으지 않았다. 아는 것만 적고 국회 원문으로 잇는다 */
 function govFacts(b){

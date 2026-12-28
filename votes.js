@@ -176,14 +176,13 @@ function mountList(root, D, query){
     panel.innerHTML = '<p class="bl-fine" role="status">심사 단계를 불러오는 중이에요.</p>';
     loadPiece('p',no).then(j => {
       const x = j.b[no], row = F.rows.find(r => r.no===no); if (!x) throw new Error('발의 법안 없음 '+no);
-      panel.dataset.done = '1'; panel.innerHTML = (x.e?.length ? lines(x.e)+'<p class="bl-fine vt-auto">제안이유를 자동으로 줄인 글이에요.</p>' : '')+stageOf({...row,id:x.id,st:x.st});
+      panel.dataset.done = '1'; panel.innerHTML = stageOf({...row,id:x.id,st:x.st});
     }).catch(err => { console.error(err); panel.innerHTML = '<p class="bl-fine" role="alert">심사 단계를 불러오지 못했어요. 접었다가 다시 열어 주세요.</p>'; });
   }
   paint();
 }
 
 /* ---- 2. 의안 하나 ---- */
-const lines = list => `<ul class="vt-lines">${list.map(x => '<li>'+esc(x)+'</li>').join('')}</ul>`;
 const lawName = t => t.replace(/\s*\((?:[^()]|\([^()]*\))*\)\s*$/,'').replace(/\s*\((?:대안|위원회안|수정안)\)\s*$/,'');
 function result(x){
   const [y,n,a,mem] = x.v, tot = y+n+a, {strip, pct} = B();
@@ -194,14 +193,14 @@ function result(x){
 }
 function about(x, id){
   const topics = x.g.map(t => `<a class="ui-fchip" href="${PATH}?${new URLSearchParams({주제:t})}">${esc(t)}</a>`).join('');
-  return `<section class="bl-sec"><h2 class="ui-h2">어떤 의안인가요?</h2>${lines(x.e)}<p class="bl-fine">${x.w ? '제안이유를 자동으로 줄인 글이에요. 정확한 내용은 국회 원문에서 확인해 주세요.' : '제안이유가 모은 자료에 없어서 의안 이름과 위원회로 정리했어요.'}</p>`
+  return `<section class="bl-sec"><h2 class="ui-h2">어떤 내용인가요?</h2>${window.DogamBriefs.slot(id)}`
     +(topics ? `<div class="ui-fchips pr-chips" role="group" aria-label="같은 주제의 표결">${topics}</div>` : '')+`<div class="pr-ft">${link(P().URLS.bill(id),'국회 원문',lawName(x.t))}</div></section>`;
 }
 /* 심사 단계. 위원장이 낸 대안은 앞 단계 날짜를 모으지 않아 처리 결과만 적는다 */
 function steps(x, id){
   let body = '';
   if (x.h) body = window.billStageHtml({id, t:x.t, d:x.h[0], c:x.hc ?? x.c, r:x.r, st:x.h.slice(1)},{vote:null});
-  else if (/\(대안\)\s*\([^)]*위원장\)$/.test(x.t)) body = `<div class="bst"><ol class="bst-l" aria-label="심사 단계"><li class="bst-i" data-state="done"><b class="bst-t">처리 결과</b><span class="bst-b">${esc(x.r)} · <time datetime="${x.d}">${x.d}</time></span></li></ol><p class="bst-n">위원회가 여러 법안을 합쳐 낸 대안이에요. 앞 단계 날짜는 모으지 않아요.</p></div>`;
+  else if (/\(대안\)\s*\([^)]*위원장\)$/.test(x.t)) body = `<div class="bst"><ol class="bst-l" aria-label="심사 단계"><li class="bst-i" data-state="done"><b class="bst-t">처리 결과</b><span class="bst-b">${esc(x.r)} · <time datetime="${x.d}">${x.d}</time></span></li></ol><p class="bst-n">앞 단계 날짜는 모으지 않았어요.</p></div>`;
   return body && `<section class="bl-sec"><h2 class="ui-h2">어떤 단계를 거쳤나요?</h2>${body}</section>`;
 }
 function mountBill(root, id, x, order, members, query){
@@ -212,7 +211,7 @@ function mountBill(root, id, x, order, members, query){
   const sum = tally(people), gone = x.v[0]+x.v[1]+x.v[2]-sum[1]-sum[2]-sum[3], off = !gone && [1,2,3].some(k => x.v[k-1]!==sum[k]);
   const words1 = CHOICES.slice(0,4), said = n => words1.map(([k,t,tone]) => `<span>${swatch(tone)}${t} ${num(n[k])}</span>`).join('<span aria-hidden="true"> · </span>');
   root.innerHTML = all()+`<h1 class="vt-name">${esc(x.t)}</h1><p class="pr-meta">${dot(x.d)} · ${esc(x.c||'위원회 없음')} · <a href="${PATH}?${new URLSearchParams({회기:x.s})}">${esc(x.s)} ${esc(x.st)}</a></p><div class="vt-grid"><div>`
-    +result(x)+about(x,id)+steps(x,id)+'</div><div>'
+    +about(x,id)+result(x)+steps(x,id)+'</div><div>'
     +`<section class="bl-sec vt-side"><h2 class="ui-h2">정당마다 어떻게 표결했나요?</h2><p class="bl-note">지금 소속 정당으로 나눴어요. 정당을 누르면 아래에 그 의원만 보여요.</p><ul class="vt-parties">${parties.filter(p => p.size).map(p =>
       `<li><button type="button" data-party="${esc(p.name)}" aria-pressed="false"><span class="vt-p"><b>${esc(p.name)}</b> ${num(p.size)}명</span>${strip('bl-vote',p.name+' '+words1.map(([k,t]) => t+' '+p.n[k]+'명').join(', '),words1.map(([k,,tone]) => [tone,p.n[k]]))}<span class="bl-tally">${said(p.n)}</span></button></li>`).join('')}</ul></section></div></div>`
     +`<section class="bl-sec vt-who"><h2 class="ui-h2">의원은 어떻게 표결했나요?</h2><p class="bl-note">지금 의원 ${num(people.length)}명의 기록이에요.${gone>0 ? ` 표결한 뒤 의원을 그만둔 ${num(gone)}명의 표는 위 공식 집계에만 있어요.` : off ? ' 국회가 공개한 공식 집계와 의원별 기록이 조금 달라요.' : ''}${sum['-'] ? ' 기록 없음은 이 표결 뒤에 의원이 된 사람이에요.' : ''}</p>`

@@ -1,0 +1,13 @@
+/* 법안 핵심 3줄. 바깥 화면과 국회 엔진이 같이 쓴다(briefs.js) */
+bill-brief{display:block;min-width:0}
+bill-brief .bf-l{margin:0;padding:0;list-style:none}
+bill-brief .bf-l li{position:relative;margin:0;padding:4px 0 4px 15px;color:var(--ink);font-size:16px;line-height:1.62;text-wrap:pretty;overflow-wrap:anywhere}
+bill-brief .bf-l li::before{content:"";position:absolute;inset-inline-start:2px;top:calc(4px + .74em);width:5px;height:5px;border-radius:50%;background:var(--accent)}
+bill-brief .bf-l b{font-weight:700}
+bill-brief .bf-n{margin:6px 0 0;color:var(--ink2);font-size:13px;line-height:1.55}
+bill-brief .bf-wait{min-height:6.4em}
+bill-brief .bf-again{min-height:44px;margin-top:6px;padding:0 14px;border:1px solid var(--rule,var(--line,#d8dad4));border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+bill-brief .bf-again:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 줄을 펼친 자리에서는 한 단계 작게, 아래 심사 단계와 떨어뜨린다 */
+:is(.bl-stage,.ui-acc,.pr-accs,.expand,.vpanel,.vfxp) bill-brief{margin-bottom:12px}
+:is(.bl-stage,.ui-acc,.pr-accs,.expand,.vpanel,.vfxp) .bf-l li{font-size:15px}

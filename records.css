@@ -159,11 +159,6 @@ html[data-ui=app] .votes>.rec-title{position:absolute;clip-path:inset(50%);width
 .votes .ui-btn.full{margin-top:10px}
 .votes .bl-list .bl-stage{padding-bottom:10px}
 .vt-lead{margin:18px 0 0}
-.votes .vt-lines{margin:0;padding:0}
-.vt-lines li{position:relative;padding:4px 0 4px 14px;font-size:16px;line-height:1.62;text-wrap:pretty}
-.vt-lines li::before{content:"";position:absolute;inset-inline-start:1px;top:.95em;width:5px;height:5px;border-radius:50%;background:var(--ink3)}
-.bl-stage .vt-lines li{font-size:15px}
-.vt-auto{margin-bottom:12px}
 html[data-ui] #app .votes .vt-name{margin:4px 0 0;font-size:22px;font-weight:750;line-height:1.38;letter-spacing:-.035em;text-wrap:pretty}
 .vt-name+.pr-meta a{display:inline-flex;align-items:center;min-height:44px;margin-block:-12px;color:var(--accent);text-underline-offset:.18em}
 .vt-sum{margin-top:18px}

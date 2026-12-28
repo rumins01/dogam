@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 123;
+var LOCAL_V = 124;
 var LOCAL_P = null;
 function loadLocalFile(name){
   return fetch('local/'+name+'?v='+LOCAL_V).then(response=>{
@@ -998,7 +998,7 @@ function drawMatch(MT, M, L, justAnswered = false){
     h += '<div class="muted mxmeta">'+(q.topic ? esc(q.topic)+' · ' : '')+esc(q.dt)+' 본회의</div>';
     h += '<h2 class="mxt">'+esc(q.question || q.title || q.name)+'</h2>';
     if (q.easy && q.easy.length) h += '<ul class="mxeasy">'+q.easy.map(function(t){ return '<li>'+easyHTML(t)+'</li>'; }).join('')+'</ul>';
-    else h += '<p class="muted">이 법안은 쉬운 설명을 아직 준비하지 못했어요. 원문을 확인해 주세요.</p>';
+    else h += DogamBriefs.slot(q.id);
     h += '<div class="fine">'+esc(q.name)+' · <a class="lk" href="'+esc(q.link)+'" target="_blank" rel="noopener">국회 의안 원문↗</a></div>';
     h += '<div class="mxbtns"><button class="mxb yes" data-a="1">찬성할래요</button><button class="mxb no" data-a="-1">반대할래요</button><button class="mxb skip" data-a="0">잘 모르겠어요</button></div>';
     if (n) h += '<div class="mxsub"><button class="footnote-btn" id="mxUndo">앞 문항 다시</button><button class="footnote-btn" id="mxReset">처음부터</button></div>';
@@ -2666,8 +2666,7 @@ function openBillOverlay(id, b){
     var w = d.createElement('div'); w.id = 'dgBill'; w.style.setProperty('visibility', 'visible', 'important');
     w.innerHTML = '<div class="dgb-sc"></div><div class="dgb-in" role="dialog" aria-modal="true" aria-label="법안 표결"><div class="dgb-grab"></div>'
       + '<div class="dgb-hd"><div><div class="dgb-meta">'+esc((b&&b.dt)||'')+' 본회의 · '+esc((b&&b.cmt)||'')+'</div><h3>'+esc((b&&(b.title||b.name))||'법안')+'</h3>'+(b&&b.title?'<div class="dgb-nm">'+esc(b.name)+'</div>':'')+my+'</div><button class="dgb-x" aria-label="닫기">×</button></div>'
-      + (b&&b.easy&&b.easy.length ? '<div class="dgb-lb">쉬운 설명</div><ul class="dgb-easy">'+b.easy.map(function(t){ return '<li>'+easyHTML(t)+'</li>'; }).join('')+'</ul>' : '')
-      + '<div class="dgb-lb">법안 내용과 본회의 표결 (법안 탭과 같은 내용)</div><div class="vpanel" id="vp-'+esc(id)+'"></div>'
+      + '<div class="dgb-lb">법안 내용과 본회의 표결</div><div class="vpanel" id="vp-'+esc(id)+'"></div>'
       + (b&&b.link ? '<div class="dgb-ft"><a href="'+esc(b.link)+'" target="_blank" rel="noopener">국회 의안 원문↗</a></div>' : '')
       + '</div>';
     d.body.appendChild(w);

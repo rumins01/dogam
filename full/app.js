@@ -1811,7 +1811,7 @@ function open(x){
       <div class="m"><span>${esc(b.dt||'')}</span><span>${esc(b.cmt||'소관위 미정')}</span>
         ${b.proc?`<span class="tag ${/가결|반영/.test(b.proc)?'ok':''}">${/가결|반영/.test(b.proc)?'':/폐기|철회/.test(b.proc)?'':''} ${esc(b.proc)}</span>`:'<span class="tag">계류</span>'}</div>
       <div class="expand" id="b${i}">
-        ${D.sums[b.no] ? esc(D.sums[b.no]) : '<span style="color:var(--ink3)">제안이유가 제공되지 않는 법안입니다.</span>'}
+        ${bulletize(D.sums[b.no],b)}
         <div class="lk">
           ${b.link?`<a href="${esc(b.link)}" target="_blank" rel="noopener">의안 원문 보기</a>`:''}
           <a href="${newsLink(b.name)}" target="_blank" rel="noopener">관련 뉴스 검색</a>
@@ -2536,83 +2536,7 @@ function billMeta(v){
   const b=id? (D.bills||[]).find(x=>x.id===id) : null;
   return b? Object.assign({}, v, b) : v;
 }
-function metaBullets(meta){
-  if(!meta || !meta.name) return '';
-  const raw=String(meta.name);
-  // 제안자 괄호 제거 → 순수 의안명
-  let nm=raw.replace(/\((?:[^()]*(?:위원장|의원|의장|정부|대통령)[^()]*)\)\s*$/,'').trim();
-  const isAlt=/\(대안\)/.test(nm);
-  const isCmt=/\(위원회안\)/.test(nm);
-  nm=nm.replace(/\((?:대안|위원회안|수정안)\)/g,'').trim();
-  const out=[];
-  const lawOf=suf=>{ const i=nm.lastIndexOf(suf); return i>0? nm.slice(0,i).trim() : ''; };
-  let law='', head='';
-  if(/일부개정법률안$/.test(nm)){ law=lawOf(' 일부개정법률안')||lawOf('일부개정법률안');
-    head='「'+law+'」의 일부 조항을 고치자는 법률 개정안이에요'; }
-  else if(/전부개정법률안$/.test(nm)){ law=lawOf('전부개정법률안');
-    head='「'+law+'」을 전면적으로 새로 쓰자는 법률 개정안이에요'; }
-  else if(/폐지법률안$/.test(nm)){ law=lawOf('폐지법률안');
-    head='「'+law+'」을 없애자는 법률 폐지안이에요'; }
-  else if(/제정법률안$/.test(nm)){ law=lawOf('제정법률안');
-    head='「'+law+'」이라는 법을 새로 만들자는 제정안이에요'; }
-  else if(/법률안$/.test(nm)){ law=nm.replace(/안$/,'').trim();   // "…법률안" → "…법률"
-    head='「'+law+'」이라는 법을 새로 만들자는 제정안이에요'; }
-  else if(/규칙안$/.test(nm)){ head='국회가 스스로 지킬 운영 규칙을 정하거나 고치는 안건이에요'; }
-  else if(/회기결정의\s*건/.test(nm)){ head='이번 국회를 며칠 동안 열지 정하는 안건이에요'; }
-  else if(/구성의\s*건/.test(nm)){ head='특정 사안을 다룰 특별위원회를 새로 만들자는 안건이에요'; }
-  else if(/(임명동의안|동의안)$/.test(nm)){ head='국회의 동의가 있어야 확정되는 사안에 찬반을 묻는 안건이에요'; }
-  else if(/승인안$/.test(nm)){ head='이미 이뤄진 조치를 국회가 사후에 인정할지 묻는 안건이에요'; }
-  else if(/(선출안|추천안)$/.test(nm)){ head='국회가 특정 자리에 앉힐 사람을 정하는 안건이에요'; }
-  else if(/결의안$/.test(nm)){ head='법을 바꾸지는 않고, 이 사안에 대한 국회의 공식 입장을 밝히는 결의안이에요'; }
-  else if(/(예산안|결산)/.test(nm)){ head='나라 살림에 쓸 돈을 정하거나 이미 쓴 돈을 확인하는 안건이에요'; }
-  else if(/촉구/.test(nm)){ head='정부나 관계 기관에 특정 조치를 요구하는 안건이에요'; }
-  else if(/국정조사계획서/.test(nm)) head='특정 사안을 국회가 직접 조사하겠다는 계획을 승인하는 안건이에요';
-  else if(/특별검사|특검/.test(nm)) head='특정 사건을 수사할 특별검사를 두자는 안건이에요';
-  else if(/청문회/.test(nm)) head='관련자를 국회에 불러 따져 묻는 청문회를 열자는 안건이에요';
-  else if(/해임건의|탄핵/.test(nm)) head='공직자의 책임을 국회가 공식적으로 묻는 안건이에요';
-  else if(/(계획서|보고서)/.test(nm)) head='정부나 위원회가 낸 계획·보고 내용을 국회가 확인하는 안건이에요';
-  else head='국회 본회의에서 처리한 안건이에요';
-  out.push(head);
-  if(isAlt) out.push('여러 의원이 따로 낸 비슷한 법안을 위원회가 하나로 합쳐 다시 낸 대안이에요');
-  else if(isCmt) out.push('의원 개인이 아니라 소관 위원회가 이름으로 낸 안건이에요');
-  let cmtN=String(meta.cmt||'');
-  if(cmtN.length>18){                       // 이름이 지나치게 긴 특위는 꼬리만
-    const mm=cmtN.match(/(국정조사특별위원회|특별위원회|위원회)$/);
-    cmtN = mm ? '해당 '+mm[1] : cmtN.slice(0,16)+'…';
-  }
-  if(cmtN && !/^본회의$/.test(cmtN)) out.push(esc(cmtN)+(/[위회]$/.test(cmtN)?'가':'에서')+' 맡아서 심사해요');
-  else if(/^본회의$/.test(meta.cmt||'')) out.push('위원회를 거치지 않고 본회의에서 바로 다루는 안건이에요');
-  // 처리 결과
-  const res=meta.res||meta.proc||'';
-  if(meta.t && meta.y!=null){
-    const pctY=Math.round(meta.y/meta.t*100);
-    out.push('본회의 표결에서 찬성 '+nf(meta.y)+'명, 반대 '+nf(meta.n||0)+'명, 찬성률 '+pctY+'%로 '+
-      (pctY>=50?'통과됐어요':'부결됐어요'));
-  } else if(res){
-    const R=String(res);
-    out.push(/가결|통과/.test(R)?'심사를 거쳐 '+esc(R)+'로 처리됐어요'
-      :/대안반영/.test(R)?'이 법안의 내용은 위원회 대안에 반영되어 마무리됐어요'
-      :/폐기|철회/.test(R)?'최종적으로 '+esc(R)+'됐어요'
-      :'현재 처리 상태는 '+esc(R)+'예요');
-  } else if(meta.dt){ out.push('아직 위원회에서 심사 중이에요'); }
 
-  // 발의자 정보 (있으면 한 줄로)
-  const prop = meta.prop || (raw.match(/\(([^()]*?의원)\s*등\s*(\d+)인\)/)||[])[0];
-  if(prop && out.length<4){
-    const pm = raw.match(/\(([^()]*?)의원\s*등\s*(\d+)인\)/);
-    if(pm) out.push(esc(pm[1])+' 의원이 대표로, 모두 '+pm[2]+'명이 함께 냈어요');
-    else if(meta.prop) out.push(esc(meta.prop)+' 의원이 대표로 냈어요');
-  }
-  // 핵심 3줄 = [무슨 안건] + [누가/어디서] + [어떻게 됐나]
-  const isRes = t=>/표결|통과|부결|가결|폐기|철회|반영|심사 중|계류/.test(t);
-  const isWho = t=>/위원회|대안|위원회안|대표로|함께 냈/.test(t);
-  const head3 = out[0];
-  const resLine = out.slice(1).find(isRes) || '';
-  const whoLine = out.slice(1).find(t=>t!==resLine && isWho(t)) || '';
-  const three=[head3, whoLine, resLine].filter(Boolean).slice(0,3);
-  return '<ul class="ezb">'+three.map(x=>'<li>'+x+'</li>').join('')+'</ul>'
-   + '<p class="ezfoot">* 국회가 이 안건의 제안이유를 등록하지 않아, 의안 종류·소관 위원회·표결 결과로 정리했어요.</p>';
-}
 
 /* 정밀 라운드 문항 설명 — 제안이유 요약을 첫 5문항과 같은 가벼운 해요체 2~3줄로.
    법률 문어체 어미를 구어체로 바꾸고, 숫자·기한은 굵게 강조한다. */
@@ -2621,201 +2545,18 @@ function metaBullets(meta){
    즉석 선정이라 여기서 만든다. 예전에는 앞 3문장을 어미만 바꿔 내보내서
    법령 인용과 120자짜리 문장이 그대로 남았다 → 기본 문항과 품질이 어긋났다.
    지어내지 않고 원문에서 고르고 줄이기만 한다. */
-function easyLines(sum, meta, maxLen){
-  const LIM = maxLen || 72;
-  if(!sum) return [];
-  let t=String(sum).replace(/^\s*\d+\.\s*/,'')
-    .replace(/^대안의\s*제안이유\s*(및\s*주요내용)?/,'')
-    .replace(/^제안이유\s*(및\s*주요내용)?/,'')
-    .replace(/\d+\.\s*주요내용/g,' ')
-    .replace(/참고사항[\s\S]*$/,'').replace(/주요내용/g,' ')
-    // 법령 인용은 읽기를 막는다: 호수까지 붙은 인용은 통째로, 단순 법명은 괄호만 벗긴다
-    .replace(/「법률\s*제\s*[\d,]+\s*호[^」]*」\s*(?:에서|에|의)?\s*(?:정한|규정한|따른)?\s*/g,'')
-    .replace(/「([^」]{1,28})」/g,'$1')
-    .replace(/\(안\s*제[^)]*\)/g,'').replace(/\(제\d+조[^)]*\)/g,'')
-    .replace(/["“”]/g,'').replace(/\s+/g,' ').trim();
 
-  const strip=x=>x.replace(/^(?:대안의\s*)?(?:[가-하]\.|[0-9]+[.)])\s*/,'').trim();
-  let parts;
-  /* 대안 요약은 '가. ~ 나. ~'로 주요내용을 나열한다. 그 항목 자체가 핵심이라
-     프로즈를 자르는 것보다 낫다. 2개 이상 잡힐 때만 쓴다. */
-  const enumParts = t.split(/\s(?=(?:[가-하]\.)\s)/)
-    .map(x=>strip(x).replace(/\.$/,'').trim()).filter(x=>x.length>=14 && x.length<=200);
-  if(enumParts.length>=3){
-    parts = enumParts;
-  } else {
-    parts = t.split(/(?<=[임함음됨다])\.\s*/).map(x=>strip(x).replace(/\.$/,''))
-      .filter(x=>x.length>=12);
-  }
-  if(!parts.length) return [];
-
-  /* 앞 3문장이 아니라 '무엇을 하려는가 / 어떻게 바꾸는가 / 왜 필요한가'를 대표하는 문장을 고른다 */
-  if(parts.length>3){
-    const score=(x,i)=>{
-      let v=0;
-      if(/(하려는 것|하려는|하고자|목적으로|취지)/.test(x)) v+=6;
-      if(/(하도록|규정|신설|명시|의무|근거를 마련|연장|확대|상향|인상|완화|강화|폐지|도입)/.test(x)) v+=5;
-      if(/(문제|어렵|미비|부족|우려|지적|실정|한계|곤란|없는)/.test(x)) v+=4;
-      if(/(현행|현재)/.test(x)) v+=2;
-      if(i===0) v+=2;
-      // 자르지 않고 그대로 실을 수 있는 문장을 크게 우대한다. 잘린 문장이 3줄을
-      // 채우면 읽는 사람은 '요약이 덜 됐다'고 느낀다.
-      if(x.length<=LIM) v+=7;
-      else if(x.length<=LIM*1.35) v+=3;
-      v -= Math.max(0, (x.length-LIM*1.35)/40);
-      return v;
-    };
-    parts = parts.map((x,i)=>({x,i,s:score(x,i)})).sort((a,b)=>b.s-a.s).slice(0,3)
-      .sort((a,b)=>a.i-b.i).map(o=>o.x);
-  } else {
-    // 3문장 이하라도 짧은 것부터 살리되 원문 순서는 지킨다
-    parts = parts.map((x,i)=>({x,i})).sort((a,b)=>
-        ((a.x.length<=LIM?0:1)-(b.x.length<=LIM?0:1)) || (a.i-b.i))
-      .slice(0,3).sort((a,b)=>a.i-b.i).map(o=>o.x);
-  }
-
-  const soft=x=>x
-    .replace(/하고자 하는 것임$|하려는 것임$|하고자 함$/,'하려는 법이에요')
-    .replace(/마련하려는 것$|하려는 것$/,'하려는 거예요')
-    .replace(/려는 것임$/,'려는 법이에요')
-    .replace(/필요가 있음$|필요함$/,'필요하다는 거예요')
-    .replace(/제기되고 있음$/,'제기돼요').replace(/지적이 있음$/,'지적이 있어요')
-    .replace(/제기됨$/,'제기돼요')
-    .replace(/실정임$/,'실정이에요').replace(/상황임$/,'상황이에요')
-    .replace(/하였음$/,'했어요').replace(/되었음$/,'됐어요')
-    .replace(/있음$/,'있어요').replace(/없음$/,'없어요')
-    .replace(/있다$/,'있어요').replace(/없다$/,'없어요')
-    .replace(/한다$/,'해요').replace(/된다$/,'돼요').replace(/이다$/,'이에요')
-    .replace(/였음$/,'였어요').replace(/발생함$/,'생겼어요').replace(/발생하였음$/,'생겼어요')
-    .replace(/규정하고 있음$/,'정하고 있어요').replace(/규정함$/,'정했어요')
-    .replace(/않음$/,'않아요').replace(/많음$/,'많아요').replace(/같음$/,'같아요')
-    .replace(/받음$/,'받아요').replace(/았음$/,'았어요')
-    .replace(/함$/,'해요').replace(/됨$/,'돼요').replace(/음$/,'어요').replace(/임$/,'이에요');
-
-  /* 글자 수로 자르면 '…하도록 하…'처럼 어간에서 끊겨 요약이 덜 된 것처럼 보인다.
-     절 단위로 담고, 마지막 절의 연결어미를 종결어미로 바꿔 문장을 닫는다. */
-  const STEM={'하':'해요','되':'돼요','있':'있어요','없':'없어요','않':'않아요',
-              '받':'받아요','같':'같아요','많':'많아요','삼':'삼아요','드':'들어요'};
-  const closeClause=y=>{
-    y=y.trim().replace(/[,·]+$/,'');
-    // 연결어미 제거 → 어간만 남긴다
-    y=y.replace(/(으로써|으로서|함으로써|므로|면서|는데|은데|으나|지만|거나|도록|고자)$/,'')
-       .trim().replace(/[,·]+$/,'');
-    /* '~에 대하여/관하여/위하여'는 부사절이라 종결로 바꾸면 '건축물에 대해요'처럼
-       뜻이 어긋난다. 이런 꼬리는 잘라내고 정직하게 말줄임으로 끝낸다. */
-    const SUB=/(대하|관하|위하|의하|통하|기하|따르|이르|비하|더하)$/;
-    if(SUB.test(y)) return y.replace(SUB,'').trim().replace(/[,·]+$/,'')+'…';
-    if(/(함|됨|음|임)$/.test(y)) return soft(y);           // 함 → 해요
-    const m=y.match(/(하여|하고|하며|되어|되고|되며)$/);
-    if(m){ const base=m[1][0]==='하'?'해요':'돼요'; return y.slice(0,-m[1].length)+base; }
-    const k=y.slice(-1);
-    if(STEM[k]) return y.slice(0,-1)+STEM[k];
-    if(/[가-힣]$/.test(y)) return y+'…';
-    return y+'…';
-  };
-  const shorten=x=>{
-    if(x.length<=LIM) return x;
-    const cl=x.split(/(?<=(?:으로써|으로서|므로|면서|는데|은데|으나|지만|하여|하고|하며|되어|되고|되며|거나|,))\s+/);
-    let acc='';
-    for(const c of cl){
-      if(!acc){ acc=c; continue; }
-      if((acc+' '+c).length>LIM) break;
-      acc+=' '+c;
-    }
-    if(acc.length<=LIM) return closeClause(acc);
-    // 첫 절부터 긴 경우: 단어 경계까지만 되돌린 뒤 닫는다
-    const head=acc.slice(0, LIM);
-    const sp=head.lastIndexOf(' ');
-    return closeClause(sp>LIM*0.45? head.slice(0,sp) : head);
-  };
-
-  /* 굵게는 '무엇이 어떻게 바뀌는가'에만. 예전엔 날짜를 기계적으로 굵게 해 뜻 없는 강조가 됐다 */
-  const CHANGE=/(연장|확대|상향|인상|완화|강화|축소|인하|폐지|도입|신설|늘리|낮추|줄이|유예|연기|허용|금지)/;
-  const mark=x=>{
-    if(!CHANGE.test(x)) return x;
-    // 월·일은 제외한다 — '2026년 10월 2일로'에서 '2일로'가 굵어지는 식의 오강조가 났다
-    const re=/(\d[\d,.]*\s?(?:년|개월|%|억\s?원|만\s?원|천\s?원|원|명|건|배|회|시간|세|퍼센트)(?:까지|부터|으로|로|간|씩|더)?)/g;
-    let done=false;
-    return x.replace(re,(m,g,off)=>{
-      if(done) return m;
-      const before=x.slice(Math.max(0,off-14), off);
-      if(/(시행|공포|예정|현행|기준)\s*$/.test(before)) return m;   // 시행 예정일 등은 강조 대상이 아님
-      const near=x.slice(off, off+16);
-      const anchored=/(까지|부터|으로|로|더)$/.test(m.trim()) || CHANGE.test(near);
-      if(!anchored) return m;
-      done=true; return '**'+m.trim()+'**';
-    });
-  };
-
-  return parts.map(p=>mark(shorten(soft(p)))).filter(x=>x && x.length>=10);
-}
 /* 마크다운 굵게(**...**)를 안전하게 HTML로 */
 function easyHTML(line){
   return esc(line).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
 }
-function easyize(sum, meta){
-  const lines=easyLines(sum, meta);
-  if(!lines.length) return bulletize(sum, meta);
-  return '<ul class="ezb">'+lines.map(x=>'<li>'+easyHTML(x)+'</li>').join('')+'</ul>';
-}
-function bulletize(sum, meta){
-  if(!sum) return metaBullets(meta);
-  let t=String(sum).replace(/^대안의\s*제안이유\s*(및\s*주요내용)?/,'').replace(/^제안이유\s*(및\s*주요내용)?/,'')
-    .replace(/참고사항[\s\S]*$/,'').replace(/주요내용/g,' ')
-    .replace(/\(안\s*제[^)]*\)/g,'').replace(/\s+/g,' ').trim();
-  let parts=t.split(/(?<=[임함음됨])\.\s*|(?<=^|\s)(?=[가나다라마바]\.\s)/)
-    .map(x=>x.replace(/^[가나다라마바]\.\s*/,'').trim()).filter(x=>x.length>=18);
-  if(parts.length<2) parts=t.split(/(?<=니다)\.\s+/).filter(x=>x.length>=18);
-  if(parts.length<2) parts=t.split(/(?<=다)\.\s+/).filter(x=>x.length>=18);
-  // 긴 문장은 절(쉼표·연결어미) 단위로 쪼개서 "…" 없이 끝나게
-  const expand=[];
-  parts.forEach(pp=>{
-    if(pp.length<=170){ expand.push(pp); return; }
-    const cls=pp.split(/(?<=[,며고나되]) /); let cur='';
-    cls.forEach(c=>{ if((cur+' '+c).trim().length>160 && cur){ expand.push(cur.trim()); cur=c; } else cur=(cur?cur+' ':'')+c; });
-    if(cur.trim().length>=18) expand.push(cur.trim());
-  });
-  // ── 핵심 3줄 선별 ──
-  //  법안 요약은 보통 [배경·문제] → [현행 한계] → [개정 목적·내용] 구조다.
-  //  각 유형을 대표하는 문장을 하나씩 골라 3줄로 압축한다.
-  const pick3=(arr)=>{
-    if(arr.length<=3) return arr;
-    const score=(t,i)=>{
-      let v=0;
-      if(/(하려는 것|목적으로|취지)/.test(t)) v+=6;            // 이 법으로 뭘 하려는가
-      if(/(하도록|규정|신설|명시|의무|근거를 마련)/.test(t)) v+=5;  // 구체적 내용
-      if(/(문제|어렵|미비|부족|우려|지적|실정|없어요|한계)/.test(t)) v+=4; // 왜 필요한가
-      if(/(현행|현재)/.test(t)) v+=2;
-      if(i===0) v+=2;                                        // 첫 문장 가산
-      v += Math.min(2, t.length/90);                         // 너무 짧은 문장 배제
-      return v;
-    };
-    const ranked=arr.map((t,i)=>({t,i,s:score(t,i)})).sort((a,b)=>b.s-a.s).slice(0,3);
-    return ranked.sort((a,b)=>a.i-b.i).map(x=>x.t);          // 원문 순서 복원
-  };
-  const out=pick3(expand).map(x=>{
-    let y2=yoify(x.replace(/[,\s]+$/,''));
-    if(y2.length>170){
-      let cut=-1;
-      [', ',' 및 ',' 또는 ',' 등 ','하여 ','하고 '].forEach(sep=>{
-        const i=y2.lastIndexOf(sep,166); if(i>100 && i>cut) cut=i+(sep===', '?0:sep.length-1); });
-      if(cut<0) cut=y2.lastIndexOf(' ',166);
-      y2=y2.slice(0, cut>100?cut:166).replace(/\s+[\d^()\[\]·,]{1,3}$/,'');
-    }
-    return endYo(y2); });
-  // 빈 줄·종결이 깨진 줄 제거 (최소 3줄은 아래에서 보충)
-  const clean=out.filter(x=>x && x.length>=12 && /[가-힣]요$/.test(x));
-  out.length=0; clean.forEach(x=>out.push(x));
-  if(!out.length) return metaBullets(meta);
-  // 원문이 짧아 3줄 미만이면 메타 정보로 보완 (지어내지 않고 사실만)
-  if(out.length<3 && meta){
-    const ex=metaBullets(meta);
-    const extra=[...new DOMParser().parseFromString(ex,'text/html').querySelectorAll('li')]
-      .map(l=>l.textContent).filter(t=>!/제안이유를 등록하지 않은/.test(t)).slice(1);
-    extra.forEach(t=>{ if(out.length<3 && !out.includes(t)) out.push(t); });
-  }
-  return '<ul class="ezb">'+out.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
-}
+
+/* 핵심 3줄. 의안 ID만 알면 된다 */
+function dgBriefId(b){ return b?.id||(String(b?.link||'').match(/[?&]billId=([\w-]+)/)||[])[1]||''; }
+function dgBrief(id){ return id?'<bill-brief bill="'+esc(id)+'"></bill-brief>':''; }
+function bulletize(sum, meta){ return dgBrief(dgBriefId(meta))+dgBillFull(sum); }
+/* 제안이유 원문은 접어 둔다. 핵심 3줄이 아직 없으면 site/briefs.js가 이것을 펼친다 */
+function dgBillFull(sum){ return sum?'<details class="dg-bill-full"><summary>제안이유 원문 보기</summary><p>'+esc(sum)+(sum.length>=740||sum.length>=690&&!/[.)음함임됨]\s*$/.test(sum)?' <span>(앞부분만 수록)</span>':'')+'</p></details>':''; }
 function fullVotesOf(cd){
   const pos=(D.midx||[]).indexOf(cd); if(pos<0) return [];
   const NM={'1':'찬성','2':'반대','3':'기권'};
@@ -2945,10 +2686,9 @@ quizRender=function(){
       <div class="q2ask">내가 만일 국회의원이라면<br>이 법안, 어떻게 했을까요?</div>
       <h3 class="q2t">${esc(q.name)}</h3>
       <div class="q2m">${esc(q.dt)} 본회의 · 찬성 ${nf(q.yes)} · 반대 ${nf(q.nay)}${q.blank?` · 기권 ${nf(q.blank)}`:''}</div>
-      ${(()=>{ const ls=(q.easy&&q.easy.length)? q.easy
-            : easyLines((D.vsums||{})[q.id] || (D.sums||{})[q.billNo], q);
+      ${(()=>{ const ls=q.easy||[];
           return ls.length? `<ul class="q2s">${ls.map(x=>`<li>${easyHTML(x)}</li>`).join('')}</ul>`
-            : `<div class="q2s" style="list-style:none;color:var(--ink3)">이 법안은 제안이유가 등록돼 있지 않아요. 아래 원문에서 확인할 수 있어요.</div>`; })()}
+            : `<div class="q2s">${dgBrief(q.id)}</div>`; })()}
       <div class="q2a">
         <button data-a="y" class="${ANS[q.id]==='y'?'on y':''}"><i></i>찬성</button>
         <button data-a="n" class="${ANS[q.id]==='n'?'on n':''}"><i></i>반대</button>
@@ -3459,9 +3199,9 @@ document.addEventListener('click',e=>{
         const v=((D.vfull||{})[bid]||'')[pos];
         const verdict=NM2[v]||'기록 없음';
         const col='inherit';
-        const sum=(D.vsums||{})[bid]||(D.sums||{})[vb.dataset.vfno];
+        
         d2.innerHTML='<div style="margin:8px 0 6px;font-weight:700">'+esc(vfMember.name)+' 의원은 <b style="color:'+col+'">'+esc(verdict)+'</b>했어요</div>'
-          + (sum? easyize(sum,{}) : '<p class="vfp">등록된 요약이 없어요.</p>');
+          + dgBrief(bid);
         d2.dataset.done='1';
       }
       d2.hidden=!d2.hidden;vb.querySelector('.vfr').setAttribute('aria-expanded',String(!d2.hidden));
@@ -4652,12 +4392,9 @@ function toggleBillInfo(title) {
   if(!box || !hit) return;
   if(!box.firstChild) {
     const {m,b}=hit, sum=(D.sums||{})[no]||'';
-    let lines=bulletize(sum,{name:b.name,cmt:b.cmt,prop:m.name}).replace(/<p class="ezfoot">[\s\S]*?<\/p>/,'');
-    if(b.proc) lines=lines.replace('맡아서 심사해요','맡았던 법안이에요');
     const link=/^https?:\/\//i.test(b.link||'')?b.link.replace(/^http:/i,'https:'):'';
     box.innerHTML='<p class="dg-bill-state">'+dgBillState(b.proc)+'</p>'
-      +'<p class="dg-bill-src">'+(sum?'발의한 의원 쪽이 쓴 제안이유 요약':'제안이유는 수집한 자료에 없어요. 국회 원문에서 볼 수 있어요.')+'</p>'+lines
-      +(sum?'<details class="dg-bill-full"><summary>제안이유 원문 보기</summary><p>'+esc(sum)+(sum.length>=740?' <span>(앞부분만 수록)</span>':'')+'</p></details>':'')
+      +bulletize(sum,b)
       +'<div class="dg-bill-go"><button type="button" data-bill-member>대표발의 '+esc(m.name)+' 의원 보기</button>'
       +(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">국회 의안 원문 ↗</a>':'')+'</div>';
     box.querySelector('[data-bill-member]').onclick=()=>open(m);
@@ -4683,7 +4420,7 @@ function dgMountVoteStage(node,b){
     const when=b.dt?' · <time datetime="'+esc(b.dt)+'">'+esc(b.dt)+'</time>':'';
     const source='https://likms.assembly.go.kr/bill/billDetail.do?billId='+encodeURIComponent(b.id);
     node.innerHTML='<div class="bst"><ol class="bst-l" aria-label="심사 단계"><li class="bst-i" data-state="done"><b class="bst-t">처리 결과</b><span class="bst-b">'+esc(b.res||'의결')+when+'</span></li></ol>'
-      +'<p class="bst-n">위원회가 여러 법안을 합쳐 낸 대안이에요. 앞 단계 날짜는 모으지 않아요.</p>'
+      +'<p class="bst-n">앞 단계 날짜는 모으지 않았어요.</p>'
       +(/^(원안가결|수정가결|가결)$/.test(b.res)?'<p class="bst-n">정부 이송과 공포 여부는 국회 원문에서 확인해 주세요.</p>':'')
       +'<p class="bst-f"><a href="'+source+'" target="_blank" rel="noopener" aria-label="국회 원문 (새 창)">국회 원문</a></p></div>';
     return;
