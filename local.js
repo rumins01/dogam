@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 116;
+var LOCAL_V = 117;
 var LOCAL_P = null;
 function loadLocal(){
   if (LOCAL) return Promise.resolve(LOCAL);
@@ -530,6 +530,7 @@ function engineTheme(){
         'html.dg-record-shell:not(.sheetmode) .sesmain{max-height:none;overflow:visible}',
         'html.dg-record-shell:not(.sheetmode) .seswrap{margin-top:0}',
         'html.dg-record-shell:not(.sheetmode)[data-shell-ui="web"] :is(body>.toolbar,main.wrap){width:var(--shell-width);max-width:none;padding-inline:0}',
+        'html.dg-record-shell:not(.sheetmode)[data-shell-ui="web"] .idx{padding-inline:max(0px,calc((100% - var(--shell-width))/2))}',
         'html.dg-record-shell:not(.sheetmode)[data-shell-ui="app"] .seslist{max-height:180px}',
         '@media(min-width:600px) and (max-width:839px){html.dg-record-shell:not(.sheetmode)[data-shell-ui="app"] :is(body>.toolbar,main.wrap){max-width:600px}}'
       ].join('\n');

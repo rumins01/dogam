@@ -795,7 +795,7 @@ function tagMain(el){
     ${tagLeaderHTML(curTag)}
     ${list.length? list.map(b=>`
       <div class="brow">
-        <div class="bt" ${b.id?`data-b="${b.id}"`:''} ${b.id?'':'style="cursor:default"'}>
+        <div class="bt" ${b.id?`data-b="${b.id}"`:dgBillAttr(b)}>
           ${b.c?'<span class="hot">쟁점</span>':''}<span>${esc(b.name)}</span></div>
         <div class="bm"><span>${esc(b.dt||'')}</span><span>${esc(b.kind||'')}</span>
           <span>${esc(b.cmt||'')}</span>
@@ -803,7 +803,7 @@ function tagMain(el){
           ${b.id?`<span>찬성 ${nf(b.y)} · 반대 ${nf(b.n)} · 기권 ${nf(b.b)}</span>`
                 :`<span>${esc(b.prop||'')} 발의</span>`}</div>
         ${tagChips(b)}
-        ${b.id?`<div class="vpanel" id="vp-${b.id}"></div>`:''}
+        <div class="vpanel" id="${b.id?`vp-${b.id}`:`vn-${esc(b.no)}`}"></div>
       </div>`).join('') : '<div class="empty">해당하는 의안이 없어요.</div>'}`;
   el.querySelectorAll('.bt[data-b]').forEach(t=>t.onclick=()=>toggleVotes(t.dataset.b));
   const c=document.getElementById('tagClr');
@@ -842,6 +842,7 @@ function sessMain(){
   let list = bq ? searchBills(bq) : (D.bills||[]).filter(b=>b.s===curSess);
   if(activeParty) list=list.filter(b=>partyOpposed(b.id, activeParty));
   const kinds=[...new Set(list.map(b=>b.kind))];
+  const nAll=list.length, nHot=list.filter(b=>b.c).length;
   if(sesFilter==='hot') list=list.filter(b=>b.c);
   else if(sesFilter!=='all') list=list.filter(b=>b.kind===sesFilter);
   list=[...list].sort((a,b)=>(b.dt||'').localeCompare(a.dt||'') || b.n-a.n);
@@ -852,8 +853,8 @@ function sessMain(){
       : `<h3>${esc(S.sess)}<span class="tp ${S.type==='정기회'?'reg':''}">${S.type==='정기회'?'':''} ${S.type}</span></h3>
       <div class="shd">${S.bg} ~ ${S.ed} (${S.days}일) · 본회의 기명표결 ${nf(S.n)}건 · 쟁점 ${nf(S.c)}건</div>`}
     <div class="sesf" id="sesf">
-      <button data-f="all" aria-pressed="${sesFilter==='all'}">전체 ${S.n}</button>
-      <button data-f="hot" aria-pressed="${sesFilter==='hot'}">쟁점만 ${S.c}</button>
+      <button data-f="all" aria-pressed="${sesFilter==='all'}">전체 ${nf(nAll)}</button>
+      <button data-f="hot" aria-pressed="${sesFilter==='hot'}">쟁점만 ${nf(nHot)}</button>
       ${kinds.map(k=>`<button data-f="${esc(k)}" aria-pressed="${sesFilter===k}">${esc(k)}</button>`).join('')}
     </div>
     <div class="sesf" style="margin-bottom:8px">
@@ -863,13 +864,13 @@ function sessMain(){
     ${tagBarHTML()}
     ${list.length? list.map((b,i)=>`
       <div class="brow">
-        <div class="bt" ${b.id?`data-b="${b.id}"`:'style="cursor:default"'}>${b.c?'<span class="hot">쟁점</span>':''}<span>${esc(b.name)}</span></div>
+        <div class="bt" ${b.id?`data-b="${b.id}"`:dgBillAttr(b)}>${b.c?'<span class="hot">쟁점</span>':''}<span>${esc(b.name)}</span></div>
         <div class="bm"><span>${esc(b.dt||'')}</span><span>${esc(b.kind||'')}</span><span>${esc(b.cmt||'')}</span>
           ${b.res?`<span class="tag">${/가결|통과/.test(b.res)?'':/부결/.test(b.res)?'':/폐기|철회/.test(b.res)?'':''} ${esc(b.res)}</span>`:'<span class="tag">계류</span>'}
           ${b.id?`<span>${nf(b.y)} · ${nf(b.n)} · ${nf(b.b)}</span>`
                 :`<span>${esc(b.prop||'')} 발의 · 표결 기록 없음</span>`}</div>
         ${tagChips(b)}
-        ${b.id?`<div class="vpanel" id="vp-${b.id}"></div>`:''}
+        <div class="vpanel" id="${b.id?`vp-${b.id}`:`vn-${esc(b.no)}`}"></div>
       </div>`).join('') : '<div class="empty">조건에 맞는 의안이 없어요</div>'}`;
   document.getElementById('sesf').onclick=e=>{
     const b=e.target.closest('button'); if(!b) return; sesFilter=b.dataset.f; sessMain();
@@ -1574,7 +1575,7 @@ function render(){
   if(isSess){
     sessRender();
     document.getElementById('idx').innerHTML =
-      '<span class="lbl">제목을 누르면 299명의 표가 보여요</span>';
+      '<span class="lbl">제목을 누르면 내용이 펼쳐져요. 본회의 표결을 한 법안은 의원별 표도 보여요</span>';
     return;
   }
   if(isQuiz){
@@ -4572,3 +4573,57 @@ document.addEventListener('change', e=>{
 });
 
 { const s=document.createElement("style");s.textContent="\n.dg-reps{margin:0 0 18px;min-width:0;--dg-rep-color:var(--dg-rep-point,var(--pc,var(--accent)));color:var(--ink)}\n.dg-rep-head{display:flex;gap:8px;align-items:center;position:relative;margin-bottom:6px;min-height:36px}\n.dg-rep-head h3{margin:0;font-size:1.0625rem;line-height:1.25;letter-spacing:-.02em}\n.dg-rep-info{font-size:.8125rem;color:var(--ink2)}\n.dg-rep-info summary{display:grid;place-items:center;width:34px;min-height:34px;cursor:pointer;list-style:none;color:var(--dg-rep-color)}\n.dg-rep-info summary::-webkit-details-marker,.dg-rep-card summary::-webkit-details-marker{display:none}\n.dg-rep-info p{position:absolute;inset:100% 0 auto auto;z-index:3;max-width:340px;padding:8px 10px;margin:0;border:1px solid var(--line,var(--rule));border-radius:6px;background:var(--bg);line-height:1.5}\n.dg-rep-cards{display:grid;grid-template-columns:minmax(0,1fr);border-top:1px solid var(--line,var(--rule));border-bottom:1px solid var(--line,var(--rule))}\n.dg-rep-card{display:block;min-width:0;padding:10px 0;color:inherit;text-decoration:none;overflow-wrap:anywhere}\n.dg-rep-card+.dg-rep-card{border-top:1px solid var(--line,var(--rule))}\n.dg-rep-card summary{list-style:none;cursor:pointer}\n.msp .dg-rep-card>summary{padding:0;color:var(--ink)}\n.msp .dg-rep-info>summary{padding:0;color:var(--dg-rep-color)}\n.dg-rep-card>summary .dg-rep-title::after{content:'›';margin-inline-start:6px;color:var(--dg-rep-color);font-weight:500}\n.dg-rep-card[open]>summary .dg-rep-title::after{content:'⌄'}\n.dg-rep-title,.dg-rep-sub,.dg-rep-labels{display:block;min-width:0}\n.dg-rep-title{font-size:.9375rem;font-weight:700;line-height:1.4}\n.dg-rep-card:is(a,details):hover .dg-rep-title,.dg-rep-card[open] .dg-rep-title{color:var(--dg-rep-color);text-decoration:underline;text-underline-offset:3px}\n.dg-rep-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;color:var(--ink2);font-size:.8125rem;line-height:1.45}\n.dg-rep-labels{display:flex;flex-wrap:wrap;gap:2px 8px;margin-top:4px;color:var(--ink2);font-size:.75rem;line-height:1.4}\n.dg-rep-labels span+span::before{content:'·';margin-right:8px}\n.dg-rep-context{margin-top:8px;min-width:0;overflow-wrap:anywhere}\n.dg-rep-order{display:flex;justify-content:flex-end;align-items:center;gap:7px;margin:4px 0 8px;color:var(--ink2);font-size:.8125rem}\n.dg-rep-order select{min-height:38px;max-width:100%;color:var(--ink);border:1px solid var(--line,var(--rule));border-radius:6px;background:var(--bg2);padding:3px 6px;font:inherit}\n:is(.dg-rep-card,.dg-rep-card summary,.dg-rep-info summary,.dg-rep-order select):focus-visible{outline:2px solid var(--accent);outline-offset:2px}\n.dg-inline [data-dg-rep-bsort][hidden]{display:none!important}\n.dg-acts-proposals .item .m .tag{background:transparent;color:var(--ink2)}\n\n.dg-press{margin:0 0 24px;min-width:0;color:var(--ink)}\n.dg-press-head h3{margin:0;color:var(--ink);font-size:1.1875rem;line-height:1.35;letter-spacing:-.025em}\n.dg-press-head p,.dg-press-count,.dg-press-uncertain>p{font-size:.8125rem;color:var(--ink2);margin:4px 0 10px}\n.dg-press .dg-reps{margin-top:12px}\n.dg-press-card .dg-rep-title{white-space:normal;font-size:1rem;font-weight:650;line-height:1.55}\n.dg-press-card .dg-rep-labels{margin-top:2px}\n.dg-press-card .dg-rep-sub{margin-top:4px}\n.dg-press-link{display:block;max-width:100%;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--dg-rep-point,var(--accent));font-size:.8125rem;text-underline-offset:3px}\n.dg-press-links,.dg-press-extra-links{display:flex;align-items:baseline;gap:4px;min-width:0}\n.dg-press-links>a,.dg-press-extra-links>a,.dg-press-extra>summary{display:block;padding-block:4px}\n.dg-press-dot{color:var(--ink2);flex:none}\n.dg-press-extra{display:contents}\n.dg-press-extra>summary{display:list-item;margin-inline-start:3px;flex:none;color:var(--ink2);cursor:pointer;white-space:nowrap;font-size:.8125rem}\n.dg-press-links:has(.dg-press-extra[open]){flex-wrap:wrap}\n.dg-press-extra-links{flex:0 0 100%;flex-wrap:wrap}\n.dg-press-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr);gap:7px;margin:12px 0 7px}\n.msp .dg-press-filters{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr)}\n.dg-press-filters label{display:grid;gap:3px;min-width:0;font-size:.8125rem;color:var(--ink2)}\n.dg-press-filters :is(input,select){width:100%;min-width:0;min-height:36px;border:1px solid var(--line,var(--rule));border-radius:6px;background:var(--bg2);padding:4px 6px;color:var(--ink);font:inherit}\n.dg-press-more{min-height:40px;margin-top:8px;color:var(--ink);font:inherit}\n.dg-press-more[hidden]{display:none!important}\n.dg-press-uncertain{margin-top:12px;border-top:1px solid var(--line,var(--rule));font-size:.8125rem}\n.dg-press-uncertain>summary{padding:11px 0;cursor:pointer;color:var(--ink2);overflow-wrap:anywhere}\n@media(max-width:360px){.dg-press .dg-press-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.dg-press-filters label:nth-child(2){grid-row:2;grid-column:1/-1}}\n";document.head.append(s); }
+
+
+/* 표결 기록이 없는 법안 펼침 */
+function dgBillAttr(b) {
+  const no=esc(b.no);
+  return 'data-no="'+no+'" role="button" tabindex="0" aria-expanded="false" aria-controls="vn-'+no+'"';
+}
+function dgBillFind(no) {
+  if(!dgBillFind.map || dgBillFind.src!==D.members) {
+    dgBillFind.map=new Map(); dgBillFind.src=D.members;
+    (D.members||[]).forEach(m=>(m.bills||[]).forEach(b=>{ if(!dgBillFind.map.has(b.no)) dgBillFind.map.set(b.no,{m,b}); }));
+  }
+  return dgBillFind.map.get(no);
+}
+function dgBillState(proc) {
+  if(!proc) return '아직 본회의 표결 기록이 없어서 의원별 찬반은 볼 수 없어요. 수집한 뒤에 상태가 바뀌었을 수 있으니 최신 상태는 국회 원문에서 확인해 주세요.';
+  if(/대안반영/.test(proc)) return '내용이 위원회 대안에 반영되면서 이 법안 자체는 본회의 표결 없이 마무리됐어요. 그래서 의원별 찬반이 없어요.';
+  if(/철회/.test(proc)) return '발의한 쪽이 거둬들인 법안이라 본회의 표결을 하지 않았어요.';
+  return '처리 결과는 '+esc(proc)+'이고, 의원별 표결 기록은 없어요.';
+}
+function toggleBillInfo(title) {
+  const no=title.dataset.no, box=document.getElementById('vn-'+no), hit=dgBillFind(no);
+  if(!box || !hit) return;
+  if(!box.firstChild) {
+    const {m,b}=hit, sum=(D.sums||{})[no]||'';
+    let lines=bulletize(sum,{name:b.name,cmt:b.cmt,prop:m.name}).replace(/<p class="ezfoot">[\s\S]*?<\/p>/,'');
+    if(b.proc) lines=lines.replace('맡아서 심사해요','맡았던 법안이에요');
+    const link=/^https?:\/\//i.test(b.link||'')?b.link.replace(/^http:/i,'https:'):'';
+    box.innerHTML='<p class="dg-bill-state">'+dgBillState(b.proc)+'</p>'
+      +'<p class="dg-bill-src">'+(sum?'발의한 의원 쪽이 쓴 제안이유 요약':'제안이유는 수집한 자료에 없어요. 국회 원문에서 볼 수 있어요.')+'</p>'+lines
+      +(sum?'<details class="dg-bill-full"><summary>제안이유 원문 보기</summary><p>'+esc(sum)+(sum.length>=740?' <span>(앞부분만 수록)</span>':'')+'</p></details>':'')
+      +'<div class="dg-bill-go"><button type="button" data-bill-member>대표발의 '+esc(m.name)+' 의원 보기</button>'
+      +(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">국회 의안 원문 ↗</a>':'')+'</div>';
+    box.querySelector('[data-bill-member]').onclick=()=>open(m);
+  }
+  title.setAttribute('aria-expanded',String(box.classList.toggle('on')));
+}
+/* 화면 아래쪽 법안은 펼친 내용이 가려지므로 제목을 위로 올려 보여 준다 */
+function dgBillReveal(title) {
+  const box=title.closest('.brow')?.querySelector('.vpanel');
+  if(!box?.classList.contains('on') || box.getBoundingClientRect().top < innerHeight*0.6) return;
+  const nav=document.getElementById('idx');
+  const top=title.getBoundingClientRect().top+scrollY-(nav?nav.offsetHeight:0)-80;
+  scrollTo({top:Math.max(0,top),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest?.('.bt[data-no],.bt[data-b]'); if(!t) return;
+  if(t.dataset.no) toggleBillInfo(t);
+  dgBillReveal(t);
+});
+document.addEventListener('keydown',e=>{
+  if((e.key!=='Enter'&&e.key!==' ') || !e.target.matches?.('.bt[data-no]')) return;
+  e.preventDefault(); toggleBillInfo(e.target); dgBillReveal(e.target);
+});
