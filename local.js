@@ -551,6 +551,7 @@ function engineHook(){
     cw.document.addEventListener('focusin', function(e){ if (isT(e.target) && window.tabbarKbd) window.tabbarKbd(true); });
     cw.document.addEventListener('focusout', function(){ setTimeout(function(){ if (!isT(cw.document.activeElement) && window.tabbarKbd) window.tabbarKbd(false); }, 60); }); } }catch(e){}
   engineTheme();
+  try{ window.dgTrackFrame?.(cw.document); }catch(e){}
   /* 엔진 안에서 의원을 누르면 이 페이지의 의원 화면으로.
      옛 앱은 데이터를 다 받은 뒤 open()을 여러 번 다시 정의하므로, 바뀔 때마다 다시 끼운다. */
   /* 엔진 주소 → 바깥 주소 (기록만 바꾸고 다시 그리지 않음) */
@@ -2638,7 +2639,7 @@ function assemblyFoot(elId){
     + '· 사진: 국회 홈페이지 프로필 · 지역구 경계: 오마이뉴스 2024_22_elec_map(MIT) · 뉴스: Google News 검색 결과 제목·링크<br>'
     + '· <b>표결 참여율</b>은 본회의 출석률이 아니라 기명표결에 실제 참여한 비율이에요. <b>당론 이탈률</b>은 같은 정당 다수와 다르게 투표한 비율로, 이 사이트가 계산한 값이에요. <b>쟁점 표결</b>은 반대가 10표 이상 나온 표결이에요.<br>'
     + '· 내려받기: <a class="lk" href="#" id="dgCsv">의원 299명 지표 CSV</a> · <a class="lk" href="dogam-a.json" download>전체 데이터 JSON (1/2)</a> · <a class="lk" href="dogam-b.json" download>(2/2)</a><br>'
-    + '· 익명 방문 통계(Mixpanel)를 수집해요. 계정·이름 없이, 방문마다 새로 만드는 임시 번호로 화면 이동과 퀴즈 진행 단계만 기록해요. 찬반 답은 보내지 않아요. <a class="lk" href="#" id="dgNoTrack">'+(off?'수집 다시 켜기':'수집 끄기')+'</a>'
+    + '· 익명 방문 통계를 수집해요. 계정·이름 없이, 방문마다 새로 만드는 임시 번호로 어떤 화면과 구역을 보고 눌렀는지, 머문 시간, 들어온 경로, 기기 종류, 다시 온 방문인지만 기록해요. 검색어, 본 사람과 동네 이름, 찬반 답은 보내지 않아요. Mixpanel과 이 사이트의 통계 서버(400일 보관)를 써요. <a class="lk" href="#" id="dgNoTrack">'+(off?'수집 다시 켜기':'수집 끄기')+'</a>'
     + '</div></details>';
   document.getElementById('dgNoTrack').onclick = function(e){ e.preventDefault(); if (localStorage.getItem('dogam.noTrack')==='1') localStorage.removeItem('dogam.noTrack'); else localStorage.setItem('dogam.noTrack','1'); dgToast(localStorage.getItem('dogam.noTrack')==='1' ? '통계 수집을 껐어요. 다음 방문부터 기록하지 않아요.' : '통계 수집을 다시 켰어요.'); assemblyFoot(elId); el.querySelector('details').open = true; };
   document.getElementById('dgCsv').onclick = function(e){ e.preventDefault(); loadMembers().then(function(M){
@@ -2728,7 +2729,7 @@ function billClose(){
 /* =====================================================================
    탭 구성 (2026-11-29 개편): 우리 동네 · 공약 · 경제생활 · 국회의원 · 지도
    ===================================================================== */
-function setMy(cd, dong, sg){ try{ localStorage.setItem('dg_my', JSON.stringify({cd:cd, dong:dong||null})); if (sg) localStorage.setItem('dg_my_sg', sg); else localStorage.removeItem('dg_my_sg'); }catch(e){} }
+function setMy(cd, dong, sg){ try{ localStorage.setItem('dg_my', JSON.stringify({cd:cd, dong:dong||null})); if (sg) localStorage.setItem('dg_my_sg', sg); else localStorage.removeItem('dg_my_sg'); window.dgTrack?.('area_step', {step:'saved'}); }catch(e){} }
 function myPlace(){ try{ var j = JSON.parse(localStorage.getItem('dg_my')||'null'); if (j && j.cd) return j; }catch(e){} return null; }
 
 /* ---------- 홈: 내 동네 요약 (공약 · 경제생활 · 국회의원) ---------- */
@@ -3763,16 +3764,18 @@ function loadDongPts(){ if (DPTS) return Promise.resolve(DPTS); return fetch('lo
 function locateMe(done){
   if (!navigator.geolocation){ dgToast('이 브라우저는 위치를 쓸 수 없어요. 동네 고르기로 골라 주세요.'); return; }
   dgToast('위치를 확인하는 중이에요. 좌표는 이 기기 안에서만 써요.');
+  var step = function(s){ window.dgTrack?.('area_step', {step:s}); }; step('gps_start');
   navigator.geolocation.getCurrentPosition(function(pos){
     Promise.all([loadDongPts(), loadLocal()]).then(function(a){
       var P = a[0], L = a[1], la = pos.coords.latitude, lo = pos.coords.longitude, k = Math.cos(la*Math.PI/180), best = null, bd = 1e9;
       P.p.forEach(function(q){ var dx = (q[1]-lo)*k, dy = q[0]-la, d = dx*dx+dy*dy; if (d < bd){ bd = d; best = q; } });
       var km = Math.sqrt(bd)*111;
-      if (!best || km > 10){ dgToast('국내 동네를 찾지 못했어요. 직접 골라 주세요.'); return; }
+      if (!best || km > 10){ step('gps_fail'); dgToast('국내 동네를 찾지 못했어요. 직접 골라 주세요.'); return; }
       var cd = P.cds[best[2]], dong = best[3], ds = L.index[cd] || [], d = ds.filter(function(x){ return x.dongs.indexOf(dong)>=0; })[0];
+      step('gps_ok');
       if (done) done({cd:cd, dong:dong, sg:d ? d.sg : null, km:km, acc:pos.coords.accuracy||null});
     }).catch(function(){ dgToast('위치 자료를 불러오지 못했어요.'); });
-  }, function(err){ dgToast(err && err.code===1 ? '위치 사용을 허용하지 않았어요. 동네 고르기로 골라 주세요.' : '위치를 확인하지 못했어요. 동네 고르기로 골라 주세요.'); }, {timeout:9000, maximumAge:600000});
+  }, function(err){ step('gps_fail'); dgToast(err && err.code===1 ? '위치 사용을 허용하지 않았어요. 동네 고르기로 골라 주세요.' : '위치를 확인하지 못했어요. 동네 고르기로 골라 주세요.'); }, {timeout:9000, maximumAge:600000});
 }
 /* 지금 저장된 내 동네의 사람들 (그림 안에서 강조) */
 function myPeople(L){

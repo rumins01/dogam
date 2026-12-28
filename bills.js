@@ -19,7 +19,7 @@ const span = (a,b) => day(a)+'부터 '+day(b,a)+'까지';
 const month = m => { const [y,n] = m.split('-').map(Number); return y+'년 '+n+'월'; };
 const who = p => esc(String(p||'').replace(/^([^\s,]+?)의원(?=\s|$)/,'$1 의원'));
 const more = (href,label) => `<a class="ui-tbtn bl-more" href="${esc(href)}">${label}${UI.CHEV}</a>`;
-const block = (name,title,body) => `<section class="bl-sec" data-sec="${name}"><h2 class="ui-h2">${title}</h2>${body}</section>`;
+const block = (name,title,body) => `<section class="bl-sec" data-sec="${name}" data-log="bl_${name}"><h2 class="ui-h2">${title}</h2>${body}</section>`;
 const toggle = (key,label,items,current) => `<div class="ui-seg bl-seg" role="group" aria-label="${label}">${Object.entries(items).map(([k,t]) =>
   `<button type="button" data-set="${key}" data-value="${k}" aria-pressed="${k===current}">${t}</button>`).join('')}</div>`;
 const strip = (cls,label,parts) => `<div class="bl-strip ${cls}" role="img" aria-label="${esc(label)}">${parts.filter(p => p[1]>0).map(([tone,v]) => `<i data-tone="${tone}" style="flex-grow:${v}"></i>`).join('')}</div>`;
@@ -48,7 +48,7 @@ function headline(o){
 }
 function summary(o){
   const r = o.res, parts = [['pend',r.pend,'심사 중'],['alt',r.alt+r.altAmd,'대안에 담김'],['pass',r.pass,'가결'],['end',r.wd+r.drop,'철회·폐기·부결']];
-  return `<section class="bl-sum" data-sec="sum"><h2>${headline(o)}</h2>`
+  return `<section class="bl-sum" data-sec="sum" data-log="bl_sum"><h2>${headline(o)}</h2>`
     +strip('bl-total','의원이 낸 법안의 지금 상태. '+parts.map(p => p[2]+' '+num(p[1])+'건').join(', '),parts)
     +`<dl class="bl-leg">${parts.map(([tone,v,t]) => `<div><dt><i data-tone="${tone}" aria-hidden="true"></i>${t}</dt><dd>${num(v)}<span>건 (${pct(v,o.n)})</span></dd></div>`).join('')}</dl>`
     +`<p class="bl-fine">${span(o.from,o.last)} 제안 · ${day(o.gen,o.last)} 수집</p></section>`;

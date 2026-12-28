@@ -65,7 +65,10 @@ function mark(text, terms){
 /* ---- 작은 부품 ---- */
 const out = (href, label, name) => `<a class="ui-tbtn" href="${esc(href)}" target="_blank" rel="noopener" aria-label="${esc((name?name+' ':'')+label)} (새 창)">${label}</a>`;
 const more = (href, label) => `<a class="ui-tbtn pr-all" href="${esc(href)}">${label}${UI.CHEV}</a>`;
-const block = (title, body, attrs='') => `<section class="pr-sec"${attrs}><h2 class="ui-h2">${title}</h2>${body}</section>`;
+const secLog = [['발언','speech'],['정부 제출 법안','bills'],['정부 법안','bills'],['대표발의','bills'],['국무회의','meetings'],['주재한','meetings'],['공약','pledges'],['대선','pledges'],['국정과제','tasks'],['재산','assets'],['의원','mp'],['찬반','mp'],['없는','none']];
+/* 구역마다 로그 이름을 단다(track-schema.js의 planted) */
+const logOf = title => {const x=secLog.find(([k]) => title.startsWith(k))||(/국정과제$/.test(title)?['','tasks']:null);return x?` data-log="sec_${x[1]}"`:'';};
+const block = (title, body, attrs='') => `<section class="pr-sec"${logOf(title)}${attrs}><h2 class="ui-h2">${title}</h2>${body}</section>`;
 const sub = text => `<h3 class="pr-h3">${text}</h3>`;
 const rows = html => `<div class="ui-list rowset">${html}</div>`;
 const switcher = kind => UI.recordSwitch ? UI.recordSwitch(kind,'pres') : '';

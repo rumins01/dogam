@@ -732,6 +732,13 @@ function bindFinder(input,results,{inSheet=false}={}){
   results.classList.add('finder-list');
   results.setAttribute('role','listbox');
   results.setAttribute('aria-label','검색 결과');
+  /* 로그에는 검색어를 넣지 않는다. 어디서 열었고 결과가 있었는지, 어느 묶음의 몇 번째를 골랐는지만 남긴다 */
+  const logPlace=()=>inSheet?'sheet':input.closest('.dg-home')?'home':'top';
+  let logTimer, logged='';
+  function logUse(query,count){
+    clearTimeout(logTimer);
+    if(query&&data&&query!==logged)logTimer=setTimeout(()=>{logged=query;window.dgTrack?.('search_used',{place:logPlace(),found:count>0});},1200);
+  }
   function reset(){
     active=-1;
     input.removeAttribute('aria-activedescendant');
@@ -767,10 +774,12 @@ function bindFinder(input,results,{inSheet=false}={}){
     (inSheet?results.parentElement:results).scrollTop=0;
     input.setAttribute('aria-expanded','true');
     status.textContent=query?note||'검색 결과 '+count+'개':'';
+    logUse(query,count);
   }
   function refresh(){
     if (!started){
       started=true;
+      window.dgTrack?.('search_opened',{place:logPlace()});
       slowTimer=setTimeout(()=>{
         if (input.isConnected && !results.hidden && !data){
           const note=results.querySelector('.finder-note');
@@ -820,6 +829,13 @@ function bindFinder(input,results,{inSheet=false}={}){
     }
   });
   results.addEventListener('error',ev=>{if (ev.target.matches('img')) ev.target.remove();},true);
+  results.addEventListener('click',ev=>{
+    const a=ev.target.closest('a[role="option"]');if(!a)return;
+    const group={정치인:'person',동네:'area'}[a.parentElement.getAttribute('aria-label')]||'menu';
+    const query=input.value.trim();
+    if(query&&query!==logged){clearTimeout(logTimer);logged=query;window.dgTrack?.('search_used',{place:logPlace(),found:true});}
+    window.dgTrack?.('search_picked',{place:logPlace(),group,rank:[...results.querySelectorAll('a')].indexOf(a)+1});
+  },true);
   results.addEventListener('mousedown',ev=>{if (ev.target.closest('a') && ev.button===0) ev.preventDefault();});
   if (!inSheet){
     host.addEventListener('focusout',ev=>{if (!host.contains(ev.relatedTarget)) hide();});
@@ -882,6 +898,7 @@ function header(){
   const markup='<button type="button" class="ui-tbtn ia-path-back">'+arrows+'뒤로</button><a href="'+e(NAV.link(parent))+'">'+e(parent.title)+'</a><span aria-hidden="true">›</span><span aria-current="page">'+e(title)+'</span>';
   if(nav.innerHTML!==markup){nav.innerHTML=markup;nav.querySelector('button').addEventListener('click',backFromShell);}
   syncPrimary(entry.owner);
+  window.dgTrackScreen?.();
 }
 function syncPrimary(owner){
   if(owner==='area')owner='home';   /* 앱에서 우리 동네는 홈에서 들어간다 */
@@ -1032,6 +1049,7 @@ function mountPersonTabs(root, opts) {
     live.textContent='';
     if(!reason) alignStrip();
     if(key==='summary')return;
+    if(reason!=='retry')window.dgTrack?.('panel_viewed',{kind:root.dataset.kind==='mem'?'member':'leader',panel:key});
     const isCurrent=()=>!disposed && root.isConnected && seq===generation;
     const engine=opts.engine?.(key,panel);
     if(!engine && cache.has(key) && reason!=='retry'){
