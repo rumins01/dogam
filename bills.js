@@ -155,7 +155,7 @@ function basis(o){
   return `<div class="bl-src">${UI.acc('자료와 기준','센 범위와 공식 통계와의 차이',`<ul>${items.map(x => `<li>${x}</li>`).join('')}</ul>`)}</div>`;
 }
 
-const shell = body => '<h1 class="rec-title">법안</h1>'+UI.recordSwitch('bills','asm')+body;
+const shell = body => '<h1 class="rec-title">법안</h1><nav class="rec-shortcuts" aria-label="법안 기록">'+[['본회의 표결',VOTES],['정부 제출 법안','#/대통령/법안'],['정당별 표결','#/홈/votes']].map(([t,href]) => '<a href="'+href+'">'+t+UI.CHEV+'</a>').join('')+'</nav>'+body;
 
 function usable(o){
   return !!o && Number.isFinite(o.n) && o.n>0 && !!o.res && Array.isArray(o.pos) && o.pos.length===6 && Array.isArray(o.news) && Array.isArray(o.months);

@@ -212,30 +212,9 @@ function loadBudgetJ(){
 function budKey(cd){ return cd && cd.charAt(0)==='#' ? cd.slice(1) : cd; }
 var BUD_FIX = ['080','120','070'];   /* 사회복지 · 교통·물류 · 환경 (고정 3개, 나머지는 그 밖) */
 /* 구·시·도 예산 카드: 2026 본예산 총액 + 분야 띠 */
-/* The host's home adopts a different caption and legend layout without recalculating figure values. */
-function homeFigure(html){
-  var t=document.createElement('template');t.innerHTML=html;
-  var title=t.content.querySelector('.vz-cap .vz-tt');
-  if (title){
-    var heading=document.createElement('h2');heading.className='h-section vz-tt';heading.append(...title.childNodes);title.replaceWith(heading);
-  }
-  var addBreaks=function(el){
-    var pieces=el.textContent.split(/(?<=\d)(?=[조억만천원])/); if(pieces.length<2)return;
-    el.replaceChildren(pieces[0]);pieces.slice(1).forEach(function(piece){el.append(document.createElement('wbr'),piece);});
-  };
-  t.content.querySelectorAll('.vz-bignum').forEach(addBreaks);
-  t.content.querySelectorAll('.vz-stkleg > span').forEach(function(row){
-    var money=row.querySelector('b'), percent=row.querySelector('em');if(!money||!percent)return;
-    var key=document.createElement('span');key.className='h-key';
-    Array.from(row.childNodes).filter(function(n){return n!==money&&n!==percent;}).forEach(function(n){key.append(n);});
-    row.classList.add('h-legend-row');money.className='h-money';percent.className='h-pct';addBreaks(money);
-    row.replaceChildren(key,money,percent);
-  });
-  return t.innerHTML;
-}
 function budCard(B, key, place, href, o){
   o = o||{}; var R = B && B.R[key];
-  var card=o.layout==='home' ? function(opts){return homeFigure(vzCard(opts));} : vzCard;
+  var card = vzCard;
   if (!R) return card({title:esc(place)+' 예산', body:'<p class="vz-na">이 지역은 예산 자료가 아직 없어요</p>'});
   var yi = B.years.indexOf(B.base), T = R.T && R.T[yi];
   var parts = BUD_FIX.map(function(c){ var i = B.F.map(function(f){ return f[0]; }).indexOf(c); return {k:B.F[i][1], v:R.F[i]||0, c:B.F[i][3]}; });
@@ -1518,17 +1497,14 @@ function navItem(id){ var N = window.UI && UI.NAV; return N && N.get ? N.get(id)
 function navHref(id, ctx, fb){ var N = window.UI && UI.NAV, x = navItem(id); return x ? N.link(x, ctx) : (fb||'#'); }
 function navLabel(id, fb){ var x = navItem(id); return x ? (x.label||x.title) : (fb||''); }
 const recordCardEntries = {
-  home:[['speech','speech','발언'],['bills','bills','법안'],['president','gov','정부']],
   asm:[['speech','memberSpeech','발언'],['bills','bills','법안']],
   head:[['speech','leaderQuotes','발언'],['pledges','pledges','공약']]
 };
 function hubEntries(owner){
   const links=recordCardEntries[owner].map(([kind,id,title])=>UI.recordCard({kind,place:owner,id,title}));
-  const shortcuts=owner==='asm'?'<div class="rec-shortcuts"><a href="'+navHref('matching')+'" data-nav="matching">나와 같은 표결을 한 의원 찾기'+UI.CHEV+'</a><a href="'+navHref('favorites')+'" data-nav="favorites">관심 의원'+UI.CHEV+'</a></div>'
-    :owner==='home'?'<div class="rec-shortcuts gov-shortcuts"><a href="'+navHref('presSpeech')+'" data-nav="presSpeech">대통령 연설 <b data-gov-count="speech"></b>'+UI.CHEV+'</a><a href="'+navHref('presBills')+'" data-nav="presBills">정부 제출 법안 <b data-gov-count="gov"></b>'+UI.CHEV+'</a></div>':'';
+  const shortcuts=owner!=='asm'?'':'<div class="rec-shortcuts"><a href="'+navHref('matching')+'" data-nav="matching">나와 같은 표결을 한 의원 찾기'+UI.CHEV+'</a><a href="'+navHref('favorites')+'" data-nav="favorites">관심 의원'+UI.CHEV+'</a></div>';
   // Directory.mount moves the old mast slot; keep it empty so records stay below search.
-  const mast=owner==='home'?'':'<span class="hub-rec" hidden></span>';
-  return mast+'<div class="rec-grid" aria-label="기록 찾기" role="group">'+links.join('')+'</div>'+shortcuts;
+  return '<span class="hub-rec" hidden></span>'+'<div class="rec-grid" aria-label="기록 찾기" role="group">'+links.join('')+'</div>'+shortcuts;
 }
 const recCount=n=>Number.isSafeInteger(n)&&n>=0?n.toLocaleString('ko-KR')+'건':'';
 const recDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)?'최신 '+Number(d.slice(5,7))+'.'+Number(d.slice(8)):'';
@@ -1561,13 +1537,9 @@ function fillRecordCards(root,owner,L){
   }
   loadLocal().then(L=>{
     const R=L.rec||{};
-    owner==='home' ? set('speech','국회의원','단체장','대통령','장관') : set('speech',recCount(R.speech?.[0]),recDate(R.speech?.[1]));
+    set('speech',recCount(R.speech?.[0]),recDate(R.speech?.[1]));
     set('bills',labeled('의원 발의',recCount(R.bill?.[0])),labeled('본회의 표결',recCount(R.vote?.[0])));
   }).catch(()=>{});
-  if(owner==='home'){
-    set('president','대통령','국무총리','장관');
-    loadLocalFile('pres-num.json').then(P=>root.querySelectorAll('[data-gov-count]').forEach(b=>{b.textContent=recCount(P[b.dataset.govCount]);})).catch(()=>{});
-  }
 }
 function myMapLink(){
   return '<div class="rec-map-row rowset">'+UI.row({href:navHref('district'),t:'지도에서 고르기',variant:'inset'})+'</div>';
@@ -2795,12 +2767,10 @@ function bindLocalRepPicker(root, local, cd, districts, badDong = null) {
   });
 }
 
-function homeMine(elId, vizId){
+function homeMine(elId){
   var el = document.getElementById(elId); if (!el) return;
-  var vz = vizId && document.getElementById(vizId);
   var me = myPlace();
   var finish=function(node,html){if(!node?.isConnected)return;node.innerHTML=html;node.removeAttribute('aria-busy');};
-  var figureError=function(msg){finish(vz,'<h2 class="h-section">'+esc(msg)+'</h2>');};
   if (!me) return renderHome();
   el.innerHTML = '<div class="skel h-loading" role="status">지역 대표 자료를 불러오는 중이에요</div>';
   Promise.all([loadLocal(), loadMembers().catch(function(){ return null; })]).then(function(a){
@@ -2813,25 +2783,22 @@ function homeMine(elId, vizId){
     var short = me.dong && pick ? me.dong : (b ? b.name : nameOfCd(cd)), href = myHref(cd, me.dong||undefined);
     var h = '<h1 class="h-title"><a href="'+href+'">'+esc(short)+' 대표</a></h1><div class="h-area"><p>'+esc(nameOfCd(cd)+(me.dong && pick ? ' '+me.dong : ''))+'</p><button class="ui-tbtn rc" data-r="link" id="mineClr" type="button">동네 바꾸기</button></div><div class="ui-list rowset h-people-list">';
     var portrait=function(url){return '<span class="home-lead">'+UI.ph(url)+'</span>';};
-    var hs = hi!=null ? [heads[hi]] : heads.slice(0,1);
-    hs.forEach(function(x){ var i = heads.indexOf(x); h += UI.row({href:headHref(cd, heads.length>1 ? i : null), attrs:' data-act="open-head" data-jump="p-head-0"', ph:portrait(x.photo), t:esc(x.name), s:UI.psq(x.party)+esc(x.title)+(hi==null && heads.length>1?' 외 '+(heads.length-1)+'명':'')+' · '+esc(x.party)}); });
-    if (gov) h += UI.row({href:govHref(gov.key), attrs:' data-act="open-gov"', ph:portrait(gov.photo), t:esc(gov.name), s:UI.psq(gov.party)+'시·도지사 · '+esc(gov.party)});
     if (pick){ var r = L.reps[pick.sg];
       if (!r || r.vacant) h += UI.row({static:1, cls:'rc', ph:portrait(null), t:'국회의원 지금 공석', s:esc(r?.dn||'')});
       else { var mm = M && M.list.filter(function(z){ return z.cd===r.cd; })[0], md = M && M.meta.stats && M.meta.stats.medPart; h += UI.row({href:mm ? memHref(mm) : '#/의원/'+encodeURIComponent(r.name), attrs:' data-act="open-member"', ph:portrait(r.ph ? 'local/'+r.ph : null), t:esc(r.name), s:UI.psq(r.party)+'국회의원 · '+esc(r.dn||'')+' · '+esc(r.party), v: mm && mm.tot ? '<span class="ui-rv">참여 '+mm.part+'%'+vzBand(mm.part, md, {label:'표결 참여 '+mm.part+'%, 중앙값 '+md+'%'})+'</span>' : ''}); } }
     else h += localRepGroup(ds, L.reps);
+    var hs = hi!=null ? [heads[hi]] : heads.slice(0,1);
+    hs.forEach(function(x){ var i = heads.indexOf(x); h += UI.row({href:headHref(cd, heads.length>1 ? i : null), attrs:' data-act="open-head" data-jump="p-head-0"', ph:portrait(x.photo), t:esc(x.name), s:UI.psq(x.party)+esc(x.title)+(hi==null && heads.length>1?' 외 '+(heads.length-1)+'명':'')+' · '+esc(x.party)}); });
+    if (gov) h += UI.row({href:govHref(gov.key), attrs:' data-act="open-gov"', ph:portrait(gov.photo), t:esc(gov.name), s:UI.psq(gov.party)+'시·도지사 · '+esc(gov.party)});
     h += '</div><div class="h-after"><a class="ui-tbtn" href="'+href+'">'+esc(short)+' 한 장 보기</a></div>';
     finish(el,h);
     bindLocalRepPicker(el, L, cd, ds, !pick ? me.dong : null);
     el.querySelectorAll('[data-jump]').forEach(function(x){ x.addEventListener('click', function(){ try{ sessionStorage.setItem('dg_jump', x.dataset.jump); }catch(e){} }); });
-    var c = document.getElementById('mineClr'); if (c) c.addEventListener('click', function(){ try{ localStorage.removeItem('dg_my'); localStorage.removeItem('dg_my_sg'); }catch(e){} if (document.getElementById('homeMine')) renderHome(); else homeMine(elId, vizId); });
-    /* 대표 그림: 우리 구 예산 분야 띠 + 총액 */
-    if (vz) loadBudgetJ().then(function(B){ var key=budKey(cd), place=b ? b.name : (gov ? gov.region : nameOfCd(cd)); finish(vz,budCard(B,key,place,'#/예산/'+cd,{layout:'home'})); }).catch(function(){figureError('예산 자료를 불러오지 못했어요');});
+    var c = document.getElementById('mineClr'); if (c) c.addEventListener('click', function(){ try{ localStorage.removeItem('dg_my'); localStorage.removeItem('dg_my_sg'); }catch(e){} renderHome(); });
   }).catch(unavailable);
   function unavailable(){
     if(!el.isConnected)return;
     finish(el,'<h1 class="h-title">내 동네</h1><p>지역 대표 자료를 불러오지 못했어요.</p><div class="h-after"><a class="ui-tbtn" href="'+myHref(me.cd,me.dong||undefined)+'">동네 한 장</a> · <a class="ui-tbtn" href="#/my">동네 고르기</a></div>');
-    figureError('예산 자료를 불러오지 못했어요');
   }
 }
 /* ---------- 국회의원 탭 ---------- */
@@ -2839,7 +2806,7 @@ function renderAssembly(){
   document.title = '국회의원 299명 · 정치인 도감';
   var mySg = null; try{ mySg = localStorage.getItem('dg_my_sg'); }catch(e){}
   var h = '<section class="pg" data-pg="asm"><div id="mcards" class="pg-c" style="display:contents"><header class="pg-hd"><h1 class="ui-h1">국회의원</h1></header><div class="pg-viz" style="min-height:220px"></div><div class="pg-list"><div class="skel" style="padding:30px 0">불러오는 중이에요</div></div></div>';
-  h += '<aside class="pg-side"><div id="uiMoreSlot"></div>';
+  h += '<aside class="pg-side">';
   /* 지역구 의원과 전국 통계는 목록 뒤에서 펼쳐 볼 수 있다. */
   h += '<section class="ui-accs" style="margin-top:26px"><details class="ui-acc" id="asmGlance"><summary><span class="ui-tx"><span class="ui-t">국회의원 299명의 기록</span><span class="ui-s" id="asmGlanceS">쟁점 표결 · 표결 참여 · 당과 다른 표</span></span>'+UI.CHEV+'</summary><div class="ui-accb">';
   h += '<div class="ctarow"><a class="ctac" id="asmMine" href="#/my"><b>우리 지역구 의원</b><span class="muted">사는 동을 고르면 바로 보여요</span></a><a class="ctac" href="#/내의원"><b>관심 의원 소식</b><span class="muted">별표한 의원의 발의·표결·발언</span></a></div>';
@@ -3051,14 +3018,13 @@ function drawMySum(L, cd, dong){
   /* 사람은 행 3개로(약속 1번은 각 상세 첫 화면에) */
   var card = function(href, ph, nm, role, duty, extra, act){ var rec = extra && extra.indexOf('mysRep')>=0; return UI.row({href:href, ph:ph, t:nm, s:role, s2: rec ? extra : '맡는 일 · '+duty, attrs:act?' data-act="'+act+'"':''}); };
   h += '<div class="pg-list"><div class="ui-list rowset">';
-  heads.forEach(function(x, i){ var p1 = x.pledges && x.pledges[0];
-    h += card(headHref(cd, heads.length>1 ? i : null), UI.ph(x.photo||null, x.name, x.party), esc(x.name), UI.psq(x.party)+esc(x.title)+' · '+esc(x.party), '인허가, 주차·보도, 청소, 복지', '', 'open-head'); });
-  if (special) h += '<p class="ui-fine">'+esc(josa(sido,'은','는'))+' 기초 지자체가 없어서 시·도지사가 생활 행정까지 함께 맡아요.</p>';
-  if (gov){ var gp1 = (gov.pledges||[]).filter(function(p){ return p.top; })[0] || (gov.pledges||[])[0];
-    h += card(govHref(gov.key), UI.ph(gov.photo, gov.name, gov.party), esc(gov.name), UI.psq(gov.party)+esc(gov.region)+' 시·도지사 · '+esc(gov.party), '지하철·버스, 큰 도로, 상하수도, 시·도 예산', '', 'open-gov'); }
+  /* 국회의원, 단체장 순서 */
   if (rep && !rep.vacant) h += card('#/의원/'+encodeURIComponent(rep.name), UI.ph(rep.ph?'local/'+rep.ph:null, rep.name, rep.party), esc(rep.name), UI.psq(rep.party)+'국회의원 · '+esc(rep.dn||rep.dist||'')+' · '+esc(rep.party), '법을 만들고 나라 예산을 심사해요', '<span id="mysRep">기록을 불러오는 중이에요</span>', 'open-member');
   else if (rep && rep.vacant) h += '<div class="ui-pcard"><span class="ui-pch">'+UI.ph(null,'?')+'<span class="ui-tx"><span class="ui-t">국회의원 지금 공석</span><span class="ui-s">'+esc(rep.dn||'')+'</span></span></span>'+(rep.why?'<span class="ui-pcl">'+esc(rep.why)+'</span>':'')+'</div>';
   else h += localRepGroup(ds, L.reps);
+  heads.forEach(function(x, i){ h += card(headHref(cd, heads.length>1 ? i : null), UI.ph(x.photo||null, x.name, x.party), esc(x.name), UI.psq(x.party)+esc(x.title)+' · '+esc(x.party), '인허가, 주차·보도, 청소, 복지', '', 'open-head'); });
+  if (special) h += '<p class="ui-fine">'+esc(josa(sido,'은','는'))+' 기초 지자체가 없어서 시·도지사가 생활 행정까지 함께 맡아요.</p>';
+  if (gov){ h += card(govHref(gov.key), UI.ph(gov.photo, gov.name, gov.party), esc(gov.name), UI.psq(gov.party)+esc(gov.region)+' 시·도지사 · '+esc(gov.party), '지하철·버스, 큰 도로, 상하수도, 시·도 예산', '', 'open-gov'); }
   h += '</div></div>';
   h += '<div class="pg-viz" id="mysViz">'+locationFigure+mysJaripCard(cd, b)+'</div>';
   if (!isMine && myPlace()) h += '<div class="ui-hint setmy"><span style="flex:1;font-size:15px">내 동네를 '+esc(roJ(full))+' 바꿀까요?</span><button class="ui-btn sm" type="button" id="setMy">바꾸기</button></div>';
@@ -3489,7 +3455,7 @@ function renderPickPage(q){
   document.title = '우리 동네 고르기 · 정치인 도감';
   var ps = new URLSearchParams(q||''), sd = ps.get('sido'), c = ps.get('cd');
   if (sd && RP_SIDO.indexOf(sd)<0) sd = null; if (c && !(D.basic[c] && D.basic[c].sido===sd)) c = null;
-  APP.innerHTML = '<div class="crumb"><a href="#">홈</a> › 우리 동네 고르기</div><section class="pg" data-pg="pick"><header class="pg-hd">'+myMapLink()+dongSearchBox('pkq','pksg')+'</header><div class="pg-list" id="pickBox" style="margin-top:4px"></div><aside class="pg-side" id="uiMoreSlot"></aside><div class="pg-detail" data-empty="1"></div></section>';
+  APP.innerHTML = '<div class="crumb"><a href="#">홈</a> › 우리 동네 고르기</div><section class="pg" data-pg="pick"><header class="pg-hd">'+myMapLink()+dongSearchBox('pkq','pksg')+'</header><div class="pg-list" id="pickBox" style="margin-top:4px"></div><aside class="pg-side"></aside><div class="pg-detail" data-empty="1"></div></section>';
   bindDongSearch('pkq','pksg');
   regionPicker('pickBox', {sido:sd, cd:c, focus:!!sd});
 }
@@ -3615,7 +3581,7 @@ function renderHeadsList(){
     var h = '<section class="pg" data-pg="head"><header class="pg-hd"><h1 class="ui-h1">단체장 '+(rows.gov.length+rows.gu.length)+'명</h1>';
     h += '<div class="searchbox"><span class="ico">'+UI.SEARCH_ICON+'</span><input id="hlq" type="search" placeholder="이름, 지역, 정당 검색" autocomplete="off" aria-label="단체장 이름, 지역, 정당 검색"></div>';
     h += hubEntries('head');
-    h += '<div id="hlseg"></div><div class="ui-fchips" id="hlChips"></div></header><div class="pg-viz" id="hlViz"></div><div class="pg-list"><div class="ms-results"><p class="ui-cnt" id="hlCnt" aria-live="polite" tabindex="-1"></p><button id="hlResetAll" type="button" class="ui-tbtn" hidden>조건 초기화</button></div><button id="hlClearCat" type="button" class="ui-tbtn" hidden></button><div id="hlout"></div></div><aside class="pg-side" id="uiMoreSlot"></aside><div class="pg-detail" data-empty="1"></div></section>';
+    h += '<div id="hlseg"></div><div class="ui-fchips" id="hlChips"></div></header><div class="pg-viz" id="hlViz"></div><div class="pg-list"><div class="ms-results"><p class="ui-cnt" id="hlCnt" aria-live="polite" tabindex="-1"></p><button id="hlResetAll" type="button" class="ui-tbtn" hidden>조건 초기화</button></div><button id="hlClearCat" type="button" class="ui-tbtn" hidden></button><div id="hlout"></div></div><aside class="pg-side"></aside><div class="pg-detail" data-empty="1"></div></section>';
     APP.innerHTML = h;
     fillRecordCards(APP.querySelector('[data-pg="head"]'),'head',L);
     const q=document.getElementById('hlq'), reset=document.getElementById('hlResetAll'), clearCat=document.getElementById('hlClearCat');
@@ -3751,7 +3717,6 @@ function renderHeadsList(){
       },120);
     });
     draw();
-    if (window.UI) UI.placeMore();
   }).catch(function(){ if(stillOn(/^#\/단체장\/?$/)) APP.innerHTML = UI.empty('단체장 자료를 불러오지 못했어요', '연결을 확인하고 다시 열어 주세요'); });
 }
 /* 홈: 국회의원 얼굴 299명 (정당별) */
@@ -3939,7 +3904,7 @@ function tapPop(root, sel){
    사람 키: 'h|이름|지역'(시장·군수·구청장) · 'g|시도키'(시·도지사)
    ===================================================================== */
 /* 발언 화면 스타일은 이 파일과 함께 배포한다: index.html이 캐시에 남아 있어도 새 화면이 맨글자로 보이지 않게 */
-(function(){ if (document.getElementById('hqcss')) return; var st = document.createElement('style'); st.id = 'hqcss'; st.textContent = "/* 단체장 발언 (2026-12-05: 국회의원 발언 탭과 같은 형식) */\n:root{--hqpos:#1F7A4D}\n@media (prefers-color-scheme: dark){ :root:not([data-theme=\"light\"]){--hqpos:#5FBF8C} }\n:root[data-theme=\"dark\"]{--hqpos:#5FBF8C}\n.hqv{--hqmono:ui-monospace,\"SF Mono\",Menlo,Consolas,monospace}\n.hqbar{display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:4px 0 16px; margin:0 0 16px; border-bottom:1px solid var(--rule)}\n.hqbar input{flex:1 1 220px; min-width:180px; height:50px; padding:0 16px; border:1px solid var(--rule); border-radius:8px; background:var(--panel); color:var(--ink); font:inherit; font-size:15px}\n.hqbar input:focus{outline:2px solid var(--accent); outline-offset:-1px}\n.hqctl{display:flex; align-items:center; gap:8px; flex:0 1 auto; min-width:0; flex-wrap:wrap}\n.hqctl select{height:46px; padding:0 34px 0 12px; border-radius:8px; border:1px solid var(--rule); background-color:var(--panel); color:var(--ink); font:inherit; font-size:13px; font-weight:700; cursor:pointer; flex:none; width:168px}\n.hqseg{display:inline-flex; border:1px solid var(--rule); border-radius:8px; overflow:hidden; flex:none}\n.hqseg button{border:0; border-left:1px solid var(--rule); background:var(--panel); color:var(--ink2); height:46px; padding:0 12px; font:inherit; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap}\n.hqseg button:first-child{border-left:0}\n.hqseg button em{font-style:normal; margin-left:5px; opacity:.6; font-family:var(--hqmono); font-size:11.5px}\n.hqseg button[aria-pressed=true]{background:var(--accent); color:#fff}\n.hqseg button[aria-pressed=true] em{opacity:.85}\n.hqmeta{display:flex; align-items:center; gap:7px; margin-left:auto; flex:0 0 auto}\n.hqmeta span{border-radius:999px; padding:5px 12px; font-size:12.5px; font-weight:600; white-space:nowrap; background:color-mix(in srgb, var(--hqpos) 12%, transparent); color:var(--hqpos)}\n.hqmeta b{font-family:var(--hqmono); font-weight:800; margin-left:3px}\n.hqhead{background:var(--panel); border:1px solid var(--rule); border-radius:8px; padding:16px 18px 2px; margin-bottom:12px}\n.hqthd{display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; margin-bottom:5px}\n.hqthd h2{margin:0; font-size:18px; font-weight:800; letter-spacing:-.02em}\n.hqtot{background:color-mix(in srgb, var(--accent) 12%, transparent); color:var(--accent); border-radius:999px; padding:3px 11px; font-size:12.5px; font-weight:700}\n.hqtot b{font-family:var(--hqmono); font-weight:800; margin-right:1px}\n.hqlede{margin:0 0 4px; font-size:13px; color:var(--ink2); line-height:1.65; max-width:62ch}\n.hqlede b{color:var(--ink); font-weight:700}\n.hqfine{margin:0 0 12px; font-size:12px; color:var(--ink3); line-height:1.6}\n.hqfine a{color:var(--accent)}\n.hqfrow{display:grid; grid-template-columns:44px 1fr; align-items:start; gap:10px; padding:9px 0; border-top:1px solid var(--rule)}\n.hqfrl{font-size:11.5px; font-weight:800; color:var(--ink3); letter-spacing:.03em; padding-top:9px; white-space:nowrap}\n.hqgrp{display:flex; gap:6px; flex-wrap:wrap}\n.hqgrp button{padding:7px 13px; min-height:38px; border-radius:6px; background:var(--panel); border:1px solid var(--rule); font:inherit; font-size:13px; font-weight:700; color:var(--ink3); cursor:pointer; white-space:nowrap}\n.hqgrp button:hover{border-color:var(--ink3); color:var(--ink)}\n.hqgrp button[aria-pressed=true]{background:var(--ink); color:var(--bg); border-color:var(--ink)}\n.hqgrp button em{font-style:normal; font-variant-numeric:tabular-nums; opacity:.6; font-size:11.5px; margin-left:3px}\n.hqcnt{display:flex; align-items:baseline; gap:8px; padding:12px 0 10px; border-top:1px solid var(--rule); font-size:12.5px; color:var(--ink3); font-weight:600}\n.hqcnt b{font-family:var(--hqmono); font-size:15px; font-weight:800; color:var(--ink)}\n.hqcnt .hqord{margin-left:auto; font-size:12px; font-weight:500; text-align:right}\n.hqclr{font:inherit; font-size:12.5px; background:none; border:0; padding:0 0 0 6px; cursor:pointer; color:var(--accent)}\n.hqgrid{display:grid; grid-template-columns:1fr; gap:12px}\n.qc{background:var(--panel); border:1px solid var(--rule); border-radius:8px; padding:14px 16px 13px; display:flex; flex-direction:column; gap:8px; transition:border-color .16s; min-width:0}\n.qc:hover{border-color:var(--ink3)}\n.qc.on{border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent)}\n.qc-hd{display:flex; align-items:center; gap:9px; min-width:0}\n.qc .sp-by{flex:1 1 auto; min-width:0; margin:0}\n.qc-src{font-size:12px; font-weight:700; padding:2px 7px; border-radius:3px; white-space:nowrap; background:color-mix(in srgb, var(--hqpos) 12%, transparent); color:var(--hqpos); flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis}\n.qc-hd time{margin-left:auto; font-size:12px; color:var(--ink3); font-variant-numeric:tabular-nums; white-space:nowrap; flex:none}\n.qc-tx{display:block; width:100%; text-align:left; background:none; border:0; padding:0; cursor:pointer; font:inherit; color:var(--ink); font-size:15.5px; line-height:1.72; letter-spacing:-.015em; word-break:keep-all; overflow-wrap:anywhere}\n.qc-tx:hover{color:var(--accent)}\n.qc-mk{font-size:20px; font-weight:800; color:var(--ink3); opacity:.42; line-height:1; vertical-align:-3px; margin-right:1px; font-style:normal}\n.qc-mk.cl{vertical-align:-5px; margin:0 0 0 1px}\n.qc-bd{font-style:italic}\n.qc-tx mark, .qc .sp-by mark{background:color-mix(in srgb, var(--accent) 20%, transparent); color:inherit; padding:0 1px; border-radius:2px}\n.qc-ft{display:flex; align-items:center; gap:8px; padding-top:2px}\n.qc-tg{flex:1 1 auto; min-width:0; display:flex; gap:5px; flex-wrap:wrap}\n.qc-tg span{font-size:12px; padding:2px 7px; border-radius:4px; background:var(--panel); border:1px solid var(--rule); color:var(--ink3); font-weight:600; white-space:nowrap}\n.qc-lnk{flex:0 0 auto; display:inline-flex; align-items:center; min-height:36px; padding:0 6px; font-size:12.5px; font-weight:700; color:var(--ink2); text-decoration:none; white-space:nowrap} .qc-lnk:hover{color:var(--accent); text-decoration:underline; text-underline-offset:3px}\n.qc-more{flex:0 0 auto; display:inline-flex; align-items:center; gap:3px; background:none; border:0; padding:6px 0 6px 6px; margin:0; cursor:pointer; font:inherit; font-size:12.5px; font-weight:700; color:var(--accent); white-space:nowrap}\n.qc-more:hover{text-decoration:underline; text-underline-offset:3px}\n.qc-more svg{width:11px; height:11px; transition:transform .18s}\n.qc.on .qc-more svg{transform:rotate(90deg)}\n.qc-x{border-top:1px dashed var(--rule); padding-top:12px; margin-top:2px}\n.qc-xh{font-size:12px; font-weight:700; color:var(--ink3); margin-bottom:7px}\n.qc-art{display:block; padding:7px 0; text-decoration:none}\n.qc-art b{display:block; font-size:14px; font-weight:600; color:var(--ink); line-height:1.5}\n.qc-art:hover b{color:var(--accent)}\n.qc-art span{display:block; font-size:12px; color:var(--ink3); margin-top:2px}\n.qc-xl{display:flex; flex-wrap:wrap; gap:4px 16px; margin-top:6px}\n.qc-xl a{display:inline-flex; align-items:center; min-height:32px; font-size:13px; font-weight:700; color:var(--accent); text-decoration:none}\n.qc-xl a:hover{text-decoration:underline; text-underline-offset:3px}\n.qc-xn{font-size:12px; color:var(--ink3); margin:4px 0 0}\n.hqmorebtn{margin-top:14px}\n.hqlist{display:grid; gap:10px}\n.hqslot{margin-top:18px; padding-top:14px; border-top:1px solid var(--rule); scroll-margin-top:calc(var(--navH,105px) + 12px)}\n.hqh:focus{outline:none}\n.hqera{font-style:normal}\n.hqh{font-size:16px; margin:0 0 10px; display:flex; align-items:baseline; gap:8px; flex-wrap:wrap}\n.hqh small{font-weight:400; color:var(--ink3); font-size:12.5px}\n.hqmon{display:flex; align-items:flex-end; gap:3px; height:34px; margin:2px 0 3px; max-width:420px}\n.hqmon i{flex:1; background:var(--accent); opacity:.7; border-radius:1px 1px 0 0}\n.hqmon i.z{background:var(--rule); opacity:1}\n.hqmonl{display:flex; justify-content:space-between; max-width:420px; font-size:10.5px; color:var(--ink3); margin-bottom:10px}\n.hqcats{margin-bottom:10px}\n.hqpl{font-style:normal; font-size:10px; font-weight:700; color:var(--accent); margin-left:4px; border:1px solid currentColor; border-radius:3px; padding:0 3px}\n.chip.on .hqpl{color:inherit}\n@media (max-width:640px){\n  .qc{padding:13px 14px 12px} .qc.on{box-shadow:none}\n  .qc-hd{flex-wrap:wrap; row-gap:10px}\n  .qc .sp-by{flex:1 0 100%}\n  .qc-src{flex:none}\n  .hqhead{padding:14px 14px 2px}\n  .hqfrow{grid-template-columns:1fr; gap:5px; padding:8px 0}\n  .hqfrl{padding-top:0}\n  .hqgrp{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding-bottom:2px}\n  .hqgrp::-webkit-scrollbar{display:none}\n  .hqgrp button{flex:none}\n  .hqcats{flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; scrollbar-width:none} .hqcats .chip{flex:none}\n}\n@media (max-width:560px){\n  .hqbar input{flex-basis:100%}\n  .hqctl{width:100%}\n  .hqctl select{flex:1 1 auto; width:auto}\n  .hqseg{flex:1 1 100%; order:2}\n  .hqseg button{flex:1 1 auto; padding:0 6px}\n  .hqmeta{width:100%; margin-left:0}\n  .hqmeta span{flex:1 1 0; text-align:center}\n}\n"; document.head.appendChild(st); })();
+(function(){ if (document.getElementById('hqcss')) return; var st = document.createElement('style'); st.id = 'hqcss'; st.textContent = "/* 단체장 발언 (2026-12-05: 국회의원 발언 탭과 같은 형식) */\n:root{--hqpos:#1F7A4D}\n@media (prefers-color-scheme: dark){ :root:not([data-theme=\"light\"]){--hqpos:#5FBF8C} }\n:root[data-theme=\"dark\"]{--hqpos:#5FBF8C}\n.hqv{--hqmono:ui-monospace,\"SF Mono\",Menlo,Consolas,monospace}\n.hqbar{display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:4px 0 16px; margin:0 0 16px; border-bottom:1px solid var(--rule)}\n.hqbar input{flex:1 1 220px; min-width:180px; height:50px; padding:0 16px; border:1px solid var(--rule); border-radius:8px; background:var(--panel); color:var(--ink); font:inherit; font-size:15px}\n.hqbar input:focus{outline:2px solid var(--accent); outline-offset:-1px}\n.hqctl{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; flex:0 1 620px; min-width:0}\n.hqctl select{height:46px; width:100%; min-width:0; padding:0 30px 0 12px; border-radius:8px; border:1px solid var(--rule); background-color:var(--panel); color:var(--ink); font:inherit; font-size:14px; font-weight:600; cursor:pointer; text-overflow:ellipsis}\n.hqmeta{display:flex; align-items:center; gap:7px; margin-left:auto; flex:0 0 auto}\n.hqmeta span{border-radius:999px; padding:5px 12px; font-size:12.5px; font-weight:600; white-space:nowrap; background:color-mix(in srgb, var(--hqpos) 12%, transparent); color:var(--hqpos)}\n.hqmeta b{font-family:var(--hqmono); font-weight:800; margin-left:3px}\n.hqhead{background:var(--panel); border:1px solid var(--rule); border-radius:8px; padding:16px 18px 2px; margin-bottom:12px}\n.hqthd{display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; margin-bottom:5px}\n.hqthd h2{margin:0; font-size:18px; font-weight:800; letter-spacing:-.02em}\n.hqtot{background:color-mix(in srgb, var(--accent) 12%, transparent); color:var(--accent); border-radius:999px; padding:3px 11px; font-size:12.5px; font-weight:700}\n.hqtot b{font-family:var(--hqmono); font-weight:800; margin-right:1px}\n.hqlede{margin:0 0 4px; font-size:13px; color:var(--ink2); line-height:1.65; max-width:62ch}\n.hqlede b{color:var(--ink); font-weight:700}\n.hqfine{margin:0 0 12px; font-size:12px; color:var(--ink3); line-height:1.6}\n.hqfine a{color:var(--accent)}\n.hqcnt{display:flex; align-items:baseline; gap:8px; padding:12px 0 10px; border-top:1px solid var(--rule); font-size:12.5px; color:var(--ink3); font-weight:600}\n.hqcnt b{font-family:var(--hqmono); font-size:15px; font-weight:800; color:var(--ink)}\n.hqcnt .hqord{margin-left:auto; font-size:12px; font-weight:500; text-align:right}\n.hqclr{font:inherit; font-size:12.5px; background:none; border:0; padding:0 0 0 6px; cursor:pointer; color:var(--accent)}\n.hqgrid{display:grid; grid-template-columns:1fr; gap:12px}\n.qc{background:var(--panel); border:1px solid var(--rule); border-radius:8px; padding:14px 16px 13px; display:flex; flex-direction:column; gap:8px; transition:border-color .16s; min-width:0}\n.qc:hover{border-color:var(--ink3)}\n.qc.on{border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent)}\n.qc-hd{display:flex; align-items:center; gap:9px; min-width:0}\n.qc .sp-by{flex:1 1 auto; min-width:0; margin:0}\n.qc-src{font-size:12px; font-weight:700; padding:2px 7px; border-radius:3px; white-space:nowrap; background:color-mix(in srgb, var(--hqpos) 12%, transparent); color:var(--hqpos); flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis}\n.qc-hd time{margin-left:auto; font-size:12px; color:var(--ink3); font-variant-numeric:tabular-nums; white-space:nowrap; flex:none}\n.qc-tx{display:block; width:100%; text-align:left; background:none; border:0; padding:0; cursor:pointer; font:inherit; color:var(--ink); font-size:15.5px; line-height:1.72; letter-spacing:-.015em; word-break:keep-all; overflow-wrap:anywhere}\n.qc-tx:hover{color:var(--accent)}\n.qc-mk{font-size:20px; font-weight:800; color:var(--ink3); opacity:.42; line-height:1; vertical-align:-3px; margin-right:1px; font-style:normal}\n.qc-mk.cl{vertical-align:-5px; margin:0 0 0 1px}\n.qc-bd{font-size:17px; font-weight:700; line-height:1.6; letter-spacing:-.02em}\n.qc-tx mark, .qc .sp-by mark{background:color-mix(in srgb, var(--accent) 20%, transparent); color:inherit; padding:0 1px; border-radius:2px}\n.qc-ft{display:flex; align-items:center; gap:8px; padding-top:2px}\n.qc-tg{flex:1 1 auto; min-width:0; display:flex; gap:5px; flex-wrap:wrap}\n.qc-tg span{font-size:12px; padding:2px 7px; border-radius:4px; background:var(--panel); border:1px solid var(--rule); color:var(--ink3); font-weight:600; white-space:nowrap}\n.qc-lnk{flex:0 0 auto; display:inline-flex; align-items:center; min-height:36px; padding:0 6px; font-size:12.5px; font-weight:700; color:var(--ink2); text-decoration:none; white-space:nowrap} .qc-lnk:hover{color:var(--accent); text-decoration:underline; text-underline-offset:3px}\n.qc-more{flex:0 0 auto; display:inline-flex; align-items:center; gap:3px; background:none; border:0; padding:6px 0 6px 6px; margin:0; cursor:pointer; font:inherit; font-size:12.5px; font-weight:700; color:var(--accent); white-space:nowrap}\n.qc-more:hover{text-decoration:underline; text-underline-offset:3px}\n.qc-more svg{width:11px; height:11px; transition:transform .18s}\n.qc.on .qc-more svg{transform:rotate(90deg)}\n.qc-x{border-top:1px dashed var(--rule); padding-top:12px; margin-top:2px}\n.qc-xh{font-size:12px; font-weight:700; color:var(--ink3); margin-bottom:7px}\n.qc-art{display:block; padding:7px 0; text-decoration:none}\n.qc-art b{display:block; font-size:14px; font-weight:600; color:var(--ink); line-height:1.5}\n.qc-art:hover b{color:var(--accent)}\n.qc-art span{display:block; font-size:12px; color:var(--ink3); margin-top:2px}\n.qc-xl{display:flex; flex-wrap:wrap; gap:4px 16px; margin-top:6px}\n.qc-xl a{display:inline-flex; align-items:center; min-height:32px; font-size:13px; font-weight:700; color:var(--accent); text-decoration:none}\n.qc-xl a:hover{text-decoration:underline; text-underline-offset:3px}\n.qc-xn{font-size:12px; color:var(--ink3); margin:4px 0 0}\n.hqmorebtn{margin-top:14px}\n.hqlist{display:grid; gap:10px}\n.hqslot{margin-top:18px; padding-top:14px; border-top:1px solid var(--rule); scroll-margin-top:calc(var(--navH,105px) + 12px)}\n.hqh:focus{outline:none}\n.hqera{font-style:normal}\n.hqh{font-size:16px; margin:0 0 10px; display:flex; align-items:baseline; gap:8px; flex-wrap:wrap}\n.hqh small{font-weight:400; color:var(--ink3); font-size:12.5px}\n.hqmon{display:flex; align-items:flex-end; gap:3px; height:34px; margin:2px 0 3px; max-width:420px}\n.hqmon i{flex:1; background:var(--accent); opacity:.7; border-radius:1px 1px 0 0}\n.hqmon i.z{background:var(--rule); opacity:1}\n.hqmonl{display:flex; justify-content:space-between; max-width:420px; font-size:10.5px; color:var(--ink3); margin-bottom:10px}\n.hqcats{margin-bottom:10px}\n.hqpl{font-style:normal; font-size:10px; font-weight:700; color:var(--accent); margin-left:4px; border:1px solid currentColor; border-radius:3px; padding:0 3px}\n.chip.on .hqpl{color:inherit}\n@media (max-width:640px){\n  .qc{padding:13px 14px 12px} .qc.on{box-shadow:none}\n  .qc-hd{flex-wrap:wrap; row-gap:10px}\n  .qc .sp-by{flex:1 0 100%}\n  .qc-src{flex:none}\n  .hqhead{padding:14px 14px 2px}\n  .hqcats{flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; scrollbar-width:none} .hqcats .chip{flex:none}\n}\n@media (max-width:560px){\n  .hqbar input{flex-basis:100%}\n  .hqctl{flex-basis:100%; grid-template-columns:repeat(2,minmax(0,1fr))}\n  .hqmeta{width:100%; margin-left:0}\n  .hqmeta span{flex:1 1 0; text-align:center}\n}\n"; document.head.appendChild(st); })();
 /* =====================================================================
    확장 기능 자리 (2026-12-04): 의정 성적표 · 예산 한눈에 · 의회 살림
    각 기능은 자기 파일(fx_report.js / fx_budget.js / fx_council.js)에서
@@ -4103,17 +4068,15 @@ function renderHeadQuotes(){
     var h = '<div class="hqv"><h1 class="rec-title">단체장 발언</h1>'+UI.recordSwitch('speech','head');
     if (!H.Q.length){ APP.innerHTML = h+'<div class="hqhead"><div class="hqthd"><h2>말말말</h2></div><p class="hqlede">아직 모은 발언이 없어요. 내일 아침 갱신 뒤에 다시 와 주세요.</p><p class="hqfine">'+fine+'</p></div></div>'; return; }
     h += '<div class="hqbar"><input type="search" id="hqq" placeholder="발언·단체장 이름·지역 검색" aria-label="발언 찾기 (말·이름·지역)" autocomplete="off">'
-      + '<span class="hqctl"><select id="hqsort" aria-label="발언 정렬 기준" title="정렬 기준">'+HQ_SORTS.map(function(s){ return '<option value="'+s[0]+'">'+s[1]+'</option>'; }).join('')+'</select>'
-      + '<span class="hqseg" id="hql" role="group" aria-label="직책"></span></span>'
+      + '<span class="hqctl"><select id="hql" aria-label="직책"></select><select id="hqsd" aria-label="지역"></select><select id="hqc" aria-label="분야"></select>'
+      + '<select id="hqsort" aria-label="발언 정렬 기준" title="정렬 기준">'+HQ_SORTS.map(function(s){ return '<option value="'+s[0]+'">'+s[1]+'</option>'; }).join('')+'</select></span>'
       + '</div>';
     h += '<div class="hqhead"><div class="hqthd"><h2>수집한 발언</h2></div>'
       + '<p class="hqlede">기사 본문 직접 인용'+UI.infoBtn('hq', '단체장 발언')+'</p>'
       + '<p class="vz-meta hqfine">최신 보도 '+esc(latest)+(H.meta.gen?' · 갱신 '+esc(H.meta.gen):'')+'</p>'
-      + '<div class="hqfrow"><span class="hqfrl">분야</span><div class="hqgrp" id="hqc" role="group" aria-label="분야"></div></div>'
-      + '<div class="hqfrow"><span class="hqfrl">지역</span><div class="hqgrp" id="hqsd" role="group" aria-label="지역"></div></div>'
       + '<div class="hqcnt" id="hqn" aria-live="polite"></div></div>'
       + '<div class="hqgrid" id="hqout"></div><div id="hqmorew"></div>'
-      + '<section class="ui-more"><h2 class="ui-h2">더 살펴보기</h2><div class="ui-list rowset">'+UI.row({href:'#/발언', t:'발언 모아 보기', s:'국회의원, 대통령, 장관의 말까지 한 번에', cls:'sm'})+UI.row({href:'#/공약', t:'공약 찾기', s:'당선 때 한 약속 검색', cls:'sm'})+'</div></section>'
+      + '<section class="ui-more"><h2 class="ui-h2">더 살펴보기</h2><div class="ui-list rowset">'+UI.row({href:'#/발언', t:'발언 모아 보기', s:'대통령, 국회의원, 총리·장관의 말까지 한 번에', cls:'sm'})+UI.row({href:'#/공약', t:'공약 찾기', s:'당선 때 한 약속 검색', cls:'sm'})+'</div></section>'
       + UI.src('<p class="ui-fine">'+fine+'</p>', '보도일 · 수집 범위 · 갱신')+'</div>';
     APP.innerHTML = h;
     var qi = document.getElementById('hqq'), so = document.getElementById('hqsort'); qi.value = HQS.q; so.value = HQS.sort;
@@ -4138,20 +4101,19 @@ function renderHeadQuotes(){
       if (s==='news') return B2.sort(function(a, b){ return (b.n||1) - (a.n||1) || nw(a, b); });
       return B2.sort(nw);
     }
-    function btn(attr, val, label, n, on){ return '<button '+attr+'="'+esc(val)+'" aria-pressed="'+(on?'true':'false')+'">'+label+(n!=null ? ' <em>'+n.toLocaleString()+'</em>' : '')+'</button>'; }
+    function options(id, items, cur){ document.getElementById(id).innerHTML = items.map(function(x){ return '<option value="'+esc(x[0])+'"'+(x[0]===cur?' selected':'')+'>'+esc(x[1])+(x[0] ? ' '+x[2].toLocaleString() : '')+'</option>'; }).join(''); }
     function draw(){
-      var ae = document.activeElement, fg = ae && ae.closest && ae.closest('.hqgrp, .hqseg') ? [ae.parentNode.id, ae.getAttribute('data-c')!=null ? 'data-c' : ae.getAttribute('data-s')!=null ? 'data-s' : 'data-l', ae.getAttribute('data-c')||ae.getAttribute('data-s')||ae.getAttribute('data-l')||''] : null;
-      var fMore = ae && ae.id==='hqMore', fClr = ae && /hqclr/.test(ae.id||''), nOld = document.querySelectorAll('#hqout .qc').length;
+      var ae = document.activeElement, fMore = ae && ae.id==='hqMore', fClr = ae && /hqclr/.test(ae.id||''), nOld = document.querySelectorAll('#hqout .qc').length;
       /* 분야 */
       var Bc = base('cat'), cc = {}; Bc.forEach(function(q){ if (q.cat!=='기타') cc[q.cat] = (cc[q.cat]||0)+1; });
       if (HQS.cat && !cc[HQS.cat]) HQS.cat = '';
-      document.getElementById('hqc').innerHTML = btn('data-c', '', '전체', Bc.length, !HQS.cat)+Object.keys(PCOL7).filter(function(c2){ return cc[c2]; }).map(function(c2){ return btn('data-c', c2, esc(c2), cc[c2], HQS.cat===c2); }).join('');
+      options('hqc', [['','분야 모두',Bc.length]].concat(Object.keys(PCOL7).filter(function(c2){ return cc[c2]; }).map(function(c2){ return [c2, c2, cc[c2]]; })), HQS.cat);
       /* 지역 */
       var Bs = base('sido'), sc = {}, nMy = 0; Bs.forEach(function(q){ q.w.sidos.forEach(function(s2){ sc[s2] = (sc[s2]||0)+1; }); if (myKeys[q.k]) nMy++; });
-      document.getElementById('hqsd').innerHTML = btn('data-s', '', '전국', Bs.length, !HQS.sido && !HQS.mine)+(my ? btn('data-s', '__my', '우리 동네', nMy, !!HQS.mine) : '')+RP_SIDO.filter(function(s2){ return sc[s2] || HQS.sido===s2; }).map(function(s2){ return btn('data-s', s2, esc(s2), sc[s2]||0, HQS.sido===s2 && !HQS.mine); }).join('');
+      options('hqsd', [['','전국',Bs.length]].concat(my ? [['__my','우리 동네',nMy]] : [], RP_SIDO.filter(function(s2){ return sc[s2] || HQS.sido===s2; }).map(function(s2){ return [s2, s2, sc[s2]||0]; })), HQS.mine ? '__my' : HQS.sido);
       /* 직책 */
       var Bl = base('lvl'), lc = {gov:0, head:0}; Bl.forEach(function(q){ lc[q.w.kind]++; });
-      document.getElementById('hql').innerHTML = [['','전체',Bl.length],['gov','시·도지사',lc.gov],['head','시장·군수·구청장',lc.head]].map(function(x){ return btn('data-l', x[0], x[1], x[2], HQS.lvl===x[0]); }).join('');
+      options('hql', [['','단체장 모두',Bl.length],['gov','시·도지사',lc.gov],['head','시장·군수·구청장',lc.head]], HQS.lvl);
       var R2 = sorted(base()), so2 = HQ_SORTS.filter(function(s){ return s[0]===HQS.sort; })[0];
       var any = HQS.q.trim() || HQS.sido || HQS.lvl || HQS.cat || HQS.mine;
       document.getElementById('hqn').innerHTML = '<b>'+R2.length.toLocaleString()+'</b>건 <span>· '+new Set(R2.map(function(q){ return q.k; })).size+'명</span>'+(any?' <button class="hqclr" id="hqclr">조건 지우기</button>':'')+'<span class="hqord">'+so2[1]+'</span>';
@@ -4162,16 +4124,15 @@ function renderHeadQuotes(){
       document.getElementById('hqmorew').innerHTML = mt2 ? '<button class="msmorebtn hqmorebtn" id="hqMore">'+mt2+'</button>' : '';
       hqBindJump(out, function(a){ HQS.retY = window.scrollY; HQS.retI = [].indexOf.call(out.querySelectorAll('.sp-by'), a); });
       var mb = document.getElementById('hqMore'); if (mb) mb.onclick = function(){ HQS.more++; draw(); };
-      if (fg){ var box = document.getElementById(fg[0]); var fb = box && ([].filter.call(box.querySelectorAll('button'), function(x){ return x.getAttribute(fg[1])===fg[2]; })[0] || box.querySelector('button')); if (fb) fb.focus({preventScroll:true}); }
-      else if (fMore){ var nc = document.querySelectorAll('#hqout .qc')[nOld]; var nl = nc && (nc.querySelector('.sp-by') || nc.querySelector('.qc-tx')); if (nl){ nl.focus({preventScroll:true}); nc.scrollIntoView({block:'nearest'}); } }
+      if (fMore){ var nc = document.querySelectorAll('#hqout .qc')[nOld]; var nl = nc && (nc.querySelector('.sp-by') || nc.querySelector('.qc-tx')); if (nl){ nl.focus({preventScroll:true}); nc.scrollIntoView({block:'nearest'}); } }
       else if (fClr) qi.focus();
       [document.getElementById('hqclr'), document.getElementById('hqclr2')].forEach(function(b){ if (b) b.onclick = function(){ HQS.q = ''; HQS.sido = ''; HQS.lvl = ''; HQS.cat = ''; HQS.mine = 0; HQS.more = 0; qi.value = ''; draw(); }; });
     }
     var t0; qi.addEventListener('input', function(){ clearTimeout(t0); t0 = setTimeout(function(){ HQS.q = qi.value; HQS.more = 0; draw(); }, 140); });
     so.addEventListener('change', function(){ HQS.sort = so.value; HQS.more = 0; draw(); });
-    document.getElementById('hql').addEventListener('click', function(e){ var b = e.target.closest('[data-l]'); if (!b) return; HQS.lvl = b.dataset.l; HQS.more = 0; draw(); });
-    document.getElementById('hqc').addEventListener('click', function(e){ var b = e.target.closest('[data-c]'); if (!b) return; HQS.cat = b.dataset.c; HQS.more = 0; draw(); });
-    document.getElementById('hqsd').addEventListener('click', function(e){ var b = e.target.closest('[data-s]'); if (!b) return; var v = b.dataset.s; if (v==='__my'){ HQS.mine = 1; HQS.sido = ''; } else { HQS.mine = 0; HQS.sido = v; } HQS.more = 0; draw(); });
+    document.getElementById('hql').addEventListener('change', function(e){ HQS.lvl = e.target.value; HQS.more = 0; draw(); });
+    document.getElementById('hqc').addEventListener('change', function(e){ HQS.cat = e.target.value; HQS.more = 0; draw(); });
+    document.getElementById('hqsd').addEventListener('change', function(e){ var v = e.target.value; HQS.mine = v==='__my' ? 1 : 0; HQS.sido = HQS.mine ? '' : v; HQS.more = 0; draw(); });
     draw();
     /* 사람 화면에 갔다가 뒤로 오면: 보던 자리와 누른 카드로 */
     if (HQS.retY!=null){ var ry = HQS.retY, ri = HQS.retI; HQS.retY = null; requestAnimationFrame(function(){ window.scrollTo(0, ry); var w2 = document.querySelectorAll('#hqout .sp-by')[ri]; if (w2) try{ w2.focus({preventScroll:true}); }catch(e){} }); }

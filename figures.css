@@ -105,7 +105,7 @@
   .vz-card .vz-barsh[role=list] .vz-bht{grid-column:1/-1;grid-row:2;height:7px}
 }
 .vz-stkw .vz-stkleg{grid-template-columns:minmax(0,1fr);gap:0}
-.vz-stkw .vz-stkleg>span:not(.h-legend-row){
+.vz-stkw .vz-stkleg>span{
   display:grid;grid-template-columns:10px minmax(0,1fr) minmax(0,40%) 4.1em;gap:7px;align-items:center;
   min-height:34px;padding-block:5px;white-space:normal;overflow-wrap:anywhere;overflow:visible;
 }

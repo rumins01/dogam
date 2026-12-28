@@ -1,19 +1,21 @@
 /* 발언 모아 보기 (2026-12-28). window.DogamSpeech = {render(app, query)}
-   #/발언 한 화면에서 국회의원·단체장·대통령·총리·장관의 말을 함께 보여 준다. 직책과 분야는 필터다.
+   #/발언 한 화면에서 대통령·국회의원·총리·장관·단체장의 말을 함께 보여 준다. 직책과 분야는 필터다.
    첫 화면은 최신순으로 섞지 않는다. 단체장 기사가 하루 수백 건이라 대통령과 장관이 묻힌다. 직책을 번갈아 놓는다.
    국회의원 전체(local/said/asm.json)는 찾거나 고를 때만 받는다. 고른 조건은 주소에, 펼친 개수는 history.state에 남긴다. */
 (function(){
 'use strict';
 const PATH = '#/발언', PAGE = 24, LIGHT = 150, AHEAD = 40;
 const ROLES = [
-  {name:'국회의원', href:'#/국회의원발언', more:'국정감사와 언론, 주제로 나눠 보기'},
-  {name:'단체장', href:'#/단체장발언', more:'시·도와 우리 동네로 나눠 보기'},
   {name:'대통령', href:'#/대통령/발언', more:'연설과 브리핑 전언 나눠 보기'},
-  {name:'총리·장관', href:'#/정부/발언', more:'부처별로 보기'}
+  {name:'국회의원', href:'#/국회의원발언', more:'국정감사와 언론, 주제로 나눠 보기'},
+  {name:'총리·장관', href:'#/정부/발언', more:'부처별로 보기'},
+  {name:'단체장', href:'#/단체장발언', more:'시·도와 우리 동네로 나눠 보기'}
 ];
-const [MEMBER, LEADER, PRESIDENT, CABINET] = [0,1,2,3];
-/* 여덟 장마다 국회의원 셋, 단체장 둘, 총리·장관 둘, 대통령 하나 */
-const TURN = [MEMBER,LEADER,CABINET,MEMBER,LEADER,PRESIDENT,MEMBER,CABINET];
+/* 사이트 어디서나 대통령, 국회의원, 총리·장관, 단체장 순서다 */
+const [PRESIDENT, MEMBER, CABINET, LEADER] = [0,1,2,3];
+/* 여덟 장마다 대통령 하나, 국회의원 셋, 총리·장관 둘, 단체장 둘 */
+const TURN = [PRESIDENT,MEMBER,CABINET,LEADER,MEMBER,CABINET,LEADER,MEMBER];
+const MINUTES = '국정감사 회의록';
 /* 분야 비트 순서는 국회 기록의 여섯 묶음과 같다(scripts/build_said.mjs GROUPS) */
 const FIELDS = ['경제·주거','복지·노동','교육·과학·문화','교통·환경·농업','외교·안보','정치·사법·안전'];
 const PRESIDENT_FIELD = {'경제':1,'노동·복지':2,'교육·미디어':4,'산업·인프라':8,'외교·안보':16,'정치·사법':32};
@@ -35,7 +37,7 @@ function memberItems(file, people){
     return {id:cd, name:m.name, party:m.party||'', line:'국회의원 · '+(m.dist||'지역구 미확인'), photo:m.ph ? 'local/'+m.ph : '', href:'#/의원/'+encodeURIComponent(cd)};
   });
   return file.q.map(([w,s,d,press,f,x,ref]) => item({r:MEMBER, w:who[w], d, f, s:[s], t:press ? '' : file.x[x]+' 국정감사',
-    tag:press ? '기사 · '+(file.x[x]||'언론') : '국정감사 회의록', u:press ? ref : 'https://record.assembly.go.kr/assembly/viewer/minutes/xml.do?id='+encodeURIComponent(ref)+'&type=view'}));
+    tag:press ? '기사 · '+(file.x[x]||'언론') : MINUTES, u:press ? ref : 'https://record.assembly.go.kr/assembly/viewer/minutes/xml.do?id='+encodeURIComponent(ref)+'&type=view'}));
 }
 function leaderItems(H){
   const seen = new Map();
@@ -60,7 +62,7 @@ function loadCore(){
   return CORE ||= Promise.all([soft(file('said/top')), soft(loadMembers()), soft(loadHQ()), soft(file('pres-rec')), soft(file('said/gov')), soft(file('gov'))]).then(([file,members,H,R,S,G]) => {
     const top = members && file;   /* 이름을 모르면 국회의원 말도 싣지 않는다 */
     PEOPLE = new Map((members?.list||[]).map(m => [m.cd,m]));
-    const rows = [top && memberItems(top,PEOPLE), H?.available ? leaderItems(H) : null, R && presidentItems(R,G), S && G && cabinetItems(S,G)];
+    const rows = [R && presidentItems(R,G), top && memberItems(top,PEOPLE), S && G && cabinetItems(S,G), H?.available ? leaderItems(H) : null];
     if (rows.some(x => !x)) CORE = null;   /* 못 받은 것이 있으면 다음에 다시 받는다 */
     if (!rows.some(Boolean)) throw new Error('발언 자료 없음');
     return {rows, top, dates:{leader:H?.meta?.gen, president:R?.gen, cabinet:G?.gen}};
@@ -102,7 +104,7 @@ function newest(list){
 function card(x, terms){
   const {mark, quote, day, out} = P(), w = x.w, hit = terms.length ? x.s.filter(s => P().matches(s,terms)) : [], said = hit.length ? hit : x.s.slice(0,1);
   return `<article class="pr-card sp-card">${UI.speaker(w, t => mark(t,terms))}`
-    +said.map(s => quote(s,terms)).join('')
+    +said.map(s => quote(s,terms,x.r===MEMBER && x.tag===MINUTES)).join('')
     +`<p class="pr-meta">${day(x.d)}${x.t ? ' · <span class="sp-t">'+mark(x.t,terms)+'</span>' : ''}</p><div class="pr-ft">${UI.tag(esc(x.tag))}${UI.tag(x.era||'')}${out(x.u,'원문 보기',w.name+' '+x.tag)}</div></article>`;
 }
 /* 한 줄로 밀어 고르는 분야 줄: 보던 자리를 지키고, 고른 분야가 가려졌으면 보이게 한다 */
@@ -119,15 +121,15 @@ const tabs = role => `<nav class="rec-switch" aria-label="누구의 발언">${[[
 function sources(D){
   const {day} = P(), a = (u,t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`, none = D.top?.f[FIELDS.length];
   return P().sourceBox([
-    '국회의원: 국정감사 회의록과 언론 기사 본문의 따옴표 안 말이에요. 국정감사 발언은 의원마다 최대 40건을 모았어요. 본인 말인지 확실하지 않은 기사 인용은 뺐고, 그 의원 화면에서 따로 볼 수 있어요.',
-    '단체장: 언론 기사 본문의 따옴표 안 말이에요. 사람마다 최근 기사에서 최대 40건을 모았어요. 날짜는 보도일이에요.',
     `대통령: ${a('https://www.president.go.kr/speeches','청와대 연설문')}과 ${a('https://www.korea.kr/briefing/presidentList.do','정책브리핑 청와대 브리핑')}. 브리핑 전언은 대변인이나 수석이 전한 말이에요. 전체 첫 화면에는 연설문만 놓았어요.`,
+    '국회의원: 국정감사 회의록과 언론 기사 본문의 따옴표 안 말이에요. 국정감사 발언은 의원마다 최대 40건을 모았어요. 본인 말인지 확실하지 않은 기사 인용은 뺐고, 그 의원 화면에서 따로 볼 수 있어요.',
     `총리·장관: ${a('https://www.korea.kr/','대한민국 정책브리핑')}의 연설문과 보도자료. 지금 자리를 맡은 뒤의 말이에요. 국회 답변은 각 직위 화면에 있어요.`,
+    '단체장: 언론 기사 본문의 따옴표 안 말이에요. 사람마다 최근 기사에서 최대 40건을 모았어요. 날짜는 보도일이에요.',
     '검색: 실제 말과 제목, 이름, 지역, 출처에서 찾아요. 국회의원 화면은 주제 분류까지 찾아서 같은 말로 찾아도 건수가 더 많을 수 있어요.',
     '연설문은 행사 하나를 1건으로 셌어요. 직책마다 모으는 곳과 방법이 달라서, 건수로 누가 더 많이 말했는지는 견줄 수 없어요.',
     '분야: 국회의원은 국회 기록의 주제, 장관은 맡은 부처, 단체장·대통령·총리는 말에 나온 낱말로 나눴어요. '+(none ? `나누지 못한 말(국회의원 ${num(none)}건 등)은 분야를 고르면 빠져요.` : '나누지 못한 말은 분야를 고르면 빠져요.'),
     '연설문·브리핑·보도자료에는 공공누리 1유형과 4유형이 섞여 있어요. 짧은 문장만 싣고 전문은 원문으로 이어요.',
-    ['국회의원',D.top?.last,'단체장',D.dates.leader,'대통령',D.dates.president,'총리·장관',D.dates.cabinet].reduce((s,v,i,all) => i%2 && v ? s+(s ? ', ' : '')+all[i-1]+' '+day(v) : s, '')+'까지 모았어요.'
+    ['대통령',D.dates.president,'국회의원',D.top?.last,'총리·장관',D.dates.cabinet,'단체장',D.dates.leader].reduce((s,v,i,all) => i%2 && v ? s+(s ? ', ' : '')+all[i-1]+' '+day(v) : s, '')+'까지 모았어요.'
   ], [D.top?.last,...Object.values(D.dates)].filter(Boolean).sort().at(-1), '출처 · 수집 범위 · 분야 기준');
 }
 
@@ -143,9 +145,9 @@ function mount(root, D, query){
     const {role, field, terms} = pick(), n = shown('speech',PAGE), free = !terms.length && field<0;
     part('tabs').innerHTML = tabs(role);
     /* 국회의원 전체가 필요한 조건인가 */
-    const wants = D.top && !FULL?.rows && !failed && (!free && role<=MEMBER || !!terms.length || role<=MEMBER && n>LIGHT);
+    const wants = D.top && !FULL?.rows && !failed && ((!free || n>LIGHT) && (role<0 || role===MEMBER) || !!terms.length);
     if (wants) loadFull().then(() => root.isConnected && paint(), err => { console.error(err); failed = true; root.isConnected && paint(); });
-    const rows = [FULL?.rows||D.rows[MEMBER], ...D.rows.slice(1)], partial = !FULL?.rows;
+    const rows = D.rows.map((list,r) => r===MEMBER && FULL?.rows || list), partial = !FULL?.rows;
     const found = rows.map(list => !list ? [] : terms.length ? list.filter(x => matches(x.h,terms)) : list);
     /* 다 받기 전에는 국회의원 건수를 첫 화면 자료에 적힌 값으로 센다 */
     const known = !terms.length && partial && D.top;
@@ -166,7 +168,7 @@ function mount(root, D, query){
 
     const list = free && role<0 ? inTurn(rows,n) : newest(inRole.flatMap(r => field<0 ? found[r] : found[r].filter(x => x.f>>field&1)));
     const lost = each.filter(x => !x[2]).map(x => x[0]).concat(failed && partial && !free ? ['국회의원 전체'] : []);
-    const unsorted = field===4 && role!==MEMBER && role!==PRESIDENT && role!==CABINET;   /* 단체장 기록에는 외교·안보 분류가 없다 */
+    const unsorted = field===4 && (role<0 || role===LEADER);   /* 단체장 기록에는 외교·안보 분류가 없다 */
     const line = role<0 ? `<p class="sp-each">${each.filter((x,r) => x[2] && !(unsorted && r===LEADER)).map(x => `<span>${x[0]} ${num(x[1])}</span>`).join(' · ')}</p>` : '';
     const order = free && role<0 ? '<p class="sp-order">직책마다 최근 발언을 번갈아 보여줘요.</p>' : unsorted ? '<p class="sp-order">단체장 발언에는 외교·안보 분류가 없어서 이 분야에서는 빠져요.</p>' : '';
     const q = query.get('q'), deep = role<0 ? '' : `<a class="ui-tbtn sp-deep" href="${ROLES[role].href}${q && role!==CABINET && role!==LEADER ? '?q='+encodeURIComponent(q) : ''}" data-deep="${role}">${ROLES[role].more}${UI.CHEV}</a>`;

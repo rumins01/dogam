@@ -150,21 +150,11 @@ const Front = (function () {
     const seatsEl=root.querySelector('#frontSeats'), activityEl=root.querySelector('#frontActivity');
     loadMembers().then(M=>{
       if (!root.isConnected) return;
-      root.querySelector('#frontMembers').textContent=M.list.length+'명';
-      root.querySelector('#hmt-dots').textContent='의원별 기록 분포';
       chamber(seatsEl,M);
       activity(activityEl,M);
     }).catch(()=>{
       for (const el of [seatsEl,activityEl]) if (!el.firstChild) el.innerHTML='<a class="lk" href="#/의원">국회의원 자료 다시 열기</a>';
     });
-    loadLocal().then(L=>{
-      if(!root.isConnected) return;
-      const heads=headUniq(L), govs=D.govs||[];
-      const n=[...govs,...heads.map(z=>z.x)].reduce((a,x)=>a+(x.pledges||[]).length,0);
-      root.querySelector('#frontLeaders').textContent=(govs.length+heads.length)+'명';
-      root.querySelector('#hms-pledge').textContent='분야별 '+n.toLocaleString('ko-KR')+'건';
-      if (L.meta.contestedN) root.querySelector('#hms-votes').textContent='찬반이 갈린 표결 '+L.meta.contestedN+'건';
-    }).catch(()=>{});
   }
   function records(people,metric,party) {
     roll([{name:(party ? party+' · ' : '')+metric[1],people}],0,null,metric);

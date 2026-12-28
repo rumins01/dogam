@@ -382,58 +382,7 @@ function fillSidoBiz(N){
     if (bEl) bEl.innerHTML = best ? catEmo(best.c)+' '+esc(best.c)+' <span class="pos">+'+best.d.toFixed(1)+'%p</span>' : '—';
   }
 }
-function renderHome(){
-  document.title = '정치인 도감 · 우리를 대표하는 사람들';
-  const saved = !!myPlace();
-  const counts = '<div class="front-index"><a href="#/정부">정부'+UI.CHEV+'</a><a href="#/의원">국회의원 <b id="frontMembers"></b>'+UI.CHEV+'</a>'+
-    '<a href="#/단체장">단체장 <b id="frontLeaders"></b>'+UI.CHEV+'</a></div>';
-  const search = '<div class="h-search"><div class="searchbox"><span class="ico">'+UI.SEARCH_ICON+'</span>'+
-    '<input id="q" type="search" placeholder="정치인 이름, 동네, 지역구 검색" autocomplete="off" aria-label="정치인, 동네, 화면 검색"><kbd>/</kbd><div class="sugg" id="sg" hidden></div></div></div>';
-  const locate = '<div class="front-local"><span class="hmloc"><button type="button" id="locMe">'+UI.rowIcon('map')+'내 위치로 찾기</button></span>'+
-    '<a href="#/지역구">'+UI.rowIcon('district')+'지도에서 찾기</a><a href="#/my">시·도 목록'+UI.CHEV+'</a></div>';
-  let h = '<div id="admStat" class="admstat" hidden></div><section class="pg dg-home" data-pg="home">'+
-    '<div class="front-grid front-top"><div class="front-intro">'+counts+
-    (saved?'':'<h1>우리 동네를 <br>대표하는 사람들</h1>')+search+locate+hubEntries('home')+
-    (saved?'<div class="h-people" id="homeMine" aria-busy="true"></div>':'')+
-    '</div><section id="frontSeats" aria-label="국회의원 구성"></section></div>';
-  if (saved) h+='<section id="homeViz" class="h-figure" aria-busy="true"></section>';
-  let stars=0;
-  try{stars=lsArr(STAR_K).length;}catch(_){}
-  const actions=[
-    ['matching','내 표결과 비교','쟁점 법안 3개에 투표해 보세요'],
-    ['assembly','의원 비교','최대 3명의 활동 기록을 나란히'],
-    ['pledges','단체장 공약','지역별로 찾아보는 선거 공약'],
-    ['leaderQuotes','단체장 발언','분야별 언론 인터뷰와 발언']
-  ];
-  if(stars) actions.unshift(['favorites','관심 의원 소식',stars+'명의 발의, 표결, 발언']);
-  h+='<div class="front-grid front-read"><section id="frontActivity"></section><section class="front-actions"><h2>비교와 기록</h2><div class="rowset">'+
-    actions.map(([id,t,s])=>UI.row({href:UI.NAV.link(id),t,s,attrs:' data-nav="'+id+'"'})).join('')+'</div></section></div>';
-  h+='<section class="h-block h-stats"><h2 class="h-section">전국 통계</h2><div class="ui-list rowset h-index home-analysis">';
-  HOME_SUB.forEach(function(x){ h += UI.row({href:'#/홈/'+x[0], t:'<span id="hmt-'+x[0]+'">'+x[1]+'</span>', s:x[2]?'<span id="hms-'+x[0]+'">'+x[2]+'</span>':'', cls:'sm'}); });
-  APP.innerHTML=h+'</div></section><div class="h-block" id="uiMoreSlot"></div></section>';
-  renderAdminStat();
-  UI.bindFinder(document.getElementById('q'),document.getElementById('sg'));
-  UI.placeMore();
-  if (saved) homeMine('homeMine','homeViz');
-  bindLocation();
-  fillRecordCards(APP.querySelector('.front-intro'),'home');
-  Front.mount(APP.querySelector('.dg-home'));
-}
-function bindLocation(){
-  const button=document.getElementById('locMe');
-  button.onclick=()=>locateMe(c=>{
-    if(!button.isConnected) return;
-    const place=esc(nameOfCd(c.cd)+' '+c.dong);
-    const distance=c.km<1?'1km 안':c.km.toFixed(1)+'km';
-    const warning=c.acc>1000?' 위치 오차가 약 '+Math.round(c.acc/1000)+'km라 실제 동네와 다를 수 있어요.':'';
-    const sh=UI.sheet({title:'가까운 동네',body:'<h3>'+place+'</h3><p>동 중심에서 '+distance+'.'+warning+'</p>'+
-      '<p class="ui-fine">현재 좌표는 저장하지 않아요. 선택한 동네와 지역구만 이 기기에 남습니다.</p>',
-      foot:'<button type="button" id="locOk" class="ui-btn pri">내 동네로 저장</button><a class="ui-btn" href="#/my">직접 고르기</a>'});
-    sh.querySelector('#locOk').onclick=()=>{setMy(c.cd,c.dong,c.sg);UI.close();renderHome();};
-    sh.addEventListener('click',UI.sheetDestination);
-  });
-}
-/* 홈의 분석 5개: 지우지 않고 하나씩 따로 보는 화면으로 (#/홈/{키}) */
+/* 전국 통계 다섯 화면(#/홈/{키}). 전체 메뉴의 통계에서 들어온다 */
 var HOME_SUB = [
   ['dots','의원별 기록 분포','표결 참여·발의·발언·재산 분포'],
   ['votes','정당은 어떻게 투표했나','찬반이 갈린 표결'],
@@ -445,12 +394,12 @@ function renderHomeSub(key){
   var it = HOME_SUB.filter(function(x){ return x[0]===key; })[0];
   if (!it){ location.replace('#/'); return; }
   document.title = it[1]+' · 정치인 도감';
-  var h = '<div class="crumb"><a href="#">홈</a> › 전국 통계 › '+esc(it[1])+'</div>';
-  if (key==='insight') h += '<section><div class="sechead"><div><h2>국회와 지역 통계 6가지</h2></div></div><div class="kpirow" id="insights"></div></section>';
+  var h = '';
+  if (key==='insight') h += '<section><div class="sechead"><div><h2>국회와 지역 통계 6가지</h2></div></div><div class="kpirow" id="insights"></div></section><div class="front-figs"><section id="frontSeats" aria-label="국회의원 구성"></section><section id="frontActivity" aria-label="의정 활동"></section></div>';
   else h += '<div id="homeData"></div>';
   h += '<section class="ui-more"><h2 class="ui-h2">다른 전국 통계</h2><div class="ui-list rowset">'+HOME_SUB.filter(function(x){ return x[0]!==key; }).map(function(x){ return UI.row({href:'#/홈/'+x[0], t:x[1], s:x[2], cls:'sm'}); }).join('')+'</div></section>';
   APP.innerHTML = h;
-  if (key==='insight') homeInsights('insights'); else homeData('homeData', key);
+  if (key==='insight'){ homeInsights('insights'); Front.mount(APP.querySelector('.front-figs')); } else homeData('homeData', key);
 }
 function renderEcon(){
   document.title = '경제생활 · 정치인 도감';
@@ -1998,7 +1947,7 @@ function restoreScrollIfBack(hsh){
 }
 function route(e){
   var r = route0(e);
-  try{ if (window.UI){ UI.header(); UI.placeMore(); setTimeout(UI.placeMore, 900); setTimeout(UI.placeMore, 2600); } }catch(x){}
+  try{ if (window.UI){ UI.header(); } }catch(x){}
   return r;
 }
 function route0(e){

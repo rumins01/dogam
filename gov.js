@@ -44,12 +44,12 @@ function recordCard(id, title, parts){
 const short = d => d ? '최신 '+Number(d.slice(5,7))+'.'+Number(d.slice(8)) : '';
 function drawList(root, G){
   const [pm, ...ministers] = G.seats, stale = (Date.now()-Date.parse(G.checked))/864e5>STALE_DAYS;
-  root.innerHTML = '<div class="gv-top"><header class="pg-hd"><h1 class="ui-h1">정부</h1>'
-    +`<p class="gv-check">대통령, 국무총리, 20개 부처 · ${day(G.checked)} 확인</p>`
+  root.innerHTML = '<div class="gv-top"><header class="pg-hd"><h1 class="ui-h1">총리·장관</h1>'
+    +`<p class="gv-check">국무총리와 20개 부처 · ${day(G.checked)} 확인</p>`
     +(stale ? '<p class="gv-stale" role="note">현직 확인이 오래됐어요. 최신 명단은 각 부처 누리집에서 확인해 주세요.</p>' : '')
     +P().searchBox(history.state?.govFind||'','이름, 부처 검색')
     +'<div class="rec-grid" role="group" aria-label="기록 찾기">'+recordCard('govSpeech','발언',['총리·장관이 한 말',short(G.latest)].filter(Boolean))+recordCard('presBills','법안',['정부 제출'])+'</div></header>'
-    +'<div class="ui-list rowset gv-heads">'+seatRow({href:'#/대통령', photo:G.pres.photo, name:G.pres.name, line:'대통령 · '+day(G.pres.since)+' 취임', find:G.pres.name+' 대통령 대통령실 청와대'})+ministerRow(pm)+'</div></div>'
+    +'<div class="ui-list rowset gv-heads">'+ministerRow(pm)+'</div><p class="rec-all"><a href="#/대통령">대통령 '+esc(G.pres.name)+' 보기'+UI.CHEV+'</a></p></div>'
     +`<section class="gv-depts" aria-labelledby="gvDepts"><div class="gv-dh"><h2 class="ui-h2" id="gvDepts">부처 ${ministers.length}곳</h2><small>정부조직법 순서</small></div><div class="ui-list rowset">${ministers.map(ministerRow).join('')}</div></section>`
     +'<p class="ui-cnt gv-count" role="status"></p>';
   const input = root.querySelector('#prQ'), list = [...root.querySelectorAll('.gv-row')], depts = root.querySelector('.gv-depts'), heads = root.querySelector('.gv-heads'), status = root.querySelector('.gv-count');
@@ -208,7 +208,7 @@ function drawSeat(root, g, sec, query){
 /* ---- 총리·장관 발언 모아 보기 ---- */
 function drawAll(root, L, G, query){
   const {searchBox, shown, moreButton, countLine, empty, wire, PAGE} = P(), who = new Map(G.seats.map(s => [s.id,s]));
-  root.innerHTML = '<div class="pr-main">'+UI.recordSwitch('speech','gov')+'<h1 class="ui-h1">총리·장관 발언</h1>'
+  root.innerHTML = '<div class="pr-main"><h1 class="ui-h1">총리·장관 발언</h1>'+UI.recordSwitch('speech','gov')
     +'<div data-part="filters"></div><div data-part="list"></div>'
     +P().sourceBox(['연설문·보도자료: <a href="https://www.korea.kr/" target="_blank" rel="noopener">대한민국 정책브리핑</a>. 공공누리 1유형과 4유형이 섞여 있어요. 짧은 문장만 싣고 전문은 원문으로 이어요.', NOTES.told,
       '지금 자리를 맡은 뒤의 연설과 전한 말 가운데 가장 최근 '+num(L.rows.length)+'건이에요. 국회 답변은 각 직위 화면에 있어요.'], L.gen, '출처 · 수집 범위')+'</div>';
@@ -227,22 +227,22 @@ function drawAll(root, L, G, query){
 function render(app, slug, sec, query){
   const {stage, readQuery} = P(), retry = () => render(app,slug,sec,query), what = '정부 기록';
   if (!slug){
-    setTitle('정부');
-    return stage(app, {kind:'gov', sec:'', label:'정부', what, cls:'pg gov-list', pg:'gov', files:['gov'], draw:drawList, retry});
+    setTitle('총리·장관');
+    return stage(app, {kind:'gov', sec:'', label:'총리·장관', what, cls:'pg gov-list', pg:'gov', files:['gov'], draw:drawList, retry});
   }
   if (slug==='발언'){
     setTitle('총리·장관 발언');
     return stage(app, {kind:'gov', sec:'발언', label:'총리·장관 발언', what, cls:'pg pres gov-all', files:['gov-latest','gov'], draw:(root,L,G) => drawAll(root,L,G,readQuery(query)), retry});
   }
   const s = SEATS.find(x => x.slug===slug);
-  setTitle(s ? s.slug : '정부');
+  setTitle(s ? s.slug : '총리·장관');
   if (s) return stage(app, {kind:'gov', sec:SECS.some(x => x[0]===sec) ? sec : '', label:s.slug, what, cls:'pg pres gov-seat', files:['gov/'+s.id],
     draw:(root,g) => drawSeat(root,g,SECS.some(x => x[0]===sec) ? sec : '',readQuery(query)), retry});
   /* 줄임말이나 옛 부처 이름으로 온 주소는 지금 자리로 잇는다 */
-  stage(app, {kind:'gov', sec:'', label:'정부', what, cls:'pg gov-list', pg:'gov', files:['gov'], retry, draw(root,G){
+  stage(app, {kind:'gov', sec:'', label:'총리·장관', what, cls:'pg gov-list', pg:'gov', files:['gov'], retry, draw(root,G){
     const hit = G.seats.find(x => x.alias?.includes(slug));
     if (hit) location.replace(BASE+'/'+hit.slug+(sec ? '/'+sec : ''));
-    else root.innerHTML = '<div class="ui-empty"><b>찾는 자리가 없어요.</b><a class="ui-btn sm" href="'+BASE+'">정부 명단 보기</a></div>';
+    else root.innerHTML = '<div class="ui-empty"><b>찾는 자리가 없어요.</b><a class="ui-btn sm" href="'+BASE+'">총리·장관 명단 보기</a></div>';
   }});
 }
 window.DogamGov = {render, SEATS, seat, seatByName};

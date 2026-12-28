@@ -1,0 +1,89 @@
+/* 홈. 넓은 화면은 왼쪽에 찾기와 표결, 오른쪽에 최근 발언. 좁으면 찾기, 발언, 표결 순서로 한 줄 */
+html[data-ui] #app:has(>.dg-home){max-width:none;width:100%;padding:0;box-sizing:border-box}
+html[data-ui] #app>.dg-home{display:block;box-sizing:border-box;width:min(100% - 32px,680px);margin:0 auto;padding:12px 0 32px;color:var(--ink);font-size:15px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+html[data-ui=web] #app>.dg-home{width:var(--web-width);max-width:1200px;padding:32px 0 56px}
+/* 홈에는 큰 검색칸이 있어서 머리말의 검색칸은 감춘다 */
+html[data-ui=web] header.top:has(~ #app:not([hidden])>.dg-home) .websearch{visibility:hidden}
+.dg-home *{box-sizing:border-box}
+.hm-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:32px}
+.hm-grid>*{min-width:0}
+html[data-ui] #app .hm-grid :where(section,h1,h2,ul,.rowset){margin:0;padding:0}
+@media(min-width:900px){
+  html[data-ui=web] .hm-grid{grid-template-columns:minmax(0,9fr) minmax(0,11fr);grid-template-areas:"find say" "vote say";grid-template-rows:auto 1fr;gap:44px clamp(40px,6vw,88px)}
+  html[data-ui=web] .hm-find{grid-area:find}
+  html[data-ui=web] .hm-say{grid-area:say}
+  html[data-ui=web] .hm-vote{grid-area:vote}
+}
+
+/* 찾기 */
+html[data-ui] #app .hm-find h1{margin:2px 0 14px;font-size:clamp(23px,6.6vw,30px);font-weight:800;letter-spacing:-.05em;line-height:1.25;text-wrap:balance}
+html[data-ui=web] #app .hm-find h1{margin:0 0 20px;font-size:clamp(28px,3.2vw,42px)}
+html[data-ui] #app .dg-home .h-search{display:block;width:100%;margin:0;padding:0}
+html[data-ui] #app .dg-home .searchbox{margin:0;max-width:none}
+html[data-ui] #app .dg-home .h-search #q{width:100%;min-height:54px;padding:12px 40px 12px 46px;border:1.5px solid var(--ink2);background:var(--panel);font-family:inherit;font-size:16px;line-height:1.5}
+html[data-ui] #app .dg-home .h-search #q:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.dg-home .searchbox .ico{display:flex;left:15px;color:var(--ink);opacity:1}
+.dg-home .searchbox kbd{position:absolute;top:50%;right:14px;transform:translateY(-50%);padding:1px 7px;border:1px solid var(--rule);border-radius:4px;color:var(--ink2);font-family:inherit;font-size:14px;line-height:1.45}
+.dg-home .searchbox:focus-within kbd,.dg-home #q:not(:placeholder-shown)~kbd,html[data-ui=app] .dg-home kbd{display:none}
+.dg-home #sg:not([hidden]){position:absolute;z-index:22;inset-inline:0;top:calc(100% + 8px);max-height:min(360px,55vh);overflow:auto;border:1px solid var(--rule);border-radius:8px;background:var(--panel);box-shadow:0 10px 32px rgb(15 26 38 / 15%)}
+.hm-local{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:6px}
+.hm-local .hmloc{display:flex;flex-wrap:wrap;margin:0}
+html[data-ui] #app .hm-local :is(a,button){display:inline-flex;align-items:center;min-height:44px;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--ink2);font:inherit;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none}
+html[data-ui] #app .hm-local #locMe{color:var(--accent)}
+html[data-ui] #app .hm-local :is(a,button):hover{color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+.hm-go{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.hm-go a{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 14px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);color:var(--ink);font-size:16px;font-weight:700;text-decoration:none}
+.hm-go .ui-chev{width:16px;height:16px;color:var(--ink2)}
+html[data-ui=web] .hm-go{display:none}
+
+/* 내 담당자 */
+.dg-home .h-people{margin-top:14px}
+html[data-ui] #app .dg-home .h-title{margin:0;font-size:22px;font-weight:750;letter-spacing:-.04em;line-height:1.35}
+html[data-ui=web] #app .dg-home .h-title{font-size:26px}
+.dg-home .h-title a{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:none}
+.dg-home .h-title a:hover{text-decoration:underline;text-underline-offset:.15em}
+.dg-home .h-area{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dg-home .h-area p{margin:0;min-width:0;color:var(--ink2);font-size:14px}
+html[data-ui] #app .dg-home #mineClr{flex:none;width:auto;min-height:44px;margin:0;padding:0;border:0;background:none;box-shadow:none;font-size:14px;font-weight:600}
+html[data-ui] #app .dg-home .h-people-list{display:grid;grid-template-columns:minmax(0,1fr);gap:0;border:0}
+html[data-ui] #app .dg-home .h-people-list>.rc{min-height:72px;padding:8px 0;gap:10px;align-items:center;border:0;border-bottom:1px solid var(--rule2);border-radius:0;background:none;box-shadow:none}
+html[data-ui] #app .dg-home .h-people-list>.rc:hover{background:var(--bg2)}
+html[data-ui] #app .dg-home .home-lead,html[data-ui] #app .dg-home .home-lead .ui-ph{display:block;flex:0 0 48px;width:48px}
+html[data-ui] #app .dg-home .home-lead .ui-ph{height:56px}
+html[data-ui] #app .dg-home .h-people-list .ui-t{font-size:17px;font-weight:650;line-height:1.4}
+html[data-ui] #app .dg-home :is(.ui-t,.ui-s){white-space:normal;overflow:visible;text-overflow:clip}
+html[data-ui] #app .dg-home .ui-s{font-size:14px;line-height:1.5}
+.dg-home .h-after{margin-top:4px}
+.dg-home .h-after a{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-size:14px;font-weight:600}
+.dg-home .h-loading{min-height:288px}
+
+/* 최근 발언과 표결 */
+.hm-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:2px solid var(--ink)}
+html[data-ui] #app .hm-hd h2{font-size:20px;font-weight:750;letter-spacing:-.04em;line-height:1.35}
+.hm-hd a{display:inline-flex;flex:none;align-items:center;gap:2px;min-height:44px;color:var(--ink2);font-size:14px;font-weight:600;text-decoration:none}
+.hm-hd a:hover{color:var(--accent)}
+.hm-hd .ui-chev{width:14px;height:14px}
+.hm-note{margin:8px 0 0;color:var(--ink2);font-size:14px}
+.hm-q{padding:16px 0 10px}
+.hm-q+.hm-q{border-top:1px solid var(--rule)}
+.hm-wait{height:168px}
+.hm-meta{margin:4px 0 0;color:var(--ink2);font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
+.hm-meta a{display:inline-flex;align-items:center;min-height:44px;margin-inline-start:10px;color:var(--accent);font-weight:600;text-decoration:none}
+.hm-meta a:hover,.hm-fail a{text-decoration:underline;text-underline-offset:.18em}
+.hm-fail{margin:0;padding:16px 0;color:var(--ink2)}
+html[data-ui] #app #hmVote{list-style:none}
+#hmVote li{border-bottom:1px solid var(--rule2)}
+#hmVote a{display:block;padding:12px 0;color:var(--ink);text-decoration:none}
+#hmVote strong{display:block;font-size:16px;font-weight:650;letter-spacing:-.02em;line-height:1.45}
+#hmVote a:hover strong{color:var(--accent)}
+#hmVote span{display:block;margin-top:2px;color:var(--ink2);font-size:14px;font-variant-numeric:tabular-nums}
+html[data-ui] #app .dg-home :is(.hm-vote,.hm-star) .rowset,html[data-ui] #app .dg-home .rowset.hm-star{gap:0}
+html[data-ui] #app .dg-home :is(.hm-vote .rowset,.hm-star)>.rc{min-height:64px;padding:10px 0;border:0;border-bottom:1px solid var(--rule2);border-radius:0;background:none;box-shadow:none}
+html[data-ui] #app .dg-home :is(.hm-vote .rowset,.hm-star)>.rc:hover{background:var(--bg2)}
+html[data-ui] #app .dg-home :is(.hm-vote,.hm-star) .ui-t{font-size:16px;font-weight:650}
+.dg-home :is(a,button):focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+/* 국회와 지역 통계(#/홈/insight)의 국회 구성과 의정 활동 */
+.front-figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:36px clamp(28px,5vw,72px);align-items:start;margin-top:32px}
+.front-figs>*{min-width:0;margin:0;padding:0}
+.front-figs h2{margin:0;font-size:20px;font-weight:750;letter-spacing:-.04em;line-height:1.35}

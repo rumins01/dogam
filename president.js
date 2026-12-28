@@ -73,6 +73,8 @@ const facts = list => `<dl class="pr-dl">${list.filter(x => x[1]).map(x => `<div
 const searchBox = (value, label) => `<div class="searchbox pr-search"><span class="ico">${UI.SEARCH_ICON||''}</span><input type="search" id="prQ" value="${esc(value)}" placeholder="${label}" aria-label="${label}" autocomplete="off" enterkeyhint="search"></div>`;
 const chips = (attr, label, items, current) => `<div class="ui-fchips pr-chips" role="group" aria-label="${label}">${items.map(([k,n]) =>
   `<button class="ui-fchip${k===current?' on':''}" type="button" data-${attr}="${esc(k)}" aria-pressed="${k===current}">${esc(k)} <span>${num(n)}</span></button>`).join('')}</div>`;
+/* 고를 것이 많은 갈래는 한 줄 선택 상자로 둔다 */
+const pickOne = (id, key, label, items, current) => `<select class="pr-select" id="${id}" data-q="${key}" aria-label="${label}"><option value="">${label} 모두</option>${items.map(([k,n]) => `<option value="${esc(k)}"${k===current?' selected':''}>${esc(k)} ${num(n)}</option>`).join('')}</select>`;
 const empty = '<div class="ui-empty"><b>조건에 맞는 기록이 없어요.</b><button class="ui-btn sm" type="button" data-clear>조건 지우기</button></div>';
 const moreButton = (key, left, size) => left>0 ? `<button class="ui-btn full sm" type="button" data-more="${key}">${num(Math.min(left,size))}건 더 보기</button>` : '';
 function countLine(text, filtered){
@@ -87,7 +89,8 @@ function bar(label, parts){
 }
 
 /* ---- 발언 ---- */
-const quote = (text, terms=[]) => `<div class="pr-qw"><blockquote class="pr-q">“${mark(text,terms)}”</blockquote><button class="ui-tbtn" type="button" data-fold aria-expanded="false" hidden>펼치기</button></div>`;
+/* minutes: 국회 회의록에서 뽑은 말. 회의록 발언은 굵게 하지 않고 원래 모양을 지킨다(2026-12-28 요청) */
+const quote = (text, terms=[], minutes=false) => `<div class="pr-qw"><blockquote class="pr-q${minutes?' minutes':''}">“${mark(text,terms)}”</blockquote><button class="ui-tbtn" type="button" data-fold aria-expanded="false" hidden>펼치기</button></div>`;
 /* 브리핑 제목에 적힌 직함을 그대로 쓴다(대부분 대변인, 일부는 수석·실장) */
 function teller(title){
   return /대변인/.test(title) ? '대변인 전언' : /수석/.test(title) ? '수석 전언' : /실장/.test(title) ? '실장 전언' : '브리핑 전언';
@@ -101,7 +104,7 @@ const speechCard = (x, head, terms) => quoteCard({text:x.q[0], date:x.d, title:x
 const toldCard = (x, head, terms) => quoteCard({text:x.s, date:x.d, title:x.t, tag:teller(x.t), href:URLS.told(x.id), head}, terms);
 /* 전체 목록: 연설은 행사 하나가 한 묶음 */
 function speechGroup(x, head, terms, url=URLS.speech){
-  return `<article class="pr-card">${head}<h2 class="pr-ct">${mark(x.t,terms)}</h2><p class="pr-meta">${day(x.d)} · ${esc(x.f)}</p>${x.q.map(q => quote(q,terms)).join('')}<div class="pr-ft">${UI.tag('연설문')}${out(url(x.id),'원문 보기',x.t)}</div></article>`;
+  return `<article class="pr-card">${head}<h2 class="pr-ct pr-ev">${mark(x.t,terms)}</h2><p class="pr-meta">${day(x.d)} · ${esc(x.f)}</p>${x.q.map(q => quote(q,terms)).join('')}<div class="pr-ft">${UI.tag('연설문')}${out(url(x.id),'원문 보기',x.t)}</div></article>`;
 }
 
 /* ---- 법안·국무회의 ---- */
@@ -185,7 +188,7 @@ function summaryPage(P){
 
 const PAGES = {
   발언:{needsRecords:true,
-    html:(P,R,q) => switcher('speech')+`<h1 class="ui-h1">대통령 발언</h1>`+searchBox(q.get('q')||'','발언, 행사명 검색')+'<div data-part="filters"></div><div data-part="list"></div>',
+    html:(P,R,q) => `<h1 class="ui-h1">대통령 발언</h1>`+switcher('speech')+searchBox(q.get('q')||'','발언, 행사명 검색')+'<div data-part="filters"></div><div data-part="list"></div>',
     update(P,R,q,put){
       const told = q.get('s')==='told', terms = words(q.get('q')||''), field = q.get('f')||'';
       const all = told ? R.told : R.speech;
@@ -193,12 +196,12 @@ const PAGES = {
       const byField = [...count(all,'f').keys()].sort((a,b) => (a==='기타')-(b==='기타'));
       const now = count(found,'f'), list = field ? found.filter(x => x.f===field) : found, n = shown('list',PAGE), by = speaker(P);
       put('filters', UI.seg([['speech','연설 '+num(R.speech.length)],['told','브리핑 전언 '+num(R.told.length)]], told?'told':'speech', 'data-kind')
-        +chips('field','분야',byField.map(k => [k,now.get(k)||0]),field));
+        +pickOne('prField','f','분야',byField.map(k => [k,now.get(k)||0]),field));
       put('list', countLine((told?'브리핑 전언 ':'연설 ')+num(list.length)+'건', terms.length||field)
         +(list.length ? '<div class="pr-cards">'+list.slice(0,n).map(x => told ? toldCard(x,by,terms) : speechGroup(x,by,terms)).join('')+'</div>'+moreButton('list',list.length-n,PAGE) : empty));
     }},
   법안:{needsRecords:true,
-    html:(P,R,q) => switcher('bills')+`<h1 class="ui-h1">정부 제출 법안 ${num(R.gov.length)}건</h1>`+searchBox(q.get('q')||'','법안명 검색')+'<div data-part="filters"></div><div data-part="list"></div>'
+    html:(P,R,q) => `<h1 class="ui-h1">정부 제출 법안 ${num(R.gov.length)}건</h1>`+switcher('bills')+searchBox(q.get('q')||'','법안명 검색')+'<div data-part="filters"></div><div data-part="list"></div>'
       +block('국무회의 '+num(R.meet.length)+'회','<div data-part="meet"></div>',' id="prMeet"'),
     update(P,R,q,put){
       const terms = words(q.get('q')||''), status = q.get('st')||'', com = q.get('c')||'', org = q.get('부처')||'', n = shown('list',PAGE), m = shown('meet',MEET_PAGE);
@@ -207,14 +210,13 @@ const PAGES = {
       const states = [...new Set([...STATUS,...R.gov.map(x => x.r)])];
       const coms = [...R.gov.reduce((s,x) => s.set(committee(x),(s.get(committee(x))||0)+1), new Map())].sort((a,b) => a[0].localeCompare(b[0],'ko'));
       put('filters', chips('status','처리 상태',states.map(k => [k,now.get(k)||0]),status)
-        +(orgs.length ? `<select class="pr-select" id="prOrg" data-q="부처" aria-label="법안을 낸 부처"><option value="">부처 모두</option>${orgs.map(([k,c]) => `<option value="${esc(k)}"${k===org?' selected':''}>${esc(k)} ${c}</option>`).join('')}</select>` : '')
-        +`<select class="pr-select" id="prCom" data-q="c" aria-label="소관위원회"><option value="">소관위 모두</option>${coms.map(([k,c]) => `<option value="${esc(k)}"${k===com?' selected':''}>${esc(k)} ${c}</option>`).join('')}</select>`);
+        +(orgs.length ? pickOne('prOrg','부처','부처',orgs,org) : '')+pickOne('prCom','c','소관위',coms,com));
       put('list', countLine('법안 '+num(list.length)+'건', terms.length||status||com||org)
         +(list.length ? '<div class="pr-accs">'+list.slice(0,n).map(x => govDetail(x,terms)).join('')+'</div>'+moreButton('list',list.length-n,PAGE) : empty));
       put('meet', rows(R.meet.slice(0,m).map(x => meetRow(x,true)).join(''))+moreButton('meet',R.meet.length-m,MEET_PAGE).replace('건 더','회 더'));
     }},
   공약:{
-    html:(P,R,q) => switcher('pledges')+'<h1 class="ui-h1">대통령 공약</h1>'+block('대선 10대 공약',pledgeList(P.pledges))
+    html:(P,R,q) => '<h1 class="ui-h1">대통령 공약</h1>'+switcher('pledges')+block('대선 10대 공약',pledgeList(P.pledges))
       +block(num(P.tasks.reduce((s,g) => s+taskCount(g),0))+'대 국정과제', searchBox(q.get('q')||'','국정과제, 부처 검색')+'<div data-part="list"></div>',' id="prTasks"'),
     update(P,R,q,put){
       const terms = words(q.get('q')||''), open = Number(q.get('g'))||0; let total = 0;

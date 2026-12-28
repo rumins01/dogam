@@ -24,6 +24,8 @@ html[data-ui="web"] header.top :is(.bsub,#uiBack){display:none!important}
 html[data-ui="web"] nav.tabs{display:none}
 html[data-ui="web"] .webnav{display:flex;flex:none;align-items:stretch;align-self:stretch;gap:clamp(5px,1.1vw,16px);min-width:0;margin-left:10px}
 html[data-ui="web"] .webnav a{display:flex;flex:none;align-items:center;position:relative;color:var(--ink2);font-size:15px;font-weight:650;white-space:nowrap;text-decoration:none;padding-inline:3px}
+html[data-ui="web"] .webnav a[data-nav-id=speech]{margin-inline-start:14px}
+html[data-ui="web"] .webnav a[data-nav-id=speech]::before{content:'';position:absolute;inset-inline-start:-12px;top:50%;height:14px;margin-top:-7px;border-inline-start:1px solid var(--rule)}
 html[data-ui="web"] .webnav a:is(:hover,[aria-current]){color:var(--ink)}
 html[data-ui="web"] .webnav a[aria-current]::after{content:'';position:absolute;height:3px;inset:auto 1px 0;background:var(--accent);border-radius:3px 3px 0 0}
 html[data-ui="web"] #themeBtn{margin:0;flex:none}
@@ -206,13 +208,16 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
   search.innerHTML = UI.SEARCH_ICON + '<input id="webSearch" type="search" placeholder="이름, 동네 검색" aria-label="이름, 동네, 메뉴 통합 검색" aria-keyshortcuts="/" aria-controls="webSearchResults" aria-expanded="false" autocomplete="off"><kbd aria-hidden="true">/</kbd><div id="webSearchResults" class="suggest sugg" hidden></div>';
   const searchInput = $('input', search);
   const results = $('.sugg', search);
-  const webTabs=['home','gov','assembly','leaders','speech','bills','neighborhood','district'];
-  const recordTabs={memberSpeech:'speech',leaderQuotes:'speech',presSpeech:'speech',govSpeech:'speech',presBills:'bills',tax:'district'};
+  /* 사람 넷, 기록 둘. 홈은 로고, 우리 동네와 지도는 홈과 전체 메뉴에 있다 */
+  const webTabs=['president','assembly','gov','leaders','speech','bills'];
+  /* 여러 사람의 목록이면 기록 메뉴(항목의 web), 한 사람의 화면이면 사람 메뉴를 켠다. 대통령 발언은 대통령 화면 안이라 그대로 대통령이다 */
+  const brand=$('header.top .brand');
   function syncTabs() {
     if(!nav.isConnected)return;
     const entry=UI.NAV.resolve();
-    const active=recordTabs[entry.id] || (webTabs.includes(entry.id)?entry.id:
-      UI.NAV.primary.find(x=>x.owner===entry.owner)?.id);
+    if(entry.id==='home')brand.setAttribute('aria-current','page');
+    else brand.removeAttribute('aria-current');
+    const active=entry.web || UI.NAV.primary.find(x=>x.owner===entry.owner)?.id;
     webTabs.forEach((id,i)=>{
       const item=UI.NAV.get(id), href=UI.NAV.link(item);
       let link=nav.children[i];
@@ -883,7 +888,7 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
       if (typeof navMeasure==='function') navMeasure();
       return;
     }
-    nav.remove(); search.remove(); tip.remove();
+    nav.remove(); search.remove(); tip.remove(); brand.removeAttribute('aria-current');
     const i=UI.detailRenderers.indexOf(renderer);
     if (i>=0) UI.detailRenderers.splice(i,1);
     if (active || $('.web-picker,.web-answers,[data-web-mark]',app)) {

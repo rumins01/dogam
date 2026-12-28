@@ -36,7 +36,11 @@ html[data-ui] #app .pres .ui-acc>.ui-accb{padding:0 14px 10px}
 .pr-card{padding:14px 16px 6px;border:1px solid var(--rule);border-radius:12px;background:var(--panel)}
 .pr-card+.pr-card{margin-top:8px}
 .pr-ct{margin:0;font-size:17px;line-height:1.4;font-weight:700;letter-spacing:-.02em}
-.pr-q{margin:0;font-size:16px;line-height:1.65;color:var(--ink);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+/* 연설 묶음에서는 행사 이름보다 말이 먼저 보여야 한다 */
+.pr-ct.pr-ev{font-size:15px;font-weight:600;color:var(--ink2)}
+/* 카드에서 말 자체가 가장 먼저 보이게 한다. 한글은 기울이면 흐려져서 굵기로만 세운다 */
+.pr-q{margin:0;font-size:17px;font-weight:700;line-height:1.6;letter-spacing:-.02em;color:var(--ink);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.pr-q.minutes{font-size:16px;font-weight:400;line-height:1.65;letter-spacing:normal}
 .pr-q.open{display:block}
 .pr-meta+.pr-qw{margin-top:10px}
 .pr-qw+.pr-qw{margin-top:10px;padding-top:10px;border-top:1px solid var(--rule2)}

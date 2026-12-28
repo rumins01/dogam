@@ -261,7 +261,11 @@
 .dg-press-by :is(b,small){display:block;overflow-wrap:anywhere}
 .dg-press-by b{font-size:.9375rem;font-weight:700;line-height:1.35}
 .dg-press-by small{color:var(--ink2);font-size:.8125rem;line-height:1.45}
-.dg-press-card .dg-rep-title{white-space:normal;font-size:1rem;font-weight:650;line-height:1.55}
+.dg-press-card .dg-rep-title{white-space:normal;font-size:1.0625rem;font-weight:700;line-height:1.6;letter-spacing:-.02em}
+/* 본인 말인지 확실하지 않은 인용은 굵게 하지 않는다 */
+.dg-press-uncertain .dg-press-card .dg-rep-title{font-size:1rem;font-weight:500;letter-spacing:normal}
+.qtext.md .qbody{font-style:normal;font-weight:700}
+.cmq .dg-press-by+p{font-size:.875rem;font-weight:700}
 .dg-press-card .dg-rep-labels{margin-top:2px}
 .dg-press-card .dg-rep-sub{margin-top:4px}
 .dg-press-link{display:block;max-width:100%;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--dg-rep-point,var(--accent));font-size:.8125rem;text-underline-offset:3px}
