@@ -1,0 +1,44 @@
+/* 오른쪽 원문 창. 머리말까지 덮는 한 장을 화면 위에 얹고, 보던 화면은 남은 왼쪽으로 모은다. 움직임은 reader.js에 있다 */
+@media screen{
+:root{--reader:clamp(560px,100vw - 520px,800px)}
+.reader{position:fixed;z-index:125;margin:0;inset:0 0 0 auto;display:flex;flex-direction:column;width:var(--reader);background:var(--panel);color:var(--ink);box-shadow:-1px 0 0 var(--rule),-10px 0 36px rgb(20 18 15/14%)}
+html[data-reader] body{overflow-x:clip}
+html[data-reader=side] body{margin-inline-end:var(--reader)}
+html[data-reader=side] :is(.ui-dim,#engHost.eng-sheet,#dgCmpModal,#dgBill){right:var(--reader);width:auto}
+html[data-reader=side] .ui-sheet:not(.web-pop){right:var(--reader);max-width:calc(100vw - var(--reader))}
+html[data-reader=side] #dg-chat .dc-launch{right:calc(var(--reader) + var(--dc-edge))}
+html[data-reader=side]:has(#mcards #dgCmpBar.on) #dg-chat{--dc-clearance:84px}
+html[data-reader=side] #dc-panel{right:calc(var(--reader) + var(--dc-edge));max-width:calc(100vw - var(--reader) - 2*var(--dc-edge))}
+html[data-ui][data-reader=side] #mcards #dgCmpBar.on{left:8px;transform:none;width:min(460px,calc(100vw - var(--reader) - 16px))}
+html[data-reader=side] :is(.dg-toast,#dgToast,.mx-sticky-more){left:calc((100vw - var(--reader))/2)}
+html[data-reader=full] body{overflow:hidden}
+html[data-reader=full] .reader{inset:0;width:auto;box-shadow:none;padding-top:env(safe-area-inset-top)}
+.reader>header{display:flex;flex:none;align-items:center;gap:4px;min-height:52px;padding:4px 8px 4px 18px;border-bottom:1px solid var(--rule)}
+.reader h2{display:block;flex:1;min-width:0;margin:0 12px 0 0;outline:none}
+.reader h2 :is(small,span){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reader h2 small{color:var(--ink2);font-size:12px;font-weight:450;line-height:18px;letter-spacing:0;width:auto}
+.reader h2 small[hidden]{display:none}
+.reader h2 span{color:var(--ink);font-size:14px;font-weight:650;line-height:20px;letter-spacing:-.01em}
+.reader>header>a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding-inline:12px;border-radius:6px;color:var(--accent);font-size:13px;font-weight:650;text-decoration:none;white-space:nowrap}
+.reader>header>button{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:6px;background:none;color:var(--ink);cursor:pointer}
+.reader>header>:is(a,button):hover{background:var(--bg2)}
+.reader>header>:is(a,button):focus-visible,.reader .reader-open:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.reader>header svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.reader-body{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+.reader-note{position:absolute;z-index:1;inset:auto 0 0;margin:0;padding:8px 18px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--rule);background:var(--bg2);color:var(--ink2);font-size:13px;font-weight:500;line-height:20px}
+.reader-note:empty{display:none}
+.reader-page{flex:1;min-height:0;overflow:auto hidden;overscroll-behavior:contain;background:#fff}
+.reader-sheet{height:100%;overflow:hidden}
+.reader-page iframe{display:block;border:0;background:#fff;color-scheme:light;transform-origin:0 0}
+.reader-text{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:24px 28px 48px;word-break:keep-all;overflow-wrap:anywhere}
+.reader-text>*{max-width:640px}
+.reader-why{margin:0;padding:10px 14px;border-radius:6px;background:var(--bg2);color:var(--ink2);font-size:14px;line-height:22px}
+.reader-text h3{margin:20px 0 0;color:var(--ink);font-size:22px;font-weight:720;line-height:32px;letter-spacing:-.03em}
+.reader-text>small{display:block;margin-top:14px;color:var(--ink2);font-size:12px;line-height:18px}
+.reader-text>small+p{margin:2px 0 0;color:var(--ink);font-size:16px;line-height:27px}
+.reader .reader-open{display:inline-flex;align-items:center;min-height:44px;margin-top:20px;padding-inline:18px;border-radius:8px;background:var(--accent);color:var(--bg);font-size:15px;font-weight:650;text-decoration:none}
+:is(article,li)[data-reading]{background:var(--accent-soft);box-shadow:-8px 0 0 var(--accent-soft),8px 0 0 var(--accent-soft)}
+[data-reading] .mn-article-meta span{color:var(--ink)}
+}
+@media print{.reader{display:none}}
+@media(forced-colors:active){.reader{border-left:1px solid CanvasText}[data-reading]{outline:2px solid Highlight}}

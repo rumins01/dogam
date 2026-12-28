@@ -960,7 +960,7 @@ function pledgeSection(gov){
       h += '<div style="padding:8px 0; border-bottom:1px dashed var(--rule2); font-size:13.5px; line-height:1.55">';
       if (p.top) h += '<span class="tag" style="border-color:var(--accent); color:var(--accent); margin-right:6px">1호·대표</span>';
       h += esc(p.text);
-      if (p.src) h += ' <a href="'+esc(p.src)+'" target="_blank" rel="noopener" class="muted" style="font-size:11.5px; white-space:nowrap" title="출처 기사">출처</a>';
+      if (p.src) h += ' <a href="'+esc(p.src)+'" target="_blank" rel="noopener"'+UI.read()+' class="muted" style="font-size:11.5px; white-space:nowrap" title="출처 기사">출처</a>';
       h += '</div>';
     });
     h += '</div>';

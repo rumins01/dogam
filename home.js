@@ -5,7 +5,7 @@ const homeHead = (id, title, href, link) => '<header class="hm-hd"><h2 id="'+id+
 
 function homeQuote(x){
   return '<article class="hm-q">'+UI.speaker(x)+'<blockquote class="pr-q'+(x.tag==='국정감사 회의록' ? ' minutes' : '')+'">“'+esc(x.s)+'”</blockquote>'+
-    '<p class="hm-meta">'+homeDay(x.d)+' · '+esc(x.tag)+' <a href="'+esc(x.u)+'" target="_blank" rel="noopener" aria-label="'+esc(x.name+' '+x.tag)+' 원문 보기 (새 창)">원문 보기</a></p></article>';
+    '<p class="hm-meta">'+homeDay(x.d)+' · '+esc(x.tag)+' <a href="'+esc(x.u)+'" target="_blank" rel="noopener"'+UI.read(x.t||x.name+' 발언', x.tag+' · '+homeDay(x.d))+' aria-label="'+esc(x.name+' '+x.tag)+' 원문 보기">원문 보기</a></p></article>';
 }
 function homeVote(v){
   const n = k => Number(v[k]).toLocaleString('ko-KR');

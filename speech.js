@@ -105,7 +105,7 @@ function card(x, terms){
   const {mark, quote, day, out} = P(), w = x.w, hit = terms.length ? x.s.filter(s => P().matches(s,terms)) : [], said = hit.length ? hit : x.s.slice(0,1);
   return `<article class="pr-card sp-card">${UI.speaker(w, t => mark(t,terms))}`
     +said.map(s => quote(s,terms,x.r===MEMBER && x.tag===MINUTES)).join('')
-    +`<p class="pr-meta">${day(x.d)}${x.t ? ' · <span class="sp-t">'+mark(x.t,terms)+'</span>' : ''}</p><div class="pr-ft">${UI.tag(esc(x.tag))}${UI.tag(x.era||'')}${out(x.u,'원문 보기',w.name+' '+x.tag)}</div></article>`;
+    +`<p class="pr-meta">${day(x.d)}${x.t ? ' · <span class="sp-t">'+mark(x.t,terms)+'</span>' : ''}</p><div class="pr-ft">${UI.tag(esc(x.tag))}${UI.tag(x.era||'')}${out(x.u,'원문 보기',w.name+' '+x.tag,UI.read(x.t||w.name+' 발언',x.tag+' · '+day(x.d)))}</div></article>`;
 }
 /* 한 줄로 밀어 고르는 분야 줄: 보던 자리를 지키고, 고른 분야가 가려졌으면 보이게 한다 */
 function showField(row, slid){

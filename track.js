@@ -188,7 +188,7 @@
     return /assembly\.go\.kr$/.test(host)?(/^(webcast|w3)\./.test(host)?'video':'assembly'):/nec\.go\.kr$/.test(host)?'election':/namu\.wiki$/.test(host)?'wiki':/(youtube\.com|youtu\.be)$/.test(host)?'video':/\.go\.kr$|korea\.kr$/.test(host)?'gov':'press';
   }
   function clicked(target,frame){
-    if(!target?.closest)return;
+    if(!target?.closest||target.closest('.reader'))return;   // 원문 창의 단추. 원문을 연 것은 목록에서 이미 셌다
     /* 이름표를 누르면 브라우저가 입력칸도 누른 것으로 알려 준다. 한 번만 센다 */
     const label=target.closest('label');if(label?.control&&!label.control.disabled&&!label.control.contains(target))return;
     screen();if(!view)return;

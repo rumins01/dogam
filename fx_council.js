@@ -368,7 +368,7 @@ function srcBody(J){
     + '<h3>출처</h3><ol class="fc-ol">'
     + s.map(function(x){ return '<li>행정안전부 '+esc(x.path)+' 「'+esc(x.nm)+'」<small>pdtaId '+esc(x.id)+' · '+esc(x.basis)+' · '+esc(x.years)+'</small></li>'; }).join('')
     + '<li>의원 수는 「'+esc(s[0].nm)+'」의 그해 지방의회 인원이에요. 결산은 「'+esc(s[1].nm)+'」의 지방의회경비, 국외여비 결산은 「'+esc(s[2].nm)+'」예요.</li>'
-    + '<li>'+esc(Y.pub)+' '+esc(Y.date)+' 「'+esc(Y.title)+'」 <a href="'+esc(Y.url)+'" target="_blank" rel="noopener">기사 원문 ↗</a></li>'
+    + '<li>'+esc(Y.pub)+' '+esc(Y.date)+' 「'+esc(Y.title)+'」 <a href="'+esc(Y.url)+'" target="_blank" rel="noopener"'+UI.read(Y.title,Y.pub+' · '+Y.date)+'>기사 원문</a></li>'
     + '<li>국민권익위원회 보도자료 2025-01-23(지방의회 예산 집행 실태 점검)</li>'
     + '</ol><p class="fc-snote">자료 받은 날 '+esc(J.meta.built)+' · 원자료 단위(천원·원)를 만 원·억 원으로 반올림해 보여 드려요.</p>'
     + '<h3>계산 기준</h3><ol class="fc-ol">'
@@ -421,7 +421,7 @@ function ynBlock(J, k){
   else if (r && r.note) h += meta('사용처 미게재(기사)');
   else if (mine) h += meta('개별 금액 없음 · '+esc(e.s)+' '+((mine[0].match(/(\d+)개/)||[])[1]||'')+'곳 합계 '+esc(mine[2]));
   if (r && r.rule) h += meta('조례: '+esc(RULE_SHORT[r.rule]||r.rule)+' (2026-06 보도)');
-  h += '<div class="fc-src">'+esc(Y.pub)+' '+esc(Y.date)+' 「'+esc(Y.title)+'」 <a href="'+esc(Y.url)+'" target="_blank" rel="noopener">기사 원문 ↗</a></div></div>';
+  h += '<div class="fc-src">'+esc(Y.pub)+' '+esc(Y.date)+' 「'+esc(Y.title)+'」 <a href="'+esc(Y.url)+'" target="_blank" rel="noopener"'+UI.read(Y.title,Y.pub+' · '+Y.date)+'>기사 원문</a></div></div>';
   return h;
 }
 

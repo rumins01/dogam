@@ -119,7 +119,7 @@ function repCard(r, d, L, big){
   var S = L.meta.stats || {};
   var h = '<div class="rule-card"'+(big?' style="border-top:2px solid var(--accent)"':'')+'>';
   if (r.vacant){
-    h += '<h3>'+esc(r.dn)+'</h3><p class="muted" style="margin-top:6px">이 지역구는 지금 국회의원 자리가 비어 있어요.'+(r.why?' '+esc(r.why)+(r.src?' <a class="lk" href="'+esc(r.src)+'" target="_blank" rel="noopener">보도↗</a>':''):' 정치인 도감 데이터('+esc(L.meta.dogamGen)+' 기준)에 현직 의원이 없어요.')+'</p></div>';
+    h += '<h3>'+esc(r.dn)+'</h3><p class="muted" style="margin-top:6px">이 지역구는 지금 국회의원 자리가 비어 있어요.'+(r.why?' '+esc(r.why)+(r.src?' <a class="lk" href="'+esc(r.src)+'" target="_blank" rel="noopener"'+UI.read(r.why)+'>보도</a>':''):' 정치인 도감 데이터('+esc(L.meta.dogamGen)+' 기준)에 현직 의원이 없어요.')+'</p></div>';
     return h;
   }
   h += '<div style="display:flex; gap:14px; align-items:center">';
@@ -408,7 +408,7 @@ function memberTab(x, tab, M){
     h += '<div class="chiprow" id="qsrc" style="margin-bottom:12px"><button class="chip sm on" data-s="">전체</button><button class="chip sm" data-s="감사">국정감사</button><button class="chip sm" data-s="언론">언론</button></div><div id="qlist">';
     qs.forEach(function(q){
       h += '<div class="rule-card qitem" data-s="'+esc(q.src)+'" style="margin-bottom:10px"><div style="font-size:15px; line-height:1.7">“'+esc(q.s)+'”</div>';
-      h += '<div class="muted tn" style="font-size:12.5px; margin-top:8px">'+esc(q.d)+' · '+(q.src==='감사'?esc(q.m)+' 국정감사':esc(q.ms||'언론'))+((q.t||[]).length?' · '+q.t.map(function(t){ return '#'+esc(t); }).join(' '):'')+(q.u?' · <a class="lk" href="'+esc(q.u)+'" target="_blank" rel="noopener">'+esc(q.mt||'기사 원문')+'↗</a>':'')+'</div></div>';
+      h += '<div class="muted tn" style="font-size:12.5px; margin-top:8px">'+esc(q.d)+' · '+(q.src==='감사'?esc(q.m)+' 국정감사':esc(q.ms||'언론'))+((q.t||[]).length?' · '+q.t.map(function(t){ return '#'+esc(t); }).join(' '):'')+(q.u?' · <a class="lk" href="'+esc(q.u)+'" target="_blank" rel="noopener"'+UI.read(q.mt||(q.src==='감사'?q.m+' 국정감사 회의록':''), (q.src==='감사'?'국회 회의록':q.ms||'언론')+' · '+q.d)+'>'+esc(q.mt||(q.src==='감사'?'회의록 원문':'기사 원문'))+'</a>':'')+'</div></div>';
     });
     h += (qs.length?'':'<p class="muted">모은 발언이 없어요.</p>')+'</div>';
     h += '<p class="fine">국정감사 발언은 의원당 최대 40건까지 모았어요. 언론 발언은 인용문에서 가장 가까운 이름이 이 의원일 때만 넣었어요. 전체 발언을 주제별로 보려면 <a class="lk" href="#/국회의원발언?q='+encodeURIComponent(x.name)+'">발언 화면에서 이 의원 찾기</a>.</p></section>';
@@ -420,7 +420,7 @@ function memberTab(x, tab, M){
     }, 0);
   } else if (tab==='뉴스'){
     h += '<section><h2>언론 보도 <small>이 의원 이름이 들어간 최근 기사</small></h2><div class="rule-card">';
-    (x.news||[]).forEach(function(n){ h += '<div style="padding:9px 0; border-bottom:1px dashed var(--rule2); font-size:13.5px; line-height:1.5"><a class="lk" href="'+esc(n.u)+'" target="_blank" rel="noopener">'+esc(n.t)+'</a> <span class="muted tn">'+esc(n.d)+' · '+esc(n.ms)+'</span></div>'; });
+    (x.news||[]).forEach(function(n){ h += '<div style="padding:9px 0; border-bottom:1px dashed var(--rule2); font-size:13.5px; line-height:1.5"><a class="lk" href="'+esc(n.u)+'" target="_blank" rel="noopener"'+UI.read(n.t, n.ms+' · '+n.d)+'>'+esc(n.t)+'</a> <span class="muted tn">'+esc(n.d)+' · '+esc(n.ms)+'</span></div>'; });
     h += ((x.news||[]).length?'':'<p class="muted">모은 기사가 없어요.</p>')+'</div><p class="fine">구글 뉴스 검색 결과예요. 기사 본문은 저작권 때문에 모으지 않고 원문으로 연결해요.</p></section>';
     if ((x.blog||[]).length){
       h += '<section><h2>의원 블로그 <small>의원이 직접 올린 최근 글</small></h2><div class="rule-card">';
@@ -552,6 +552,7 @@ function engineHook(){
     cw.document.addEventListener('focusout', function(){ setTimeout(function(){ if (!isT(cw.document.activeElement) && window.tabbarKbd) window.tabbarKbd(false); }, 60); }); } }catch(e){}
   engineTheme();
   try{ window.dgTrackFrame?.(cw.document); }catch(e){}
+  try{ window.DogamReader?.attach(cw.document); }catch(e){}
   /* 엔진 안에서 의원을 누르면 이 페이지의 의원 화면으로.
      옛 앱은 데이터를 다 받은 뒤 open()을 여러 번 다시 정의하므로, 바뀔 때마다 다시 끼운다. */
   /* 엔진 주소 → 바깥 주소 (기록만 바꾸고 다시 그리지 않음) */
@@ -2368,7 +2369,7 @@ function renderLeaderSummary(kind, key, idx, el, opt){
       head:{media:kind==='gov'?UI.factRegion(key,'person'):UI.factRegion(key,'person',P.multi?(key==='2811000'?'개편 전 인천 중구 기준':'개편 전 인천 서구 기준'):''),photo:P.photo, name:P.name, party:P.party, line:UI.psq(P.party)+esc(P.role)+' · '+esc(P.party), sub:esc(P.duty), status:status},
       viz:viz, stats:stats, trends:trends, rows:rows,
       acts:[{kind:'link', id:'lsShare', act:'lead-share', label:'링크 복사'}, {kind:'main', id:'lsFull', act:'lead-full', href:full(''), label:'전체 기록 보기'}],
-      src:UI.acc('자료와 기준', '출처', '<p class="ui-fine">나이·학력·경력은 선관위 당선인명부, 공약은 선관위 정책·공약마당과 각 시·도 공약 원문, 살림 숫자는 지방재정365·행정안전부 자료, 언론 발언은 언론 기사 본문의 직접 인용이에요.</p><p class="ui-fine">출처: '+L.meta.sources.map(function(s2){ return '<a class="lk" href="'+esc(s2.u)+'" target="_blank" rel="noopener">'+esc(s2.t)+'</a>'; }).join(' · ')+(g && g.src ? ' · <a class="lk" href="'+esc(g.src)+'" target="_blank" rel="noopener">권한대행 보도</a>' : '')+'</p>')});
+      src:UI.acc('자료와 기준', '출처', '<p class="ui-fine">나이·학력·경력은 선관위 당선인명부, 공약은 선관위 정책·공약마당과 각 시·도 공약 원문, 살림 숫자는 지방재정365·행정안전부 자료, 언론 발언은 언론 기사 본문의 직접 인용이에요.</p><p class="ui-fine">출처: '+L.meta.sources.map(function(s2){ return '<a class="lk" href="'+esc(s2.u)+'" target="_blank" rel="noopener">'+esc(s2.t)+'</a>'; }).join(' · ')+(g && g.src ? ' · <a class="lk" href="'+esc(g.src)+'" target="_blank" rel="noopener"'+UI.read('권한대행 보도')+'>권한대행 보도</a>' : '')+'</p>')});
     var sec = el.querySelector('section.pg'); sec.dataset.hk = P.hk;
     if (opt.onFull) sec.querySelector('#lsFull').addEventListener('click', function(ev){ if(ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return; ev.preventDefault(); opt.onFull(this.getAttribute('href')); });
     UI.mountPersonTabs(sec,{render:function(host,key){return mountLeaderSection(host,context,key,sec);}});
@@ -3317,7 +3318,7 @@ function drawMy(L, cd, dong, opt){
     h += '<div id="pvRep"><div class="skel" style="height:220px"></div></div></section>';
   } else {
     h += '<section class="person" id="p-rep"><h2 class="psub" style="margin-top:0">우리 국회의원은 누구일까요?</h2>';
-    if (rep && rep.vacant) h += '<div class="rule-card fact-caution"><b>'+esc(rep.dn||'')+' 지역구는 지금 공석이에요.</b>'+(rep.why?'<p class="muted" style="margin:6px 0 0">'+esc(rep.why)+(rep.src?' <a class="lk" href="'+esc(rep.src)+'" target="_blank" rel="noopener">보도↗</a>':'')+'</p>':'')+'</div>';
+    if (rep && rep.vacant) h += '<div class="rule-card fact-caution"><b>'+esc(rep.dn||'')+' 지역구는 지금 공석이에요.</b>'+(rep.why?'<p class="muted" style="margin:6px 0 0">'+esc(rep.why)+(rep.src?' <a class="lk" href="'+esc(rep.src)+'" target="_blank" rel="noopener"'+UI.read(rep.why)+'>보도</a>':'')+'</p>':'')+'</div>';
     else {
       h += repChooser(cd, ds, L, badDong ? origDong : null);
     }
@@ -3972,6 +3973,7 @@ function hqDay(d){
 function hqHi(s, v){ var e = esc(s); if (!v) return e; var ev = esc(v); return e.split(ev).join('<mark>'+ev+'</mark>'); }
 /* 발언 카드 한 장 (2026-12-05: 국회의원 발언 카드와 같은 형식). linked=false면 그 사람 화면 안이라 이름을 누를 수 없다 */
 (function(){ if (document.getElementById('tdcss')) return; var st = document.createElement('style'); st.id = 'tdcss'; st.textContent = '.qc-tx[aria-expanded="false"]{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}.qc .qc-tx[aria-expanded="false"]{padding-bottom:0;margin-bottom:8px}.hqlede .ui-info.inl{vertical-align:-4px}#unote .ui-info.inl{vertical-align:-5px}.umbar .ui-info.inl{flex:none}'; document.head.appendChild(st); })();
+const hqRead = q => UI.read(q.mt, (q.ms||'언론')+' · '+q.d);
 function hqCard(q, linked, hi){
   var w = q.w, era = q.d < '2026-06-04' ? '후보 때' : q.d < '2026-07-01' ? '당선인 때' : '', tg = '';
   if (q.cat!=='기타') tg += '<span>'+esc(q.cat)+'</span>';
@@ -3980,15 +3982,15 @@ function hqCard(q, linked, hi){
   h += UI.speaker({name:w.name, line:w.role, party:w.party||'무소속', photo:w.photo, href:linked && w.href, jump:w.jump}, function(t){ return hqHi(t, hi); });
   h += '<span class="qc-src" title="'+esc(q.ms||'')+(q.n>1 ? ' 외 '+(q.n-1)+'곳' : '')+'">'+esc(q.ms||'언론')+'</span><time datetime="'+esc(q.d)+'" title="기사 보도일">'+esc(q.d)+'</time></header>';
   h += '<button type="button" class="qc-tx rc" data-r="inset" data-hqx data-quote aria-expanded="false"><span class="qc-mk">“</span><span class="qc-bd">'+hqHi(q.s, hi)+'</span><span class="qc-mk cl">”</span></button>';
-  h += '<div class="qc-ft"><div class="qc-tg">'+tg+'</div><a class="qc-lnk rc" data-r="link" href="'+esc(q.mu)+'" target="_blank" rel="noopener" title="'+esc(q.mt||'')+'">원문 ↗</a><button type="button" class="qc-more rc" data-r="link" data-hqx aria-expanded="false">기사 보기<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></div>';
+  h += '<div class="qc-ft"><div class="qc-tg">'+tg+'</div><a class="qc-lnk rc" data-r="link" href="'+esc(q.mu)+'" target="_blank" rel="noopener"'+hqRead(q)+' title="'+esc(q.mt||'')+'">원문 보기</a><button type="button" class="qc-more rc" data-r="link" data-hqx aria-expanded="false">기사 보기<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></div>';
   return h+'</article>';
 }
 /* 카드 펼침: 이 발언이 실린 기사 */
 function hqBody(q, inOwn){
   var w = q.w;
-  return '<div class="qc-x"><div class="qc-xh">이 발언이 실린 기사</div><a class="qc-art rc" data-r="compact" href="'+esc(q.mu)+'" target="_blank" rel="noopener"><b>'+esc(q.mt||'기사 제목 없음')+'</b><span>'+esc(q.ms||'')+' · '+esc(q.d)+' 보도</span></a>'
+  return '<div class="qc-x"><div class="qc-xh">이 발언이 실린 기사</div><a class="qc-art rc" data-r="compact" href="'+esc(q.mu)+'" target="_blank" rel="noopener"'+hqRead(q)+'><b>'+esc(q.mt||'기사 제목 없음')+'</b><span>'+esc(q.ms||'')+' · '+esc(q.d)+' 보도</span></a>'
     + (q.n>1 ? '<p class="qc-xn">같은 말을 실은 기사가 '+(q.n-1)+'곳 더 있어요. 가장 완전한 문장을 실은 기사 하나로 묶었어요.</p>' : '')
-    + '<div class="qc-xl"><a class="rc" data-r="link" href="'+esc(q.mu)+'" target="_blank" rel="noopener">기사 원문 보기 ↗</a>'+(inOwn ? '' : '<a class="rc" data-r="link" href="'+w.href+'" data-hqjump="'+w.jump+'">'+esc(w.name)+'의 발언 모두 보기</a>')+'</div></div>';
+    + '<div class="qc-xl"><a class="rc" data-r="link" href="'+esc(q.mu)+'" target="_blank" rel="noopener"'+hqRead(q)+'>기사 원문 보기</a>'+(inOwn ? '' : '<a class="rc" data-r="link" href="'+w.href+'" data-hqjump="'+w.jump+'">'+esc(w.name)+'의 발언 모두 보기</a>')+'</div></div>';
 }
 document.addEventListener('click', function(e){
   var b = e.target.closest && e.target.closest('[data-hqx]'); if (!b || !HQ) return;

@@ -63,7 +63,8 @@ function mark(text, terms){
 }
 
 /* ---- 작은 부품 ---- */
-const out = (href, label, name) => `<a class="ui-tbtn" href="${esc(href)}" target="_blank" rel="noopener" aria-label="${esc((name?name+' ':'')+label)} (새 창)">${label}</a>`;
+/* read: 오른쪽 원문 창에 여는 링크면 UI.read가 만든 표시. 없으면 새 창으로 연다 */
+const out = (href, label, name, read='') => `<a class="ui-tbtn" href="${esc(href)}" target="_blank" rel="noopener"${read} aria-label="${esc((name?name+' ':'')+label)}${read ? '' : ' (새 창)'}">${label}</a>`;
 const more = (href, label) => `<a class="ui-tbtn pr-all" href="${esc(href)}">${label}${UI.CHEV}</a>`;
 const secLog = [['발언','speech'],['정부 제출 법안','bills'],['정부 법안','bills'],['대표발의','bills'],['국무회의','meetings'],['주재한','meetings'],['공약','pledges'],['대선','pledges'],['국정과제','tasks'],['재산','assets'],['의원','mp'],['찬반','mp'],['없는','none']];
 /* 구역마다 로그 이름을 단다(track-schema.js의 planted) */
@@ -100,14 +101,14 @@ function teller(title){
 }
 /* 요약: 누구의 말인지(head) + 문장 하나 + 날짜·행사명 + 꼬리표 + 원문 */
 function quoteCard({text,date,title,tag,href,head}, terms=[]){
-  return `<article class="pr-card">${head}${text ? quote(text,terms) : ''}<p class="pr-meta">${day(date)} · ${mark(title,terms)}</p><div class="pr-ft">${UI.tag(tag)}${out(href,'원문 보기',title)}</div></article>`;
+  return `<article class="pr-card">${head}${text ? quote(text,terms) : ''}<p class="pr-meta">${day(date)} · ${mark(title,terms)}</p><div class="pr-ft">${UI.tag(tag)}${out(href,'원문 보기',title,UI.read(title,tag+' · '+day(date)))}</div></article>`;
 }
 const speaker = P => UI.speaker({name:P.who.name, line:P.who.office, photo:P.who.photo?.src});
 const speechCard = (x, head, terms) => quoteCard({text:x.q[0], date:x.d, title:x.t, tag:'연설문', href:URLS.speech(x.id), head}, terms);
 const toldCard = (x, head, terms) => quoteCard({text:x.s, date:x.d, title:x.t, tag:teller(x.t), href:URLS.told(x.id), head}, terms);
 /* 전체 목록: 연설은 행사 하나가 한 묶음 */
 function speechGroup(x, head, terms, url=URLS.speech){
-  return `<article class="pr-card">${head}<h2 class="pr-ct pr-ev">${mark(x.t,terms)}</h2><p class="pr-meta">${day(x.d)} · ${esc(x.f)}</p>${x.q.map(q => quote(q,terms)).join('')}<div class="pr-ft">${UI.tag('연설문')}${out(url(x.id),'원문 보기',x.t)}</div></article>`;
+  return `<article class="pr-card">${head}<h2 class="pr-ct pr-ev">${mark(x.t,terms)}</h2><p class="pr-meta">${day(x.d)} · ${esc(x.f)}</p>${x.q.map(q => quote(q,terms)).join('')}<div class="pr-ft">${UI.tag('연설문')}${out(url(x.id),'원문 보기',x.t,UI.read(x.t,'연설문 · '+day(x.d)))}</div></article>`;
 }
 
 /* ---- 법안·국무회의 ---- */
@@ -134,7 +135,7 @@ function meetRow(x, full){
   const tags = [x.x ? '임시' : '', x.by==='국무총리' ? '국무총리 주재' : ''].filter(Boolean);
   const label = '제'+x.no+'회 · '+(full ? day(x.d) : day(x.d).slice(5));
   return UI.row({href:URLS.meet(x.id), t:label+tags.map(t => ' '+UI.tag(t)).join(''), s:items, variant:'compact',
-    attrs:` target="_blank" rel="noopener" aria-label="${esc(['국무회의 '+label,...tags,items].filter(Boolean).join(' · '))} · 브리핑 원문 (새 창)"`});
+    attrs:` target="_blank" rel="noopener"${UI.read('제'+x.no+'회 국무회의','정책브리핑 · '+day(x.d))} aria-label="${esc(['국무회의 '+label,...tags,items].filter(Boolean).join(' · '))} · 브리핑 원문"`});
 }
 
 /* ---- 공약·재산·의원 시절 ---- */

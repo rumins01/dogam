@@ -498,6 +498,8 @@ function info(key, title, body, o){ INFOS[key] = {title:title, body:body, src:o 
 var NOTES = {};
 function note(key, title, o){ o = o||{}; NOTES[key] = o; var h = '<div class="ui-note">'; [['how','읽는 법'],['basis','기준'],['caution','주의']].forEach(function(s){ var a = o[s[0]]; if (a && a.length) h += '<h3>'+s[1]+'</h3><ul>'+a.map(function(x){ return '<li>'+x+'</li>'; }).join('')+'</ul>'; }); if (o.more) h += o.more; return info(key, title, h+'</div>', o); }
 function infoBtn(key, label){ return '<button class="ui-info inl" type="button" data-info="'+e(key)+'" aria-label="'+e(label||'설명')+' 설명 보기">'+INFO+'</button>'; }
+/* 원문 링크 표시. 이 표시가 있는 링크는 reader.js가 오른쪽 창에 연다. t 창 제목, m 매체와 날짜 */
+function read(t, m){ return ' data-rd data-rd-t="'+e(t||'')+'" data-rd-m="'+e(m||'')+'"'; }
 function tag(t){ return t ? '<span class="ui-tag">'+t+'</span>' : ''; }
 function src(body, sub){ return acc('자료와 기준', sub||'출처 · 계산 기준', body, false, ' id="pgSrc"'); }
 /* 인쇄용 각주: note의 caution을 그대로 */
@@ -1197,5 +1199,5 @@ function person(o){
   if (!records && o.src) s += '<div class="pg-src">'+o.src+'</div>';
   return s+'</section>';
 }
-window.UI = {NAV:NAV, recordSwitch:recordSwitch, recordCard:recordCard, SEARCH_ICON:SEARCH_ICON, bindFinder:bindFinder, sheetDestination:sheetDestination, trend:trend, j:j, e:e, factMedia:factMedia, factRegion:factRegion, metaLine:metaLine, ph:ph, speaker:speaker, psq:psq, row:row, rowIcon:rowIcon, rowLead:rowLead, big:big, three:three, chip:chip, seg:seg, empty:empty, acc:acc, sheet:sheet, close:close, info:info, partyAccent:partyAccent, partyAccentInto:partyAccentInto, note:note, infoBtn:infoBtn, tag:tag, src:src, foot:foot, toast:toast, header:header, syncPrimary:syncPrimary, openMenu:openMenu, CHEV:CHEV, DOWN:DOWN, INFO:INFO, isSheet:function(){ return !!CUR; }, person:person, mountPersonTabs:mountPersonTabs, personUrl:personUrl, STAR_SVG:STAR_SVG, LINK_SVG:LINK_SVG, mode:mode, stage:stage, vizSize:vizSize, openDetail:openDetail, detailRenderers:detailRenderers, detailPane:detailPane, inertBg:inertBg};
+window.UI = {NAV:NAV, recordSwitch:recordSwitch, recordCard:recordCard, SEARCH_ICON:SEARCH_ICON, bindFinder:bindFinder, sheetDestination:sheetDestination, trend:trend, j:j, e:e, factMedia:factMedia, factRegion:factRegion, metaLine:metaLine, ph:ph, speaker:speaker, psq:psq, row:row, rowIcon:rowIcon, rowLead:rowLead, big:big, three:three, chip:chip, seg:seg, empty:empty, acc:acc, sheet:sheet, close:close, info:info, partyAccent:partyAccent, partyAccentInto:partyAccentInto, note:note, infoBtn:infoBtn, read:read, tag:tag, src:src, foot:foot, toast:toast, header:header, syncPrimary:syncPrimary, openMenu:openMenu, CHEV:CHEV, DOWN:DOWN, INFO:INFO, isSheet:function(){ return !!CUR; }, person:person, mountPersonTabs:mountPersonTabs, personUrl:personUrl, STAR_SVG:STAR_SVG, LINK_SVG:LINK_SVG, mode:mode, stage:stage, vizSize:vizSize, openDetail:openDetail, detailRenderers:detailRenderers, detailPane:detailPane, inertBg:inertBg};
 })();

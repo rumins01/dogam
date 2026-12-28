@@ -204,6 +204,7 @@
 .msp-context{margin:8px 0;background:var(--bg2,#f5f7fa);border-left:2px solid var(--rule);padding:10px 12px;font-size:12px;overflow-wrap:anywhere}
 .msp-context>b{font-size:12px;color:var(--ms-muted)}
 .msp a{color:var(--ms-blue);font-size:12px;text-underline-offset:3px;overflow-wrap:anywhere}
+.msp-quote a[data-rd]{display:inline-flex;align-items:center;min-height:44px}
 .msp-more{width:100%;padding:12px;background:var(--panel,white);border:1px solid var(--rule);border-radius:7px;color:var(--ms-blue);font:inherit;font-size:12px;cursor:pointer}
 .msp-videos{border-top:1px solid var(--rule);margin-top:26px;padding-top:9px}
 .msp-videos>summary{font-weight:650}

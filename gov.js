@@ -86,7 +86,7 @@ function sceneRow(g, kind, x, terms=[]){
   const who = x.q ? `질의 ${mark(x.q,terms)} 의원${x.p ? '('+esc(x.p)+')' : ''}` : (kind==='hear' ? '후보자' : roleOf(g.who))+' 발언';
   const meeting = x.m.replace(/^제0*(\d+)차/,'제$1차'), before = kind==='hear';
   return UI.row({href:g.vod+x.u, t:who+(before ? ' '+UI.tag('임명 전') : ''), s:day(x.d)+' · '+mark(meeting,terms), variant:'compact',
-    attrs:` target="_blank" rel="noopener" aria-label="${esc([x.q ? '질의 '+x.q+' 의원'+(x.p ? '('+x.p+')' : '') : who, before&&'임명 전', day(x.d), meeting].filter(Boolean).join(' · '))} · 국회 영상 (새 창)"`});
+    attrs:` target="_blank" rel="noopener"${UI.read(meeting,'국회 영상회의록 · '+day(x.d))} aria-label="${esc([x.q ? '질의 '+x.q+' 의원'+(x.p ? '('+x.p+')' : '') : who, before&&'임명 전', day(x.d), meeting].filter(Boolean).join(' · '))} · 국회 영상"`});
 }
 function taskRow(id, x){
   const others = x.co.filter(name => seatByName(name.replace(/ 등$/,''))?.id!==id);

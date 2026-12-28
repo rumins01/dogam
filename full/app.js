@@ -4489,7 +4489,7 @@ function dgRepQuoteItems(m, quotes) {
 
 function dgPressLink(q, compactLink=false) {
   const title=q.mt||'기사 원문', outlet=q.ms||'언론';
-  const text=compactLink?outlet:title+' ↗';
+  const text=compactLink?outlet:title;
   return /^https?:\/\//iu.test(q.mu||'')?'<a class="dg-press-link" href="'+esc(q.mu)+'" target="_blank" rel="noopener noreferrer" title="'+esc(title)+'" aria-label="'+esc(outlet+' · '+title)+'">'+esc(text)+'</a>':'<span class="dg-press-link" title="'+esc(title)+'">'+esc(text)+'</span>';
 }
 function dgPressData(member,quotes) {

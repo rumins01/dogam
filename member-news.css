@@ -464,6 +464,7 @@
   color:var(--mn-accent);
 }
 
+.mn-article-list a[data-rd] { display:flex;align-items:center;min-height:44px; }
 .mn-article-list a,.mn-article-title {
   font-size:14px;
   font-weight:600;

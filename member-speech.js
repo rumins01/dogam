@@ -80,7 +80,7 @@ function dgRepQuoteItems(m, quotes) {
 
 function dgPressLink(q, compactLink=false) {
   const title=q.mt||'기사 원문', outlet=q.ms||'언론';
-  const text=compactLink?outlet:title+' ↗';
+  const text=compactLink?outlet:title;
   return /^https?:\/\//iu.test(q.mu||'')?'<a class="dg-press-link" href="'+esc(q.mu)+'" target="_blank" rel="noopener noreferrer" title="'+esc(title)+'" aria-label="'+esc(outlet+' · '+title)+'">'+esc(text)+'</a>':'<span class="dg-press-link" title="'+esc(title)+'">'+esc(text)+'</span>';
 }
 function dgPressData(member,quotes) {
@@ -241,9 +241,9 @@ ${dgRepSort('q')}<div class="msp-results">
 <button type="button" class="msp-more">발언 더 보기</button>`:'<p class="msp-empty">수록된 국정감사 인용이 없어요. 발언이 없었다는 뜻은 아니에요.</p>'}</section>
 <details class="msp-videos">
 <summary>회의별 발언 영상 <span>${nf(m.recent.length)}건 수록</span>
-</summary>${m.recent.length?m.recent.map(s=>url(s.u)?`<a href="${url(s.u)}" target="_blank" rel="noopener noreferrer">
+</summary>${m.recent.length?m.recent.map(s=>url(s.u)?`<a href="${url(s.u)}" target="_blank" rel="noopener noreferrer" data-rd data-rd-t="${esc(s.t)}" data-rd-m="국회 영상회의록 · ${esc(s.d)}">
 <span>${esc(s.t)}</span>
-<small>${esc(s.d)} · 국회 영상 ↗</small>
+<small>${esc(s.d)} · 국회 영상</small>
 </a>`:'').join(''):'<p class="msp-empty">연결할 영상 자료가 없어요.</p>'}</details><footer class="msp-source">출처 · 열린국회정보 영상회의록, 국회 국정감사 회의록<br>인용문은 전체 발언 중 수록된 일부예요. 원문에서 앞뒤 맥락을 함께 확인해 주세요.<a href="https://record.assembly.go.kr" target="_blank" rel="noopener noreferrer">국회 회의록 검색 ↗</a>
 </footer>
 </div>`;
@@ -275,7 +275,7 @@ ${dgRepSort('q')}<div class="msp-results">
 <summary>앞뒤 맥락과 원문</summary>${Array.isArray(q.x)?q.x.map((x,i)=>`<div class="msp-context">
 <b>${i===0?'앞 발언':'뒤 발언'} · ${x[0]===m.cd?name:'다른 발언자'}</b>
 <p>${esc(x[1])}</p>
-</div>`).join(''):''}${q.rid?`<a href="https://record.assembly.go.kr/assembly/viewer/minutes/xml.do?id=${encodeURIComponent(q.rid)}&amp;type=view" target="_blank" rel="noopener noreferrer">국회 회의록 원문 ↗</a>`:'<p>연결할 원문 주소가 없어요.</p>'}</details>
+</div>`).join(''):''}${q.rid?`<a href="https://record.assembly.go.kr/assembly/viewer/minutes/xml.do?id=${encodeURIComponent(q.rid)}&amp;type=view" target="_blank" rel="noopener noreferrer" data-rd data-rd-t="${esc((q.m||'위원회 미상')+(q.m&&!q.m.endsWith('위원회')?'위원회':'')+' 국정감사 회의록')}" data-rd-m="국회 회의록 · ${esc(q.d)}">국회 회의록 원문</a>`:'<p>연결할 원문 주소가 없어요.</p>'}</details>
 </article>`).join('')||'<p class="msp-empty">조건에 맞는 수록 발언이 없어요. 다른 단어로 찾아보거나 전체 보기를 눌러 주세요.</p>';
  host.querySelector('.msp-more').hidden=qs.length<=limit;
  host.querySelector('.msp-more').textContent=`발언 더 보기 · ${nf(Math.min(limit,qs.length))} / ${nf(qs.length)}`;}
