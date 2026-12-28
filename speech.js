@@ -119,7 +119,7 @@ const tabs = role => `<nav class="rec-switch" aria-label="누구의 발언">${[[
 function sources(D){
   const {day} = P(), a = (u,t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`, none = D.top?.f[FIELDS.length];
   return P().sourceBox([
-    '국회의원: 국정감사 회의록과 언론 기사 본문의 따옴표 안 말이에요. 국정감사 발언은 의원마다 최대 40건을 모았어요.',
+    '국회의원: 국정감사 회의록과 언론 기사 본문의 따옴표 안 말이에요. 국정감사 발언은 의원마다 최대 40건을 모았어요. 본인 말인지 확실하지 않은 기사 인용은 뺐고, 그 의원 화면에서 따로 볼 수 있어요.',
     '단체장: 언론 기사 본문의 따옴표 안 말이에요. 사람마다 최근 기사에서 최대 40건을 모았어요. 날짜는 보도일이에요.',
     `대통령: ${a('https://www.president.go.kr/speeches','청와대 연설문')}과 ${a('https://www.korea.kr/briefing/presidentList.do','정책브리핑 청와대 브리핑')}. 브리핑 전언은 대변인이나 수석이 전한 말이에요. 전체 첫 화면에는 연설문만 놓았어요.`,
     `총리·장관: ${a('https://www.korea.kr/','대한민국 정책브리핑')}의 연설문과 보도자료. 지금 자리를 맡은 뒤의 말이에요. 국회 답변은 각 직위 화면에 있어요.`,

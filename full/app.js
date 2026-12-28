@@ -1,5 +1,10 @@
 
 const D = window.__DOGAM__ || JSON.parse(document.getElementById('payload').textContent);
+const UNSURE=new Set(window.__DOGAM_SLICE__
+  ? (D.members||[]).flatMap(m=>{ const rows=(m.rep?.press?.rows||[]).filter(r=>r.why), mine=rows.length?D.quotes.filter(q=>q.c===m.cd):[]; return rows.map(r=>mine[r.i]); })
+  : (window.__DOGAM_UNSURE__||[]).map(i=>D.quotes[i]));
+const SAID=(D.quotes||[]).filter(q=>!UNSURE.has(q));
+
 /* ── 데이터 보정 ──
    1) 2026년 행정구역 통합으로 지역구가 '전남광주통합특별시'인 의원은
       지역 필터 라벨을 '전남광주'로 표기 (앞 2글자 절단으로 광주가 사라지던 문제)
@@ -142,7 +147,7 @@ function feedOf(cd){
   const out=[];
   (m.bills||[]).slice(0,6).forEach(b=>out.push({d:b.dt, k:'발의', t:b.name, s:`${b.cmt||''} · ${b.proc||'계류'}`, m, u:b.link}));
   (m.votes||[]).slice(0,8).forEach(v=>out.push({d:v.dt, k:'표결', t:v.name, s:`${v.r} · 본회의 찬성 ${nf(v.y)} 반대 ${nf(v.n)}`, m, u:v.link, vr:v.r}));
-  (D.quotes||[]).filter(z=>z.c===cd).slice(0,6).forEach(z=>out.push({d:z.d, k:'발언', t:z.s, s:`${z.m}위원회`, m, tg:z.t, q:1}));
+  SAID.filter(z=>z.c===cd).slice(0,6).forEach(z=>out.push({d:z.d, k:'발언', t:z.s, s:`${z.m}위원회`, m, tg:z.t, q:1}));
   ((D.sched||{})[cd]||[]).slice(0,6).forEach(x=>out.push({d:x.d, k:'일정', t:`${x.k} ${x.g}`, s:`${x.s||''} ${x.t||''}`.trim(), m}));
   return out;
 }
@@ -577,7 +582,7 @@ function tagLeaders(ti, limit){
     if(((D.btag||{})[b.no]||[]).includes(ti)) prop[m.cd]=(prop[m.cd]||0)+1;
   }));
   // 발언: 그 주제 태그가 붙은 국정감사 발언
-  (D.quotes||[]).forEach(q=>{
+  SAID.forEach(q=>{
     if((q.t||[]).includes(tagName)) spk[q.c]=(spk[q.c]||0)+1;
   });
   const cds=new Set([...Object.keys(prop), ...Object.keys(spk)]);
@@ -1554,7 +1559,7 @@ function render(){
     const el=document.getElementById('count'); if(!el) return;
     const T={ sess:()=>{ const n2=document.querySelectorAll('#sesmain .brow').length;
                  return n2? nf(n2)+'건' : nf((D.bills||[]).length)+'건'; },
-              qt:()=>nf((D.quotes||[]).length)+'건',
+              qt:()=>nf(SAID.length)+'건',
               quiz:()=>'299명 비교',
               my:()=>nf(list.length)+'명' };
     el.textContent = (T[viewMode] ? T[viewMode]() : nf(list.length)+'명');
@@ -2990,7 +2995,7 @@ var TAG_RANK = (function(){
 /* 태그별 키워드 표시 순서 — 전체 코퍼스 기준으로 1회 확정 (필터에 따라 흔들리지 않게) */
 var KW_ORDER = (function(){
   const per={};
-  (D.quotes||[]).forEach(q=>(q.t||[]).forEach(t=>{
+  SAID.forEach(q=>(q.t||[]).forEach(t=>{
     const m=per[t]=per[t]||{}; (q.kw||[]).forEach(k=>{ m[k]=(m[k]||0)+1; }); }));
   const out={};
   Object.keys(per).forEach(t=>{
@@ -3091,7 +3096,7 @@ qtRender=function(){
   const idxEl=document.getElementById('idx'); if(idxEl) idxEl.innerHTML='';  // 가나다 색인은 의원 목록 전용
   const qEl=document.getElementById('q');
   if(qEl) qEl.placeholder='발언 내용이나 의원 이름을 검색해 보세요';
-  const Q=D.quotes||[];
+  const Q=SAID;
   // 상단 검색창의 입력도 발언 검색에 반영한다
   const kw=((qtQ2||'').trim() || (document.getElementById('q')?.value||'').trim()).toLowerCase();
   // 각 필터를 개별로 끌 수 있게 분리 — facet 카운트는 '자기 필터를 뺀' 결과로 세야 한다
@@ -3155,7 +3160,7 @@ qtRender=function(){
           <h3>말말말</h3>
           <span class="qttot"><b>${nf(Q.length)}</b>건</span>
         </div>
-        <p class="qtlede">국정감사 회의록과 언론 기사 <b>본문</b>에서 가져온 <b>따옴표 안의 발언 원문</b>이에요.</p>
+        <p class="qtlede">국정감사 회의록과 언론 기사 <b>본문</b>에서 가져온 <b>따옴표 안의 발언 원문</b>이에요. 본인 말인지 확실하지 않은 기사 인용은 빼고, 그 의원의 발언 기록에서 따로 보여 드려요.</p>
       </div>
       <div class="frow"><span class="frl">분야</span>
       <div class="grpbar" id="grpbar">
@@ -3965,9 +3970,8 @@ function cmpMemberCol(m3, tab){
       .replace(/항목을 누르면 그 종류만 아래에서 봐요/g,'구성 비율이에요 · 상세는 의원 이름을 눌러 확인하세요');
     else if(tab==='s'){
       const qs2=(D.quotes||[]).filter(z=>z.c===m3.cd).slice(0,6);
-      const who=dgCmpWho(m3,qs2);
-      body = qs2.length? qs2.map((z,zi)=>`
-        <div class="cmq">${who(z,zi)}<p>“${esc(z.s)}”</p>
+      body = qs2.length? qs2.map(z=>`
+        <div class="cmq">${z.src==='언론'&&!UNSURE.has(z)?dgPressWho(m3):''}<p>“${esc(z.s)}”</p>
           <span>${z.src==='언론'? esc(z.ms||'언론'): esc(z.m)+'위 국정감사'} · ${esc(z.d)}</span></div>`).join('')
         : '<div class="empty">수록된 발언이 없어요</div>';
     }
@@ -4603,18 +4607,6 @@ function dgRepFill(x) {
     const sort=sheet.querySelector('[data-dg-rep-bsort]'); if(sort)sort.hidden=!rep.b.length||!!bills?.hidden;
     renderActs(x); dgRepEngineQuotes(); dgPressMount(sheet,x,mine);
   },()=>{ if(showing())sheet.querySelector('[data-dg-rep-slot="speech"]').innerHTML='<p class="note">언론 발언과 대표 발언을 불러오지 못했어요. 창을 닫았다가 다시 열어 주세요.</p>'; });
-}
-// 비교 화면의 언론 발언: 본인 말로 확인된 것에만 이름을 붙인다. 가리는 자료(의원 조각)를 아직 못 받았으면 받은 뒤 다시 그린다.
-function dgCmpWho(m, quotes) {
-  if(m.rep){
-    const unsure=new Set((m.rep.press?.rows||[]).filter(r=>r.why).map(r=>r.i));
-    return (q,i)=>q.src==='언론'&&!unsure.has(i)?dgPressWho(m):'';
-  }
-  if(quotes.some(q=>q.src==='언론'))dgRepFetch(m).then(rep=>{
-    m.rep=rep;
-    if(cmpTab==='s'&&CMP.includes(m.cd)&&document.getElementById('cmpModal').classList.contains('on'))cmpShow();
-  },()=>{});
-  return ()=>'';
 }
 function dgRepEngineQuotes() {
   const grid=sheet.querySelector('.dg-rep-quote-grid'); if(!grid||!CURM)return;
