@@ -6,7 +6,8 @@
    방식은 Business Research Center의 원문 창과 같다(weekly-biz-research: NewsReader.tsx, news-fit.ts, news-slide.ts).
      · 창은 화면 오른쪽 밖에서 들어오고, 보던 화면은 남은 왼쪽으로 모인다. 누른 줄의 높이는 그대로다.
      · 창 크기가 바뀌면 배율만 바꾼다. 주소를 바꾸면 처음부터 다시 받아 읽던 자리를 잃는다.
-     · 언론사가 막아 둔 원문은 우회하지 않는다. 가진 글과 새 창 단추를 보여 준다.
+     · 언론사가 막아 둔 원문은 우회하지 않는다. 그런 링크에는 '새 창' 표시를 달고, 누르면 브라우저가 하던 대로 새 탭에 연다.
+       표를 아직 못 받았을 때 누른 것만 창을 먼저 열고, 창에 띄울 수 없으면 가진 글과 새 창 단추를 보여 준다.
    도감에는 서버가 없어서, 언론사가 허락하는지와 언론사 주소는 미리 확인한 표(press/)에서 읽는다(scripts/build_reader.mjs).
    ══════════════════════════════════════════════════════════════════ */
 (() => {
@@ -75,20 +76,31 @@ function fitPage(room, layout){
   const scale = Math.min(LARGEST/text,across(to),Math.max(LEAST/text,across(head)));
   return {width:Math.max(width,room/scale), scale, start:Math.max(0,from-MARGIN)};
 }
+/* 표에서 찾은 것으로 여는 자리를 정한다. 'side' 오른쪽 창, 'out' 새 탭, '' 아직 모른다.
+   재 봤지만 뜨는지 확인하지 못한 곳(f 2)은 빈 창이 될 수 있어서 새 탭이다. 표에 없는 새 언론사는 창에서 열어 본다 */
+function placeOf(href, hosts, links){
+  const u = parse(href); if(!u) return '';
+  if(Object.hasOwn(OFFICIAL,u.hostname)) return OFFICIAL[u.hostname].f ? 'side' : 'out';
+  const google = u.hostname==='news.google.com';
+  if(!hosts||google&&!links) return '';
+  const url = google ? links[keyOf(GOOGLE.exec(u.pathname)?.[1]||'')] : href;   // 앞에 !가 있으면 그 기사만 막힌 곳이고, 주소로 읽히지 않아 새 탭이 된다
+  if(!url||!frameUrl(url,'')) return 'out';
+  const row = hosts.h[parse(url).hostname]; return row&&row[0]!==1 ? 'out' : 'side';
+}
 const plainPress = e => e.button===0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 /* 화면 폭으로 갈리는 스타일을, 창에 가려진 만큼 좁은 화면으로 읽게 한다 */
 const WIDTH = /\((min|max)-width:\s*([\d.]+)px\)/g;
 const shifted = (query, by) => query.replace(WIDTH,(all,side,n) => `(${side}-width: ${Number(n)+by}px)`);
 
-const rules = {kindOf,frameUrl,keyOf,shardOf,narrowed,pageFor,fitPage,plainPress,shifted};
+const rules = {kindOf,frameUrl,keyOf,shardOf,placeOf,narrowed,pageFor,fitPage,plainPress,shifted};
 if(typeof document==='undefined'){globalThis.DogamReader = {rules}; return;}
 
 /* ---------- 표 ---------- */
 const PATIENCE = 3000;   // 확인이 이보다 늦으면 기다리지 않고 원래 페이지를 연다
 const SETTLED = 4000, LONG = 20000;    // 광고까지 다 받아야 끝나는 페이지가 많다. 이쯤이면 읽을 수 있다. 회의록 전문과 영상은 다 올 때까지 기다린다
-const files = new Map();
+const files = new Map(), got = {};   // got: 다 받은 표. 누르는 순간에 기다리지 않고 읽는다
 function file(name){
-  if(!files.has(name)) files.set(name, fetch(`press/${name}.json?v=${encodeURIComponent(window.LOCAL_V||'')}`).then(r => {if(!r.ok) throw new Error(r.status); return r.json();}).catch(() => {files.delete(name); return null;}));
+  if(!files.has(name)) files.set(name, fetch(`press/${name}.json?v=${encodeURIComponent(window.LOCAL_V||'')}`).then(r => {if(!r.ok) throw new Error(r.status); return r.json();}).then(t => got[name] = t).catch(() => {files.delete(name); return null;}));
   return files.get(name);
 }
 async function lookup(href){
@@ -96,10 +108,36 @@ async function lookup(href){
   if(Object.hasOwn(OFFICIAL,u.hostname)) return {url, row:OFFICIAL[u.hostname]};
   const id = u.hostname==='news.google.com' && GOOGLE.exec(u.pathname)?.[1];
   const key = id && keyOf(id), [table,shard] = await Promise.all([file('hosts'), key && file('g-'+shardOf(key))]);
-  if(id){url = shard?.[key]; if(!url) return {url:href, row:{f:0, google:true}};}
+  if(id){url = shard?.[key]; if(!url) return {url:href, row:{f:0, google:true}}; if(url[0]==='!') return {url:url.slice(1), row:{f:0}};}
   const row = table?.h[new URL(url).hostname];
   return {url, row:row ? {f:row[0], w:row[1], n:row[2]==null ? null : table.r[row[2]], fit:row[3]} : {f:2}};
 }
+
+const shardFor = href => {const u = parse(href), id = u?.hostname==='news.google.com' && GOOGLE.exec(u.pathname)?.[1]; return id ? 'g-'+shardOf(keyOf(id)) : '';};
+const placeNow = href => placeOf(href,got.hosts,got[shardFor(href)]);
+
+/* ---------- '새 창' 표시. 창에 띄울 수 없는 원문은 누르기 전에 알 수 있게 한다 ---------- */
+const asked = new WeakMap();   // 이미 본 링크와 그때의 주소
+const outs = new WeakMap();    // 새 창 표시를 단 링크와 그 주소. 주소를 언론사 것으로 바꾼 뒤에도 새 탭으로 연다
+function tell(a){
+  if(a.querySelector('.rd-out')) return;
+  const tag = a.ownerDocument.createElement('span'); tag.className = 'rd-out'; tag.textContent = '새 창';
+  (a.querySelector('.qxt,.nt,.nt2,.t2')||a).append(' ',tag);
+  const name = a.getAttribute('aria-label'); if(name&&!/새 창/.test(name)) a.setAttribute('aria-label',name+' (새 창)');
+}
+function check(a){
+  const hit = linkOf(a); if(!hit||asked.get(a)===a.href) return;
+  const href = a.href, at = placeNow(href);
+  if(at){
+    asked.set(a,href); if(at!=='out') return;
+    const url = got[shardFor(href)]?.[keyOf(GOOGLE.exec(new URL(href).pathname)?.[1]||'')]; if(url){a.href = url.replace(/^!/,''); asked.set(a,a.href);}   // 언론사 주소를 알면 구글을 거치지 않는다
+    outs.set(a,a.href); tell(a); return;
+  }
+  asked.set(a,href);
+  const need = ['hosts',shardFor(href)].filter(Boolean);
+  Promise.all(need.map(file)).then(t => {asked.delete(a); if(t.every(Boolean)&&a.isConnected) check(a);});
+}
+function mark(node){if(node.nodeType!==1) return; if(node.matches('a[target=_blank]')) check(node); else for(const a of node.querySelectorAll('a[target=_blank]')) check(a);}
 
 /* ---------- 화면 ---------- */
 const root = document.documentElement;
@@ -317,17 +355,22 @@ addEventListener('hashchange',follow,true);
 const linkOf = t => {const a = t?.closest?.('a[href]'); if(!a||a.closest('.reader')||a.target!=='_blank') return null; const kind = kindOf(a.href,a.dataset.rd!==undefined||a.matches(ENGINE_PRESS)); return kind ? [a,kind] : null;};
 const CONTROLS = 'a,button,input,textarea,select,label,summary,dialog,iframe,svg,article,[role],[tabindex],.ui-sheet,.ui-dim,.reader,#dg-chat,[data-reading]';
 const blank = t => Boolean(t?.closest)&&!t.closest(CONTROLS);
+/* reader.css에도 같은 모양이 있다. 엔진 안에는 그 파일이 없다 */
+const OUT_STYLE = '.rd-out{display:inline-block;flex:none;margin-left:4px;padding:0 5px;border:1px solid var(--rule,#ccc);border-radius:4px;color:var(--ink2,#555);font-size:11px;font-weight:500;line-height:16px;letter-spacing:0;white-space:nowrap;text-decoration:none;vertical-align:1px}';
 function attach(doc){
   if(doc.dgReader) return; doc.dgReader = true; let from = null;
   /* 엔진에는 이 화면의 스타일이 없다. 읽는 중 표시만 넣고, 새 창을 뜻하던 화살표를 뺀다 */
-  if(doc!==document) doc.head.append(Object.assign(doc.createElement('style'),{textContent:'a[data-reading]{background:var(--accent-soft,rgb(80 120 200/18%));border-radius:4px}a[href*="record.assembly.go.kr"] .ic-sm{display:none}'}));
+  if(doc!==document) doc.head.append(Object.assign(doc.createElement('style'),{textContent:'a[data-reading]{background:var(--accent-soft,rgb(80 120 200/18%));border-radius:4px}a[href*="record.assembly.go.kr"] .ic-sm{display:none}'+OUT_STYLE}));
   doc.addEventListener('click',e => {
     const hit = plainPress(e)&&!e.defaultPrevented&&linkOf(e.target);
-    if(!hit) return;
+    if(!hit||outs.get(hit[0])===hit[0].href||placeNow(hit[0].href)==='out') return;   // 창에 띄울 수 없는 원문은 브라우저가 새 탭에 연다. 우리가 열면 팝업 차단에 걸린다
     e.preventDefault(); open(describe(...hit),hit[0],e.detail===0);
   },true);
-  /* 원문 링크에 손이 가면 표를 미리 받는다 */
-  for(const type of ['pointerover','focusin','touchstart']) doc.addEventListener(type,e => {const hit = linkOf(e.target); if(hit&&hit[1]==='press') lookup(hit[0].href).catch(() => {});},{passive:true,capture:true});
+  /* 원문 링크가 화면에 생기면 표를 미리 받아 둔다. 표가 있으면 그려지기 전에 표시가 붙어 줄이 흔들리지 않는다.
+     받지 못했으면 손이 갈 때 다시 받는다 */
+  new doc.defaultView.MutationObserver(list => {for(const m of list) for(const n of m.addedNodes) mark(n);}).observe(doc.documentElement,{childList:true,subtree:true});
+  mark(doc.documentElement);
+  for(const type of ['pointerover','focusin','touchstart']) doc.addEventListener(type,e => {const a = e.target?.closest?.('a[target=_blank]'); if(a) check(a);},{passive:true,capture:true});
   /* 창 밖의 빈 곳을 누르면 닫는다. 글자를 고르거나 창에서 끌고 나와 놓은 것은 아니다 */
   doc.addEventListener('pointerdown',e => {from = e.target;},true);
   doc.addEventListener('click',e => {if(now&&!now.leaving&&plainPress(e)&&!e.defaultPrevented&&blank(from)&&blank(e.target)&&!String(doc.defaultView.getSelection())) close();});

@@ -37,6 +37,8 @@ html[data-reader=full] .reader{inset:0;width:auto;box-shadow:none;padding-top:en
 .reader-text>small{display:block;margin-top:14px;color:var(--ink2);font-size:12px;line-height:18px}
 .reader-text>small+p{margin:2px 0 0;color:var(--ink);font-size:16px;line-height:27px}
 .reader .reader-open{display:inline-flex;align-items:center;min-height:44px;margin-top:20px;padding-inline:18px;border-radius:8px;background:var(--accent);color:var(--bg);font-size:15px;font-weight:650;text-decoration:none}
+/* 창에 띄울 수 없는 원문. 누르면 새 탭에 열린다. reader.js의 OUT_STYLE과 같다 */
+.rd-out{display:inline-block;flex:none;margin-left:4px;padding:0 5px;border:1px solid var(--rule);border-radius:4px;color:var(--ink2);font-size:11px;font-weight:500;line-height:16px;letter-spacing:0;white-space:nowrap;text-decoration:none;vertical-align:1px}
 :is(article,li)[data-reading]{background:var(--accent-soft);box-shadow:-8px 0 0 var(--accent-soft),8px 0 0 var(--accent-soft)}
 [data-reading] .mn-article-meta span{color:var(--ink)}
 }
