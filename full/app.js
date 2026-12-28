@@ -847,6 +847,7 @@ function sessMain(){
   if(activeParty) list=list.filter(b=>partyOpposed(b.id, activeParty));
   const kinds=[...new Set(list.map(b=>b.kind))];
   const nAll=list.length, nHot=list.filter(b=>b.c).length;
+  dgSessCount(bq,nAll);
   if(sesFilter==='hot') list=list.filter(b=>b.c);
   else if(sesFilter!=='all') list=list.filter(b=>b.kind===sesFilter);
   list=[...list].sort((a,b)=>(b.dt||'').localeCompare(a.dt||'') || b.n-a.n);
@@ -906,8 +907,10 @@ function toggleVotes(billId){
   const bSum=(D.vsums||{})[billId];
   const bMeta=(D.bills||[]).find(x=>x.id===billId)||null;
   const bHtml=bulletize(bSum, bMeta);
+  queueMicrotask(()=>dgMountVoteStage(box.querySelector("[data-dg-vote-stage]"),bMeta));
   box.innerHTML = `
     ${bHtml?`<div style="margin-bottom:11px">${bHtml}</div>`:''}
+    <div data-dg-vote-stage></div>
     <div class="vsum">
       ${order.map(k=>`<div><b style="color:${VCOL[k]}">${nf(all[k]||0)}</b><i>${VICO[k]} ${VNAME[k]}</i></div>`).join('')}
     </div>
@@ -2837,7 +2840,7 @@ function mergedActs(x, f){
         <span class="tag" style="background:var(--accent);color:#fff">발의</span><span>${esc(b.name)}</span></div>
       <div class="m" data-dg-rep-day="${esc(b.dt||'')}" data-dg-rep-no="${esc(b.no||'')}"><span>${esc(b.dt||'')}</span><span>${esc(b.cmt||'')}</span>
         ${b.proc?`<span class="tag ${/가결|반영/.test(b.proc)?'ok':''}">${esc(b.proc)}</span>`:'<span class="tag">계류</span>'}</div>
-      <div class="expand" id="a${i}">${tagChips(b)}${bulletize(D.sums[b.no], b)}
+      ${dgRepStage(b)}<div class="expand" id="a${i}">${tagChips(b)}${bulletize(D.sums[b.no], b)}
         <div class="lk">${(()=>{const bid2=(b.link||'').split('billId=')[1]||'';
           return bid2&&D.vfull&&D.vfull[bid2]?`<a href="javascript:;" data-gb="${bid2}">299명은 어떻게 투표했을까 →</a>`:'';})()}
         ${b.link?`<a href="${esc(b.link)}" target="_blank" rel="noopener">원문 </a>`:''}
@@ -4557,6 +4560,16 @@ function dgRepLaw(x) {
   }),point);
 }
 function dgRepLawsActive(f) { return f==='발의' || /^[BC]:/u.test(f||''); }
+function dgStageDates(proposed, offsets) {
+  return offsets.map(n=>Number.isSafeInteger(n)?new Date(Date.parse(proposed)+n*864e5).toISOString().slice(0,10):null);
+}
+function dgRepStage(b) {
+  if(!Array.isArray(b.st)||!b.dt||typeof window.billStageHtml!=='function')return '';
+  const id=(b.link||'').match(/[?&]billId=([\w-]+)/u)?.[1];
+  const vote=id&&D.vfull?.[id]?'#/법안/의안/'+encodeURIComponent(id):null;
+  const row={id,t:b.name,d:b.dt,c:b.cmt,r:b.proc,st:dgStageDates(b.dt,b.st)};
+  return '<details class="dg-act-stage"><summary>심사 단계</summary>'+window.billStageHtml(row,{vote})+'</details>';
+}
 function dgRepSpeech(x, my) {
   const point=isDarkNow()?(PC_DARK[x.party]||'#A8ADB8'):(PC[x.party]||'#8b8d93');
   return dgPressSection(x,my,point)+(x.rep?.press?.top.length?'':dgRepBlock('q',dgRepQuoteItems(x,my).slice(0,x.rep?.qTop||0).map(r=>'<details class="dg-rep-card"><summary>'+dgRepBody(r.q.s,dgRepMeeting(r.q),r.labels)+'</summary><div class="dg-rep-context">'+ctxHTML(r.q)+'</div></details>'),point));
@@ -4618,7 +4631,7 @@ function dgBillFind(no) {
 }
 function dgBillState(proc) {
   if(!proc) return '아직 본회의 표결 기록이 없어서 의원별 찬반은 볼 수 없어요. '+(D.meta?.assemblyAt?esc(D.meta.assemblyAt)+'에 모은 자료예요. 그 뒤에':'수집한 뒤에')+' 상태가 바뀌었을 수 있으니 최신 상태는 국회 원문에서 확인해 주세요.';
-  if(/대안반영/.test(proc)) return '내용이 위원회 대안에 반영되면서 이 법안 자체는 본회의 표결 없이 마무리됐어요. 그래서 의원별 찬반이 없어요.';
+  if(/대안반영/.test(proc)) return '내용이 위원회 대안에 담겨 이 법안 자체는 본회의 표결 없이 마무리됐어요. 그래서 의원별 찬반이 없어요.';
   if(/철회/.test(proc)) return '발의한 쪽이 거둬들인 법안이라 본회의 표결을 하지 않았어요.';
   return '처리 결과는 '+esc(proc)+'이고, 의원별 표결 기록은 없어요.';
 }
@@ -4638,6 +4651,43 @@ function toggleBillInfo(title) {
     box.querySelector('[data-bill-member]').onclick=()=>open(m);
   }
   title.setAttribute('aria-expanded',String(box.classList.toggle('on')));
+}
+/* 표결 상세: 의원안 데이터만 core에 두고, 위원장 대안은 기존 의결 기록을 사용한다. */
+let dgStagesPromise;
+function dgVoteStages() {
+  if(window.__DOGAM_BILL_STAGES__)return Promise.resolve(window.__DOGAM_BILL_STAGES__);
+  const v=window.__DOGAM_V__||'';
+  return dgStagesPromise ||= fetch('core.json?v='+encodeURIComponent(v)+'&p=r3').then(r=>{
+    if(!r.ok)throw Error('심사 단계 '+r.status);
+    return r.json();
+  }).then(core=>{
+    if(core.v!==v)throw Error('심사 단계 판 불일치');
+    return core.bs||{};
+  }).catch(e=>{dgStagesPromise=null;throw e;});
+}
+function dgMountVoteStage(node,b){
+  if(!node||!b)return;
+  if(/\(대안\)\s*\([^)]*위원장\)$/u.test(b.name||'')){
+    const when=b.dt?' · <time datetime="'+esc(b.dt)+'">'+esc(b.dt)+'</time>':'';
+    const source='https://likms.assembly.go.kr/bill/billDetail.do?billId='+encodeURIComponent(b.id);
+    node.innerHTML='<div class="bst"><ol class="bst-l" aria-label="심사 단계"><li class="bst-i" data-state="done"><b class="bst-t">처리 결과</b><span class="bst-b">'+esc(b.res||'의결')+when+'</span></li></ol>'
+      +'<p class="bst-n">위원회가 여러 법안을 합쳐 낸 대안이에요. 앞 단계 날짜는 모으지 않아요.</p>'
+      +(/^(원안가결|수정가결|가결)$/.test(b.res)?'<p class="bst-n">정부 이송과 공포 여부는 국회 원문에서 확인해 주세요.</p>':'')
+      +'<p class="bst-f"><a href="'+source+'" target="_blank" rel="noopener" aria-label="국회 원문 (새 창)">국회 원문</a></p></div>';
+    return;
+  }
+  if(typeof window.billStageHtml!=='function')return;
+  dgVoteStages().then(byNo=>{
+    const data=Object.hasOwn(byNo,b.no)&&byNo[b.no];
+    if(!node.isConnected||!Array.isArray(data)||![8,9].includes(data.length))return;
+    const d=data[0], c=data.length===9?data[8]:b.cmt;
+    node.innerHTML=window.billStageHtml({id:b.id,t:b.name,d,c,r:b.res,st:dgStageDates(d,data.slice(1,8))},{vote:null});
+  },()=>{if(node.isConnected)node.innerHTML='<p class="bst-n">심사 단계 자료를 불러오지 못했어요. 다시 열어 주세요.</p>';});
+}
+/* 위쪽 건수는 목록을 다시 그리기 전에 적혀 검색 뒤에도 옛 수가 남는다. 목록과 같은 수로 맞추고, 좁은 화면에서는 검색하는 동안 회기 목록을 접는다 */
+function dgSessCount(q,n){
+  const c=document.getElementById('count'); if(c && viewMode==='sess') c.textContent=nf(q?n:(D.bills||[]).length)+'건';
+  document.getElementById('seswrap')?.classList.toggle('dg-find',!!q);
 }
 /* 화면 아래쪽 법안은 펼친 내용이 가려지므로 제목을 위로 올려 보여 준다 */
 function dgBillReveal(title) {

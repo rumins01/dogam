@@ -563,7 +563,7 @@ const arrows='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-
 function curHash(){let hash=location.hash||'#/';try{return decodeURIComponent(hash);}catch(_){return hash;}}
 const recordRoutes = {
   speech:['누구의 발언',[['asm','국회의원','#/발언'],['head','단체장','#/단체장발언'],['pres','대통령','#/대통령/발언']]],
-  bills:['어디에서 제출한 법안',[['asm','국회','#/법안'],['pres','정부 제출','#/대통령/법안']]],
+  bills:['법안 기록',[['asm','의원 발의','#/법안'],['votes','본회의 표결','#/법안/표결'],['pres','정부 제출','#/대통령/법안']]],
   pledges:['누구의 공약',[['head','단체장','#/공약'],['pres','대통령','#/대통령/공약']]]
 };
 function recordSwitch(kind,current){

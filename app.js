@@ -2040,7 +2040,9 @@ function route0(e){
   setTabs(hsh);
   /* 발언·법안·매칭·지역구 지도는 같은 페이지 안의 엔진으로, 그 밖의 화면에서는 엔진을 숨긴다 */
   /* 의원 카드(홈)·의원 상세·발언·법안·매칭은 정치인 도감 엔진 그대로 */
-  if (/^#\/(발언|법안|내의원)(\/|\?|$)/.test(hsh)){ APP.dataset.native = ''; return renderEngine(location.hash); }
+  /* 법안 첫 화면(#/법안)은 셸이 그리는 개요, 그 아래 주소(표결·회기·의안·쟁점·주제)는 엔진 */
+  var billHome = /^#\/법안\/?(\?.*)?$/.test(hsh);
+  if (!billHome && /^#\/(발언|법안|내의원)(\/|\?|$)/.test(hsh)){ APP.dataset.native = ''; return renderEngine(location.hash); }
   if (typeof hideEngine==='function') hideEngine();
   APP.dataset.native = '1';
   /* 탭: 우리 동네(홈) · 공약 · 경제생활 · 국회의원 · 지도 */
@@ -2050,6 +2052,7 @@ function route0(e){
   if ((m = hsh.match(/^#\/대통령발언(\?.*)?$/))){ location.replace('#/대통령/발언'+(m[1]||'')); return; }
   if ((m = hsh.match(/^#\/대통령(?:\/([^\/?]+))?\/?(?:\?(.*))?$/))) return renderPresident(m[1]||'', m[2]||'');
   if (/^#\/의원(\?|$)/.test(hsh)) return renderAssembly();
+  if (billHome) return renderBills();
   if (/^#\/공약/.test(hsh)) return renderPledges();
   if (/^#\/단체장발언/.test(hsh)) return renderHeadQuotes();
   if ((m = hsh.match(/^#\/성적표(?:\/([^\/?]+))?/))) return fxRoute('report', m[1]);
@@ -2079,6 +2082,12 @@ function renderPresident(sec, query){
   if (window.DogamPresident) return window.DogamPresident.render(APP, sec, query);
   APP.innerHTML = '<div class="skel" style="height:300px"></div>';
   if (document.readyState!=='complete') addEventListener('load', function(){ if (/^#\/대통령(\/|\?|$)/.test(decodeURIComponent(location.hash||''))) route(); }, {once:true});
+}
+/* 법안 개요는 bills.js가 그린다(위와 같은 이유로 기다린다) */
+function renderBills(){
+  if (window.DogamBills) return window.DogamBills.render(APP);
+  APP.innerHTML = '<div class="skel" style="height:300px"></div>';
+  if (document.readyState!=='complete') addEventListener('load', function(){ if (/^#\/법안\/?(\?|$)/.test(decodeURIComponent(location.hash||''))) route(); }, {once:true});
 }
 countVisit();
 window.addEventListener('hashchange', route);

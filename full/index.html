@@ -1962,7 +1962,12 @@ html.dg-summary-sheet.dg-sheet-staged #scrim{opacity:0;transition:none}
 .dg-bill-go :is(button,a){font:inherit;font-size:0.8125rem;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-height:44px;box-sizing:border-box;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center}
 .dg-bill-go :is(button,a):hover{border-color:var(--ink3)}
 .brow .bt[data-no]:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
-</style></head>
+.dg-act-stage{margin-top:3px;min-width:0;color:var(--ink2)}
+.dg-act-stage>summary{min-height:44px;width:fit-content;padding:11px 7px 9px;box-sizing:border-box;cursor:pointer;font-size:0.875rem}
+.dg-act-stage>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:4px}
+[data-dg-vote-stage]:not(:empty){margin:10px 0 14px}
+@media(max-width:760px){#seswrap.dg-find #seslist{display:none}}
+</style><link rel="stylesheet" href="../bill-stage.css?v=1"><script src="../bill-stage.js?v=1" defer></script></head>
 <body>
 <a class="skiplink" href="#grid">본문으로 건너뛰기</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -2267,7 +2272,7 @@ html.dg-summary-sheet.dg-sheet-staged #scrim{opacity:0;transition:none}
     return Promise.all([fetch('core.json?v='+V+'&p=r3'), fetch('p/'+SM+'.json?v='+V+'&p=r3')]).then(function(rs){
       if(!rs[0].ok||!rs[1].ok) throw new Error('조각 '+rs[0].status+'/'+rs[1].status);
       return Promise.all([rs[0].json(), rs[1].json()]);
-    }).then(function(a){ return mergeSlice(EMPTY, a[0], a[1], V, SM); });
+    }).then(function(a){ var data=mergeSlice(EMPTY, a[0], a[1], V, SM); window.__DOGAM_BILL_STAGES__=a[0].bs; return data; });
   }
   var VIEWS={'의원':1,'지역구':1,'법안':1,'발언':1,'매칭':1,'내의원':1}, SMEM=[];
   /* 주소의 의원(코드 또는 이름) → 코드. 동명이인(박지원 2명)은 엔진이 주소에 이름을 쓰므로 지금 조각의 의원을 먼저 고른다 */
@@ -2345,7 +2350,7 @@ html.dg-summary-sheet.dg-sheet-staged #scrim{opacity:0;transition:none}
     getData().then(function(D0){
       window.__DOGAM__=D0;
       bar.style.width='100%'; txt.textContent='화면을 그리고 있어요…';
-      var s=document.createElement('script'); s.src='app.js?v='+V+'&p=cd7';   // 데이터와 같은 버전 — 빼면 구 코드가 새 데이터를 렌더한다
+      var s=document.createElement('script'); s.src='app.js?v='+V+'&p=cd8';   // 데이터와 같은 버전 — 빼면 구 코드가 새 데이터를 렌더한다
       s.onload=function(){ var b=document.getElementById('boot'); if(b) b.remove(); if(window.__SLICE_AFTER__ && SM) window.__SLICE_AFTER__(); sliceRewatch(); if(!SM) sliceResume(); };
       s.onerror=function(){ txt.textContent='화면 코드를 불러오지 못했어요.'; rb.hidden=false; };
       document.body.appendChild(s);

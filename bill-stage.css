@@ -1,0 +1,23 @@
+/* 심사 단계 (2026-12-28). 바깥 화면(--rule)과 국회 엔진(--line)의 색 이름이 달라 여기서 한 번만 잇는다 */
+.bst{--bst-line:var(--rule,var(--line,#d8dad4));--bst-dot:12px;color:var(--ink);font-size:14px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+.bst-l{list-style:none;margin:0;padding:0}
+.bst-i{position:relative;margin:0;padding:0 0 14px 26px}
+.bst-i:last-child{padding-bottom:4px}
+/* 마디: 모양으로 구분한다. 채운 점 = 날짜 있음, 빈 점 = 아직, 점선 점 = 날짜 없음, 네모 = 원안 심사 끝 */
+.bst-i::before{content:"";position:absolute;z-index:1;left:1px;top:5px;width:var(--bst-dot);height:var(--bst-dot);box-sizing:border-box;border:2px solid var(--ink2);border-radius:50%;background:var(--panel)}
+.bst-i[data-state=done]::before{border-color:var(--accent);background:var(--accent)}
+.bst-i[data-state=gap]::before{border-style:dashed}
+.bst-i[data-state=end]::before{border-color:var(--accent);border-radius:2px;background:var(--accent)}
+.bst-i:not(:last-child)::after{content:"";position:absolute;left:6px;top:17px;bottom:-5px;width:2px;background:var(--bst-line)}
+.bst-t{display:block;font-size:14px;font-weight:650;line-height:1.55;color:var(--ink)}
+.bst-t small{margin-inline-start:4px;font-size:13px;font-weight:400;color:var(--ink2)}
+.bst-b{display:block;color:var(--ink2)}
+.bst-d{white-space:nowrap}
+.bst-p{display:block}
+.bst time{font-variant-numeric:tabular-nums}
+.bst-n{margin:6px 0 0;font-size:13px;line-height:1.55;color:var(--ink2)}
+.bst-f{display:flex;flex-wrap:wrap;gap:0 18px;margin:4px 0 0}
+.bst-f a{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-size:14px;font-weight:600;text-decoration:none}
+.bst-f a:hover{text-decoration:underline;text-underline-offset:.2em}
+.bst-f a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+@media(forced-colors:active){.bst-i::before{border-color:CanvasText}.bst-i:is([data-state=done],[data-state=end])::before{background:CanvasText}}
