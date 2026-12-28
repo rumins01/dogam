@@ -230,7 +230,7 @@
 .ma-types {
   display:grid
 }
-.member-assets button.ma-type {
+.member-assets :is(button,div).ma-type {
   display:grid;
   grid-template-columns:32px minmax(0,1fr) 48px minmax(65px,auto) 8px;
   align-items:center;
@@ -243,12 +243,14 @@
   background:transparent;
   color:inherit;
   text-align:left;
-  cursor:pointer;
   font:inherit;
   font-size:13px;
   min-height:44px
 }
-.member-assets button.ma-type-major {
+.member-assets button.ma-type {
+  cursor:pointer
+}
+.member-assets :is(button,div).ma-type-major {
   font-weight:700
 }
 .ma-type small {
@@ -389,7 +391,7 @@
     font-size:10px;
     right:calc(100% + 3px)
   }
-  .member-assets button.ma-type {
+  .member-assets :is(button,div).ma-type {
     gap:8px;
     grid-template-columns:30px minmax(0,1fr) 41px minmax(55px,auto) 7px
   }
@@ -434,21 +436,4 @@
 }
 @container(max-width:340px) {
   .ma-type .as-tile { width:30px; height:30px }
-}
-.gv-cats dt {
-  display:flex;
-  align-items:center;
-  gap:11px
-}
-.gv-cats .pr-dl>div {
-  grid-template-columns:minmax(0,1fr) auto;
-  align-items:center;
-  border-bottom:1px solid var(--rule2)
-}
-.gv-cats dt {
-  color:var(--ink)
-}
-.gv-cats dd {
-  font-weight:700;
-  text-align:right
 }

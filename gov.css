@@ -32,6 +32,11 @@ html[data-ui=app] .gov-list .gv-check{margin-top:8px}
 .gv-p{margin:4px 0 10px;font-size:16px;line-height:1.55}
 .gv-note{margin:8px 0;color:var(--ink2);font-size:14px;line-height:1.6}
 .gv-as{margin:10px 0 0}
+/* 재산: 의원 재산 부품(member-assets.css)을 그대로 쓰고 누르는 높이만 채운다 */
+.gv-asof{margin-bottom:10px}
+.gov-seat .gv-hero{padding-bottom:0}
+.gov-seat .ma-reset{min-height:44px}
+.gov-seat .ma-source summary{padding-block:10px;min-height:44px;box-sizing:border-box}
 .gov-seat .gv-cnt{margin:4px 0 10px}
 .gv-split{margin:22px 0 10px;padding-top:14px;border-top:1px solid var(--rule);color:var(--ink);font-size:15px;font-weight:650;line-height:1.5}
 .gv-none{margin:0}

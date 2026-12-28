@@ -20,7 +20,7 @@ const NOTES = {
 };
 const STALE_DAYS = 30;
 const P = () => window.DogamPresident.parts;
-const {esc, num, day, won, signed, words, matches, mark, block, sub, rows, facts, more, out} = P();
+const {esc, num, day, words, matches, mark, block, sub, rows, more, out} = P();
 
 const portrait = (src, name, big) => src ? UI.ph(src,name,'',big) : `<span class="ui-ph${big?' big':''} gv-ini" aria-hidden="true">${esc(name.slice(0,1))}</span>`;
 const note = text => `<p class="gv-note">${text}</p>`;
@@ -93,13 +93,19 @@ function taskRow(id, x){
   return UI.row({href:'#/대통령/공약?'+new URLSearchParams({q:x.t, at:'task'}), t:esc(x.t), s:esc([x.g, others.length && '함께 맡는 곳 '+others.join(', ')].filter(Boolean).join(' · ')), variant:'compact'});
 }
 const allBills = s => more('#/대통령/법안?'+new URLSearchParams({부처:s.slug}),'정부 제출 법안 전체 보기');
-function assetHead({asset:a, who:w}){
-  return `<p class="pr-big">${won(a.total)}</p>`+(a.kind.includes('정기') && a.diff!=null ? `<p class="pr-diff">1년 새 <b>${signed(a.diff)}</b></p>` : '')
-    +`<p class="pr-meta">${a.at ? day(a.at)+' 기준 · ' : ''}${day(a.pub)} 공개</p>`
+/* 재산은 국회의원 재산 화면(member-assets.js)의 부품으로 그린다. 여기서는 언제, 어느 직위로 낸 신고인지만 덧붙인다 */
+function assetFacts({asset:a, who:w}){
+  return `<p class="pr-meta gv-asof">${a.at ? day(a.at)+' 기준 · ' : ''}${day(a.pub)} ${esc(a.kind)} 공개</p>`
     +(a.same || a.as===w.act ? '' : '<p class="gv-as">'+UI.tag('신고 당시 '+esc(a.as))+'</p>'+note('지금 직위로 신고한 재산은 아직 관보에 없어요.'));
 }
-/* 종류별 소계. 빚은 빼는 돈이라 음수로 적는다 */
-const cats = a => facts(a.cats.filter(c => c[1]).map(([k,n]) => ['<i class="as-tile">'+MemberAssets.icon(k)+'</i>'+esc(k), k==='채무' ? '-'+won(n) : n<10 ? '1만 원 미만' : won(n)]));
+/* 수시 공개에는 1년 전과 견준 값이 없다. 0이나 '변동 없음'으로 적지 않는다 */
+const assetChange = ({diff}) => diff==null ? '1년 새 증감 자료 없음' : diff===0 ? '1년 전 신고와 같음' : '1년 새 '+MemberAssets.money(Math.abs(diff))+(diff>0 ? ' 증가' : ' 감소');
+const assetHero = a => '<div class="member-assets gv-hero">'+MemberAssets.hero(MemberAssets.official(a),{change:assetChange(a), filter:false})+'</div>';
+function drawAssets(host, a){
+  const before = a.items?.some(x => x[5]!=null);
+  MemberAssets.render(host, MemberAssets.official(a), {listed:!!a.items?.length, change:assetChange(a), reasonLabel:before ? '변동 사유' : '비고',
+    recordNote:before ? '항목을 펼치면 종전 금액과 변동 사유를 볼 수 있어요.' : '항목을 펼치면 자세한 신고 내용을 볼 수 있어요.', source:esc(a.src.t)});
+}
 function mpBlock(g){
   const m = g.mp, w = g.who;
   if (m?.st==='now') return block('의원 기록', '<p class="gv-p">지금도 국회의원이에요 · '+esc(m.dist)+'</p>'
@@ -118,7 +124,7 @@ function sources(g){
     (g.qa.length||g.hear.length) && `국회 답변과 인사청문회: 국회 영상회의록, ${day(g.qaTo)}까지. ${NOTES.qa}`,
     g.bills.length && `정부 법안: ${a('https://www.lawmaking.go.kr/','법제처 정부입법현황')}, ${a('https://open.assembly.go.kr/','열린국회정보')}. ${NOTES.bill}`,
     g.tasks.length && `국정과제: ${a('https://www.korea.kr/govVision/index.html','국정과제 책자')}. ${NOTES.task}`,
-    g.asset && `재산: ${a(g.asset.src.u,g.asset.src.t)}. 본인과 신고 대상 가족의 합계이고, 만 원 아래는 버렸어요.`,
+    g.asset && `재산: ${a(g.asset.src.u,g.asset.src.t)}. 본인과 신고 대상 가족의 합계예요.`,
     g.mp?.st==='was' && `의원 시절 표결: ${day(g.mp.vote.from)}부터 ${day(g.mp.vote.to)}까지 국회 본회의 기록이에요.`,
     p ? `사진: ${a(p.u,p.credit)}${p.lic ? ', '+(p.licU ? a(p.licU,p.lic) : esc(p.lic)) : ''}.` : '사진: 이용 조건을 확인한 사진이 없어 비워 두었어요.',
   ];
@@ -136,7 +142,7 @@ function profile(g){
     +meetBlock(g)
     +(g.bills.length ? block('정부 법안', (after.length ? '' : note(startWord(w)+' 뒤에 낸 법안은 아직 없어요.')+sub(startWord(w)+' 전에 낸 법안'))+rows((after.length ? after : g.bills).slice(0,3).map(x => P().govRow(x)).join(''))+more(base+'/법안','법안 모두 보기')) : '')
     +(g.tasks.length ? block('국정과제', rows(g.tasks.slice(0,3).map(x => taskRow(g.id,x)).join(''))+more(base+'/국정과제','국정과제 모두 보기')) : '')
-    +(g.asset ? block('재산', assetHead(g)+more(base+'/재산','재산 모두 보기')) : '')
+    +(g.asset ? block('재산', assetFacts(g)+assetHero(g.asset)+more(base+'/재산','재산 모두 보기')) : '')
     +mpBlock(g)
     +(g.none.length ? block('없는 기록','<dl class="gv-none">'+g.none.map(([k,why]) => `<div><dt>${esc(k)}</dt><dd>${esc(why)}</dd></div>`).join('')+'</dl>') : '');
 }
@@ -168,7 +174,7 @@ const PAGES = {
   국정과제:{title:g => UI.j(g.who.office==='국무총리' ? '국무조정실' : g.who.org,'이','가')+' 맡은 국정과제 '+g.tasks.length+'개',
     html:g => rows(g.tasks.map(x => taskRow(g.id,x)).join(''))+note(NOTES.task)},
   재산:{title:g => g.who.name+' '+roleOf(g.who)+' 재산',
-    html:g => assetHead(g)+sub('종류별 소계')+`<div class="gv-cats">${cats(g.asset)}</div>`+out(g.asset.src.u,'공개 원문 찾기','재산')},
+    html:g => assetFacts(g)+'<div data-assets></div>'+out(g.asset.src.u,'공개 원문 찾기','재산'), after:(root,g) => drawAssets(root.querySelector('[data-assets]'),g.asset)},
   의원시절:{title:g => g.who.name+' '+roleOf(g.who)+' 의원 시절',
     html:g => P().mpPage.html(g), update:(g,q,put) => P().mpPage.update(g,null,q,put)},
 };
@@ -193,6 +199,7 @@ function drawSeat(root, g, sec, query){
   root.dataset.sec = sec; root.setAttribute('aria-label',title); setTitle(title);
   const own = page?.html(g,query)||'';
   root.innerHTML = rail(g,sec)+'<div class="pr-main">'+(page ? (/^<h1/.test(own) ? '' : `<h1 class="ui-h1">${esc(title)}</h1>`)+own : profile(g))+sources(g)+'</div>';
+  page?.after?.(root,g);
   const kinds = KINDS.filter(([k]) => g[k].length);
   wire(root, {path:s.href+(sec ? '/'+sec : ''), query, kind0:kinds[0]?.[0], update(put){
     page?.update?.(g,query,put);

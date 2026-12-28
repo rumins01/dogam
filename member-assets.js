@@ -11,12 +11,28 @@ const MemberAssets = (() => {
   function model({member, slice, assetTypes = {}}) {
     const asset = slice?.add?.assets?.[member.cd];
     if (!asset || member.at == null) return {missing:true, note:member.assetNote || '공개된 재산 자료가 없습니다.'};
-    const categories = assetTypes.categories || [], relations = assetTypes.relations || [];
+    return shape(asset, assetTypes.categories || [], assetTypes.relations || []);
+  }
+  function shape(asset, categories, relations) {
     const composition = (asset.c || []).map(([id,value]) => ({id, label:categories[id] || '기타', value}))
       .filter(item => finite(item.value) && item.value > 0 && !['채무','고지거부'].includes(item.label)).sort((a,b) => b.value - a.value);
     const sum = composition.reduce((total,item) => total + item.value,0);
     return {asset, composition, sum, categories, relations, previous:finite(asset.p), delta:finite(asset.t) && finite(asset.p) ? asset.t - asset.p : null,
       rows:(asset.i || []).map(([category,relation,kind,description,value,previous,reason]) => ({category, relation:relations[relation] || '관계 미상', kind, description, value, previous, reason}))};
+  }
+  /* 총리·장관 자료 {total,diff,cats,items}를 의원 재산과 같은 꼴로 바꾼다. diff가 없으면 종전 순재산도 비워 두고 0으로 채우지 않는다 */
+  function official({total, diff, cats, items}) {
+    const label = name => ALIAS[name] || name, unique = list => [...new Set(list)];
+    const categories = unique([...cats, ...(items || [])].map(([name]) => label(name))), relations = unique((items || []).map(item => item[1]));
+    const sum = list => list.reduce((n,[,value]) => n + value, 0), id = name => categories.indexOf(label(name));
+    const byRelation = new Map();
+    for (const [name,relation,,,value] of items || []) if (finite(value)) byRelation.set(relation, (byRelation.get(relation) || 0) + (name === '채무' ? -value : value));
+    return shape({
+      t:total, p:finite(diff) ? total - diff : null,
+      a:sum(cats.filter(([name]) => name !== '채무')), b:sum(cats.filter(([name]) => name === '채무')),
+      c:cats.map(([name,value]) => [id(name),value]), r:[...byRelation].map(([name,value]) => [relations.indexOf(name),value]),
+      i:(items || []).map(([name,relation,...rest]) => [id(name),relations.indexOf(relation),...rest])
+    }, categories, relations);
   }
   function waterfall({a:gross, b:debt, t:net}) {
     if (![gross, debt, net].every(finite) || gross < 0 || debt < 0 || gross - debt !== net) return null;
@@ -57,75 +73,90 @@ const MemberAssets = (() => {
   /* 관보는 같은 종류를 조금 다르게 적는다 */
   const ALIAS = {'금 및 백금':'금·백금', '합명·합자·유한회사 출자지분':'출자지분', '골동품 및 예술품':'골동품·예술품'};
   const icon = label => `<svg class="as-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[label] || ICONS[ALIAS[label]] || ICONS['기타']}</svg>`;
-  return {escape, exact, money, model, waterfall, icon, ICONS};
+  const amount = value => `<span title="${escape(exact(value))}">${escape(money(value))}</span>`;
+
+  /* 순재산, 증감, 총자산·채무·순재산 그래프. filter를 끄면 채무를 눌러 내역을 고르지 않는다(내역이 없거나 요약일 때) */
+  function hero({asset:a, categories, delta}, {change, filter = true}) {
+    const chart = waterfall(a);
+    const debtCategory = categories.indexOf('채무');
+    const stages = [
+      {value:a.a, label:'총자산', type:'gross'},
+      {value:finite(a.b) ? -a.b : a.b, label:'채무', type:'debt'},
+      {value:a.t, label:'순재산', type:'net'}
+    ].map(({value, label, type}, index) => {
+      const step = chart?.steps[index];
+      const isDebt = type === 'debt' && debtCategory !== -1 && filter;
+      const mark = step ? `<span class="ma-waterfall-plot" aria-hidden="true">
+        <i class="ma-waterfall-bar${step.height === '0.0000%' ? ' is-zero' : ''}" style="bottom:${step.bottom};height:${step.height}"></i>
+        ${type === 'net' ? '' : `<i class="ma-waterfall-link" style="bottom:${step.link}"></i>`}
+        </span>` : '';
+      const key = `<span class="ma-waterfall-key"><span>${icon(label)}${label}${isDebt ? ' <i aria-hidden="true">›</i>' : ''}</span><strong>${amount(value)}</strong></span>`;
+      return isDebt
+        ? `<button type="button" class="ma-waterfall-step ma-debt ma-debt-filter" data-category="${debtCategory}" aria-label="채무 ${escape(exact(a.b))} 신고 내역" aria-pressed="false">${mark}${key}</button>`
+        : `<div class="ma-waterfall-step ma-${type}">${mark}${key}</div>`;
+    }).join('');
+    return `<section class="ma-hero" aria-label="총자산, 채무, 순재산">
+    <header class="ma-head"><div><p class="ma-eyebrow">신고 순재산 · 가족 합산</p><h3>${amount(a.t)}</h3></div><div class="ma-change"><strong>${escape(change)}</strong>${finite(a.p) && delta !== 0 ? `<span>종전 신고 ${amount(a.p)}</span>` : ''}</div></header>
+    <div class="ma-waterfall${chart ? ' has-plot' : ''}">
+      ${chart ? `<div class="ma-waterfall-axis" aria-hidden="true"><i style="bottom:${chart.zero}"><span>0원</span></i></div>` : ''}
+      ${stages}
+    </div>
+    <p class="ma-hero-note">${!chart ? '합계를 잇는 그래프에 필요한 자료를 확인할 수 없어 신고 금액만 표시했어요.' : a.t < 0 ? '채무가 총자산보다 많아 순재산이 0원 아래로 내려갑니다.' : '총자산에서 채무를 빼면 순재산이 됩니다.'}</p>
+    </section>`;
+  }
+  /* 재산 화면 전체. 의원과 총리·장관이 함께 쓴다. 신고 내역이 없는 자료는 종류별 목록까지만 그린다 */
+  function render(host, data, {change, recordNote, reasonLabel = '변동 사유', source, link = '', listed = true}) {
+    const {asset:a, composition, sum, rows, categories, relations} = data;
+    host.classList.add('member-assets');
+    /* 색은 큰 것부터 다섯 가지. 그 뒤는 한 색으로 묶어 같은 색이 다른 종류에 되풀이되지 않게 한다 */
+    const tone = index => 'ma-k'+Math.min(index,5);
+    const share = value => (value / sum * 100).toLocaleString('ko-KR', {maximumFractionDigits:1}) + '%';
+    host.innerHTML = `${hero(data, {change, filter:listed})}
+    <section class="ma-section ma-assets"><div class="ma-section-title"><h4>종류별 자산</h4><span>채무 제외</span></div>
+      ${composition.length ? `<div class="ma-composition" aria-hidden="true">${composition.map((item,index)=>`<span class="${tone(index)}" style="width:${item.value/sum*100}%" title="${escape(item.label)} ${escape(exact(item.value))}">${icon(item.label)}</span>`).join('')}</div><div class="ma-types">${composition.map((item,index)=>`<${listed ? `button type="button"` : 'div'} class="ma-type${index === 0 ? ' ma-type-major' : ''}"${listed ? ` data-category="${item.id}" aria-pressed="false"` : ''}><i class="as-tile ${tone(index)}">${icon(item.label)}</i><span>${escape(item.label)}</span><small>${share(item.value)}</small><strong>${amount(item.value)}</strong><span aria-hidden="true">${listed ? '›' : ''}</span></${listed ? 'button' : 'div'}>`).join('')}</div>` : '<p class="ma-explain">자산 종류별 자료가 없습니다.</p>'}
+    </section>
+    ${listed ? `<section class="ma-section ma-records"><div class="ma-section-title"><h4 data-record-title tabindex="-1">신고 내역 ${rows.length}건</h4><button type="button" class="ma-reset" hidden>전체 보기</button></div><p class="ma-explain">${escape(recordNote)}</p><div class="ma-record-list"></div></section>` : ''}
+    <details class="ma-source"><summary>${a.r?.length ? '명의별 합계 · ' : ''}자료 기준</summary><dl>${(a.r || []).map(([id,value])=>`<div><dt>${escape(relations[id] || '관계 미상')}</dt><dd>${amount(value)}</dd></div>`).join('')}</dl><p>본인과 신고 대상 가족의 순재산을 합산했습니다. 고지거부 항목은 공개 금액에 포함되지 않습니다.</p><p>${source}</p><p>금액은 원자료의 천원을 억·만 단위로 반올림했습니다. ${listed ? '신고 내역에서 천원 단위 원래 금액을 확인할 수 있어요.' : ''}</p>${link}</details>`;
+    if (!listed) return;
+    let selected = null;
+    const list = host.querySelector('.ma-record-list');
+    const recordTitle = host.querySelector('[data-record-title]');
+    function drawRecords() {
+      const visible = selected === null ? rows : rows.filter(row => row.category === selected);
+      recordTitle.textContent = `${selected === null ? '신고 내역' : categories[selected] || '기타'} ${visible.length}건`;
+      host.querySelector('.ma-reset').hidden = selected === null;
+      host.querySelectorAll('[data-category]').forEach(button => button.setAttribute('aria-pressed',String(Number(button.dataset.category) === selected)));
+      list.innerHTML = visible.length ? visible.map(row => `<details class="ma-record"><summary><i class="as-tile">${icon(categories[row.category])}</i><span><small>${escape(row.relation)} · ${escape(categories[row.category] || '기타')}</small><b>${escape(row.kind || categories[row.category] || '신고 항목')}</b></span><strong>${amount(row.value)}</strong></summary><div class="ma-record-body"><p>${escape(row.description || '세부 설명 없음')}</p><dl><div><dt>현재 신고</dt><dd>${escape(exact(row.value))}</dd></div><div><dt>종전 신고</dt><dd>${escape(exact(row.previous))}</dd></div></dl>${row.reason ? `<p>${escape(reasonLabel)} · ${escape(row.reason)}</p>` : ''}</div></details>`).join('') : '<p class="ma-explain">이 종류의 세부 내역이 없습니다.</p>';
+    }
+    host.querySelectorAll('[data-category]').forEach(button => button.addEventListener('click', () => {
+      selected = selected === Number(button.dataset.category) ? null : Number(button.dataset.category);
+      drawRecords();
+      recordTitle.focus({preventScroll:true});
+      host.querySelector('.ma-records').scrollIntoView({block:'start',behavior:'auto'});
+    }));
+    host.querySelector('.ma-reset').addEventListener('click', () => {
+      selected = null;
+      drawRecords();
+      recordTitle.focus({preventScroll:true});
+    });
+    drawRecords();
+  }
+  return {escape, exact, money, amount, model, official, waterfall, icon, ICONS, hero, render};
 })();
 
 async function renderMemberAssets(host, options) {
-  const {escape:e, exact, money, model, waterfall, icon} = MemberAssets;
+  const {escape:e, money, model, render} = MemberAssets;
   const data = model(options);
   host.classList.add('member-assets');
   if (data.missing) {
     host.innerHTML = `<div class="ma-empty"><h3>공개된 재산 자료가 없어요</h3><p>${e(data.note)}</p><p>자료가 없는 경우는 재산 0원과 다릅니다.</p></div>`;
     return;
   }
-  const {asset:a, composition, sum, rows, categories, relations, delta} = data;
-  const chart = waterfall(a);
-  const amount = value => `<span title="${e(exact(value))}">${e(money(value))}</span>`;
-  const change = delta === null ? '종전 신고 자료 없음' : delta === 0 ? '종전 신고와 같음' : `종전보다 ${money(Math.abs(delta))} ${delta > 0 ? '증가' : '감소'}`;
-  const meta = options.meta?.ameta || options.meta || {};
-  const debtCategory = categories.indexOf('채무');
-  const stages = [
-    {value:a.a, label:'총자산', type:'gross'},
-    {value:Number.isFinite(a.b) ? -a.b : a.b, label:'채무', type:'debt'},
-    {value:a.t, label:'순재산', type:'net'}
-  ].map(({value, label, type}, index) => {
-    const step = chart?.steps[index];
-    const isDebt = type === 'debt' && debtCategory !== -1;
-    const mark = step ? `<span class="ma-waterfall-plot" aria-hidden="true">
-      <i class="ma-waterfall-bar${step.height === '0.0000%' ? ' is-zero' : ''}" style="bottom:${step.bottom};height:${step.height}"></i>
-      ${type === 'net' ? '' : `<i class="ma-waterfall-link" style="bottom:${step.link}"></i>`}
-      </span>` : '';
-    const key = `<span class="ma-waterfall-key"><span>${icon(label)}${label}${isDebt ? ' <i aria-hidden="true">›</i>' : ''}</span><strong>${amount(value)}</strong></span>`;
-    return isDebt
-      ? `<button type="button" class="ma-waterfall-step ma-debt ma-debt-filter" data-category="${debtCategory}" aria-label="채무 ${e(exact(a.b))} 신고 내역" aria-pressed="false">${mark}${key}</button>`
-      : `<div class="ma-waterfall-step ma-${type}">${mark}${key}</div>`;
-  }).join('');
-  /* 색은 큰 것부터 다섯 가지. 그 뒤는 한 색으로 묶어 같은 색이 다른 종류에 되풀이되지 않게 한다 */
-  const tone = index => 'ma-k'+Math.min(index,5);
-  const share = value => (value / sum * 100).toLocaleString('ko-KR', {maximumFractionDigits:1}) + '%';
-  host.innerHTML = `<section class="ma-hero" aria-label="총자산, 채무, 순재산">
-    <header class="ma-head"><div><p class="ma-eyebrow">신고 순재산 · 가족 합산</p><h3>${amount(a.t)}</h3></div><div class="ma-change"><strong>${e(change)}</strong>${Number.isFinite(a.p) && delta !== 0 ? `<span>종전 신고 ${amount(a.p)}</span>` : ''}</div></header>
-    <div class="ma-waterfall${chart ? ' has-plot' : ''}">
-      ${chart ? `<div class="ma-waterfall-axis" aria-hidden="true"><i style="bottom:${chart.zero}"><span>0원</span></i></div>` : ''}
-      ${stages}
-    </div>
-    <p class="ma-hero-note">${!chart ? '합계를 잇는 그래프에 필요한 자료를 확인할 수 없어 신고 금액만 표시했어요.' : a.t < 0 ? '채무가 총자산보다 많아 순재산이 0원 아래로 내려갑니다.' : '총자산에서 채무를 빼면 순재산이 됩니다.'}</p>
-    </section>
-    <section class="ma-section ma-assets"><div class="ma-section-title"><h4>종류별 자산</h4><span>채무 제외</span></div>
-      ${composition.length ? `<div class="ma-composition" aria-hidden="true">${composition.map((item,index)=>`<span class="${tone(index)}" style="width:${item.value/sum*100}%" title="${e(item.label)} ${e(exact(item.value))}">${icon(item.label)}</span>`).join('')}</div><div class="ma-types">${composition.map((item,index)=>`<button type="button" class="ma-type${index === 0 ? ' ma-type-major' : ''}" data-category="${item.id}" aria-pressed="false"><i class="as-tile ${tone(index)}">${icon(item.label)}</i><span>${e(item.label)}</span><small>${share(item.value)}</small><strong>${amount(item.value)}</strong><span aria-hidden="true">›</span></button>`).join('')}</div>` : '<p class="ma-explain">자산 종류별 자료가 없습니다.</p>'}
-    </section>
-    <section class="ma-section ma-records"><div class="ma-section-title"><h4 data-record-title tabindex="-1">신고 내역 ${rows.length}건</h4><button type="button" class="ma-reset" hidden>전체 보기</button></div><p class="ma-explain">항목을 펼치면 종전 금액과 변동 사유를 볼 수 있어요.</p><div class="ma-record-list"></div></section>
-    <details class="ma-source"><summary>명의별 합계 · 자료 기준</summary><dl>${(a.r || []).map(([id,value])=>`<div><dt>${e(relations[id] || '관계 미상')}</dt><dd>${amount(value)}</dd></div>`).join('')}</dl><p>본인과 신고 대상 가족의 순재산을 합산했습니다. 고지거부 항목은 공개 금액에 포함되지 않습니다.</p><p>${e(meta.src || '국회공보 재산 공개 자료')}<br>${e(meta.by || '')}</p><p>금액은 원자료의 천원을 억·만 단위로 반올림했습니다. 신고 내역에서 천원 단위 원래 금액을 확인할 수 있어요.</p><a href="full/p/${encodeURIComponent(options.member.cd)}.json" target="_blank" rel="noopener">수록 데이터 보기 ↗</a></details>`;
-  let selected = null;
-  const list = host.querySelector('.ma-record-list');
-  const recordTitle = host.querySelector('[data-record-title]');
-  function drawRecords() {
-    const visible = selected === null ? rows : rows.filter(row => row.category === selected);
-    recordTitle.textContent = `${selected === null ? '신고 내역' : categories[selected] || '기타'} ${visible.length}건`;
-    host.querySelector('.ma-reset').hidden = selected === null;
-    host.querySelectorAll('[data-category]').forEach(button => button.setAttribute('aria-pressed',String(Number(button.dataset.category) === selected)));
-    list.innerHTML = visible.length ? visible.map(row => `<details class="ma-record"><summary><i class="as-tile">${icon(categories[row.category])}</i><span><small>${e(row.relation)} · ${e(categories[row.category] || '기타')}</small><b>${e(row.kind || categories[row.category] || '신고 항목')}</b></span><strong>${amount(row.value)}</strong></summary><div class="ma-record-body"><p>${e(row.description || '세부 설명 없음')}</p><dl><div><dt>현재 신고</dt><dd>${e(exact(row.value))}</dd></div><div><dt>종전 신고</dt><dd>${e(exact(row.previous))}</dd></div></dl>${row.reason ? `<p>변동 사유 · ${e(row.reason)}</p>` : ''}</div></details>`).join('') : '<p class="ma-explain">이 종류의 세부 내역이 없습니다.</p>';
-  }
-  host.querySelectorAll('[data-category]').forEach(button => button.addEventListener('click', () => {
-    selected = selected === Number(button.dataset.category) ? null : Number(button.dataset.category);
-    drawRecords();
-    recordTitle.focus({preventScroll:true});
-    host.querySelector('.ma-records').scrollIntoView({block:'start',behavior:'auto'});
-  }));
-  host.querySelector('.ma-reset').addEventListener('click', () => {
-    selected = null;
-    drawRecords();
-    recordTitle.focus({preventScroll:true});
+  const {delta} = data, meta = options.meta?.ameta || options.meta || {};
+  render(host, data, {
+    change:delta === null ? '종전 신고 자료 없음' : delta === 0 ? '종전 신고와 같음' : `종전보다 ${money(Math.abs(delta))} ${delta > 0 ? '증가' : '감소'}`,
+    recordNote:'항목을 펼치면 종전 금액과 변동 사유를 볼 수 있어요.',
+    source:`${e(meta.src || '국회공보 재산 공개 자료')}<br>${e(meta.by || '')}`,
+    link:`<a href="full/p/${encodeURIComponent(options.member.cd)}.json" target="_blank" rel="noopener">수록 데이터 보기 ↗</a>`
   });
-  drawRecords();
 }
