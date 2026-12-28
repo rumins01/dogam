@@ -158,6 +158,16 @@
   color:var(--ma-blue);
   font-weight:750
 }
+.ma-waterfall-key>span {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:4px
+}
+.ma-waterfall-key .as-ic {
+  width:18px;
+  height:18px
+}
 .ma-waterfall-key strong {
   color:var(--ink,#17202c);
   letter-spacing:-.035em;
@@ -203,14 +213,18 @@
 .ma-composition {
   display:flex;
   width:100%;
-  height:16px;
-  border-radius:4px;
+  height:36px;
+  border-radius:8px;
   overflow:hidden;
   margin:0 0 10px
 }
 .ma-composition span {
+  display:grid;
+  place-items:center;
   flex:none;
+  container-type:inline-size;
   background:var(--ma-color);
+  color:var(--ma-on);
   box-shadow:inset -1px 0 color-mix(in srgb, var(--panel,#fff) 65%, transparent)
 }
 .ma-types {
@@ -218,11 +232,11 @@
 }
 .member-assets button.ma-type {
   display:grid;
-  grid-template-columns:8px minmax(0,1fr) 48px minmax(65px,auto) 8px;
+  grid-template-columns:32px minmax(0,1fr) 48px minmax(65px,auto) 8px;
   align-items:center;
-  gap:9px;
+  gap:11px;
   width:100%;
-  padding:11px 4px;
+  padding:9px 4px;
   border:0;
   border-bottom:1px solid var(--rule2,#edf0f3);
   border-radius:0;
@@ -236,12 +250,6 @@
 }
 .member-assets button.ma-type-major {
   font-weight:700
-}
-.ma-type i {
-  width:7px;
-  height:7px;
-  border-radius:50%;
-  background:var(--ma-color)
 }
 .ma-type small {
   text-align:right;
@@ -287,15 +295,15 @@
 .ma-record summary {
   cursor:pointer;
   display:flex;
-  gap:15px;
+  gap:12px;
   align-items:center;
-  justify-content:space-between;
-  padding:13px 0;
+  padding:11px 0;
   list-style:none
 }
 .ma-record summary>span {
   display:grid;
-  gap:5px;
+  flex:1;
+  gap:4px;
   min-width:0
 }
 .ma-record summary small {
@@ -382,7 +390,65 @@
     right:calc(100% + 3px)
   }
   .member-assets button.ma-type {
-    gap:7px;
-    grid-template-columns:7px minmax(0,1fr) 41px minmax(55px,auto) 7px
+    gap:8px;
+    grid-template-columns:30px minmax(0,1fr) 41px minmax(55px,auto) 7px
   }
+}
+
+/* 재산 종류 픽토그램. 의원 재산과 총리·장관 재산이 같이 쓴다 */
+.as-ic {
+  display:block;
+  flex:none;
+  width:20px;
+  height:20px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.7;
+  stroke-linecap:round;
+  stroke-linejoin:round
+}
+.as-ic .d {
+  fill:currentColor;
+  fill-opacity:.24;
+  stroke:none
+}
+.as-tile {
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:32px;
+  height:32px;
+  border-radius:9px;
+  background:var(--ma-color,color-mix(in srgb,var(--ink2) 14%,var(--panel)));
+  color:var(--ma-on,var(--ink))
+}
+.ma-k0 { --ma-color:var(--ma-c0); --ma-on:var(--panel) }
+.ma-k1 { --ma-color:var(--ma-c1); --ma-on:var(--panel) }
+.ma-k2 { --ma-color:var(--ma-c2); --ma-on:var(--ink) }
+.ma-k3 { --ma-color:var(--ma-c3); --ma-on:var(--ink) }
+.ma-k4 { --ma-color:var(--ma-c4); --ma-on:var(--ink) }
+.ma-k5 { --ma-color:var(--ma-c5); --ma-on:var(--ink) }
+/* 막대 칸이 좁으면 그림을 빼고 색만 둔다 */
+@container(max-width:27px) {
+  .ma-composition .as-ic { display:none }
+}
+@container(max-width:340px) {
+  .ma-type .as-tile { width:30px; height:30px }
+}
+.gv-cats dt {
+  display:flex;
+  align-items:center;
+  gap:11px
+}
+.gv-cats .pr-dl>div {
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  border-bottom:1px solid var(--rule2)
+}
+.gv-cats dt {
+  color:var(--ink)
+}
+.gv-cats dd {
+  font-weight:700;
+  text-align:right
 }

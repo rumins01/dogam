@@ -99,7 +99,7 @@ function assetHead({asset:a, who:w}){
     +(a.same || a.as===w.act ? '' : '<p class="gv-as">'+UI.tag('신고 당시 '+esc(a.as))+'</p>'+note('지금 직위로 신고한 재산은 아직 관보에 없어요.'));
 }
 /* 종류별 소계. 빚은 빼는 돈이라 음수로 적는다 */
-const cats = a => facts(a.cats.filter(c => c[1]).map(([k,n]) => [esc(k), k==='채무' ? '-'+won(n) : n<10 ? '1만 원 미만' : won(n)]));
+const cats = a => facts(a.cats.filter(c => c[1]).map(([k,n]) => ['<i class="as-tile">'+MemberAssets.icon(k)+'</i>'+esc(k), k==='채무' ? '-'+won(n) : n<10 ? '1만 원 미만' : won(n)]));
 function mpBlock(g){
   const m = g.mp, w = g.who;
   if (m?.st==='now') return block('의원 기록', '<p class="gv-p">지금도 국회의원이에요 · '+esc(m.dist)+'</p>'
@@ -168,7 +168,7 @@ const PAGES = {
   국정과제:{title:g => UI.j(g.who.office==='국무총리' ? '국무조정실' : g.who.org,'이','가')+' 맡은 국정과제 '+g.tasks.length+'개',
     html:g => rows(g.tasks.map(x => taskRow(g.id,x)).join(''))+note(NOTES.task)},
   재산:{title:g => g.who.name+' '+roleOf(g.who)+' 재산',
-    html:g => assetHead(g)+sub('종류별 소계')+cats(g.asset)+out(g.asset.src.u,'공개 원문 찾기','재산')},
+    html:g => assetHead(g)+sub('종류별 소계')+`<div class="gv-cats">${cats(g.asset)}</div>`+out(g.asset.src.u,'공개 원문 찾기','재산')},
   의원시절:{title:g => g.who.name+' '+roleOf(g.who)+' 의원 시절',
     html:g => P().mpPage.html(g), update:(g,q,put) => P().mpPage.update(g,null,q,put)},
 };
