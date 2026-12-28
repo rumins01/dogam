@@ -2042,7 +2042,9 @@ function route0(e){
   /* 의원 카드(홈)·의원 상세·발언·법안·매칭은 정치인 도감 엔진 그대로 */
   /* 법안 첫 화면(#/법안)은 셸이 그리는 개요, 그 아래 주소(표결·회기·의안·쟁점·주제)는 엔진 */
   var billHome = /^#\/법안\/?(\?.*)?$/.test(hsh);
-  if (!billHome && /^#\/(발언|법안|내의원)(\/|\?|$)/.test(hsh)){ APP.dataset.native = ''; return renderEngine(location.hash); }
+  /* 발언 첫 화면(#/발언)은 네 직책을 모은 speech.js, 국회의원만 자세히 보는 화면은 #/국회의원발언(엔진) */
+  if (/^#\/발언\/./.test(hsh)){ location.replace('#/국회의원발언'+(location.hash.indexOf('?')<0 ? '' : location.hash.slice(location.hash.indexOf('?')))); return; }
+  if (!billHome && /^#\/(국회의원발언|법안|내의원)(\/|\?|$)/.test(hsh)){ APP.dataset.native = ''; return renderEngine(location.hash); }
   if (typeof hideEngine==='function') hideEngine();
   APP.dataset.native = '1';
   /* 탭: 우리 동네(홈) · 공약 · 경제생활 · 국회의원 · 지도 */
@@ -2054,6 +2056,7 @@ function route0(e){
   if ((m = hsh.match(/^#\/정부\/(대통령|법안)(\/[^?]*)?(\?.*)?$/))){ location.replace(m[1]==='법안' ? '#/대통령/법안'+(m[3]||'') : '#/대통령'+(m[2]||'').replace(/\/$/,'')+(m[3]||'')); return; }
   if ((m = hsh.match(/^#\/정부(?:\/([^\/?]+))?(?:\/([^\/?]+))?\/?(?:\?(.*))?$/))) return renderGov(m[1]||'', m[2]||'', m[3]||'');
   if (/^#\/의원(\?|$)/.test(hsh)) return renderAssembly();
+  if ((m = hsh.match(/^#\/발언\/?(?:\?(.*))?$/))) return renderSpeech(m[1]||'');
   if (billHome) return renderBills();
   if (/^#\/공약/.test(hsh)) return renderPledges();
   if (/^#\/단체장발언/.test(hsh)) return renderHeadQuotes();
@@ -2090,6 +2093,12 @@ function renderGov(slug, sec, query){
   if (window.DogamGov) return window.DogamGov.render(APP, slug, sec, query);
   APP.innerHTML = '<div class="skel" style="height:300px"></div>';
   if (document.readyState!=='complete') addEventListener('load', function(){ if (/^#\/정부(\/|\?|$)/.test(decodeURIComponent(location.hash||''))) route(); }, {once:true});
+}
+/* 발언 모아 보기는 speech.js가 그린다. 카드와 검색 부품은 president.js 것을 쓴다 */
+function renderSpeech(query){
+  if (window.DogamSpeech && window.DogamPresident && window.DogamGov) return window.DogamSpeech.render(APP, query);
+  APP.innerHTML = '<div class="skel" style="height:300px"></div>';
+  if (document.readyState!=='complete') addEventListener('load', function(){ if (/^#\/발언\/?(\?|$)/.test(decodeURIComponent(location.hash||''))) route(); }, {once:true});
 }
 /* 법안 개요는 bills.js가 그린다(위와 같은 이유로 기다린다) */
 function renderBills(){

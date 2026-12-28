@@ -4,7 +4,7 @@
    app.js의 공용 함수(esc, fmtWon, pct, partyTag, avatar, loadNation, GRADE_FILL, D, APP)를 쓴다. */
 var LOCAL = null;
 var ENGINE_URL = 'full/?embed=1';   /* 발언·법안·매칭·지역구 지도 엔진 (옛 도감 앱을 머리말 없이 이 페이지 안에 띄운다) */
-var LOCAL_V = 121;
+var LOCAL_V = 122;
 var LOCAL_P = null;
 function loadLocalFile(name){
   return fetch('local/'+name+'?v='+LOCAL_V).then(response=>{
@@ -432,7 +432,7 @@ function memberTab(x, tab, M){
       h += '<div class="muted tn" style="font-size:12.5px; margin-top:8px">'+esc(q.d)+' · '+(q.src==='감사'?esc(q.m)+' 국정감사':esc(q.ms||'언론'))+((q.t||[]).length?' · '+q.t.map(function(t){ return '#'+esc(t); }).join(' '):'')+(q.u?' · <a class="lk" href="'+esc(q.u)+'" target="_blank" rel="noopener">'+esc(q.mt||'기사 원문')+'↗</a>':'')+'</div></div>';
     });
     h += (qs.length?'':'<p class="muted">모은 발언이 없어요.</p>')+'</div>';
-    h += '<p class="fine">국정감사 발언은 의원당 최대 40건까지 모았어요. 언론 발언은 인용문에서 가장 가까운 이름이 이 의원일 때만 넣었어요. 전체 발언을 주제별로 보려면 <a class="lk" href="#/발언?q='+encodeURIComponent(x.name)+'">발언 화면에서 이 의원 찾기</a>.</p></section>';
+    h += '<p class="fine">국정감사 발언은 의원당 최대 40건까지 모았어요. 언론 발언은 인용문에서 가장 가까운 이름이 이 의원일 때만 넣었어요. 전체 발언을 주제별로 보려면 <a class="lk" href="#/국회의원발언?q='+encodeURIComponent(x.name)+'">발언 화면에서 이 의원 찾기</a>.</p></section>';
     setTimeout(function(){
       var bar = document.getElementById('qsrc'); if (!bar) return;
       bar.addEventListener('click', function(e){ var b2=e.target.closest('button'); if(!b2) return;
@@ -474,7 +474,11 @@ function memberTab(x, tab, M){
 
 /* ---------- 발언·법안·매칭·지역구 지도: 같은 페이지 안의 엔진 ---------- */
 var ENG = {frame:null, ready:false, mute:false};
-var ENGINE_RE = /^#\/(의원|발언|법안|내의원)(\/|\?|$)/;   /* 표결 매칭은 새 화면(renderMatch) */   /* 의원 카드·의원 상세·발언·법안·매칭은 정치인 도감 엔진 그대로. 지역구 지도는 합친 지도(renderMap) */
+/* 엔진 안의 발언 주소(#/발언)는 바깥에서 #/국회의원발언이다. 바깥 #/발언은 네 직책을 모은 화면(speech.js) */
+var engineInner = function(h){ return decodeHash(h).replace(/^#\/국회의원발언(?=\/|\?|$)/, '#/발언'); };
+var engineOuter = function(h){ return decodeHash(h).replace(/^#\/발언(?=\/|\?|$)/, '#/국회의원발언'); };
+function decodeHash(h){ var at = String(h||'').indexOf('?'), p = at<0 ? String(h||'') : h.slice(0,at); try{ p = decodeURIComponent(p); }catch(e){} return p+(at<0 ? '' : h.slice(at)); }
+var ENGINE_RE = /^#\/(의원|국회의원발언|법안|내의원)(\/|\?|$)/;   /* 표결 매칭은 새 화면(renderMatch) */   /* 의원 카드·의원 상세·발언·법안·매칭은 정치인 도감 엔진 그대로. 지역구 지도는 합친 지도(renderMap) */
 function engineHost(){
   var host = document.getElementById('engHost');
   if (!host){
@@ -512,7 +516,7 @@ function engineTheme(){
     var t = document.documentElement.getAttribute('data-theme');
     if (t) r.setAttribute('data-theme', t); else r.removeAttribute('data-theme');
     var route = decodeURIComponent(location.hash || '');
-    var record = !ENG.sheet && /^#\/(법안|발언)(\/|\?|$)/.test(route);
+    var record = !ENG.sheet && /^#\/(법안|국회의원발언)(\/|\?|$)/.test(route);
     r.classList.toggle('dg-record-shell', record);
     r.dataset.recordKind = /^#\/법안/.test(route) ? 'bills' : 'speech';
     r.dataset.shellUi = document.documentElement.dataset.ui || 'app';
@@ -576,6 +580,7 @@ function engineHook(){
     var hh = document.getElementById('engHost'); if (!hh || hh.hidden) return;
     if (ENG.sheet && (ENG.mode==='cmp' || ENG.mode==='bill')) return;
     var h = cw.location.hash || '';
+    if (/^#\/발언(\/|\?|$)/.test(decodeHash(h))) h = encodeURI(decodeHash(engineOuter(h)).split('?')[0])+(h.indexOf('?')<0 ? '' : h.slice(h.indexOf('?')));
     var dh = h; try{ dh = decodeURIComponent(h); }catch(e){}
     if (/^#\/매칭/.test(dh)){ location.hash = '#/매칭'; return; }
     /* 동명이인은 바깥 주소에 의원 코드를 남긴다 */
@@ -598,8 +603,8 @@ function engineHook(){
 function engineRecordSwitch(route){
   const header=document.getElementById('engRecord');
   if(!header)return;
-  const entry=UI.NAV.resolve(route), show=!ENG.sheet && ['speech','bills'].includes(entry.id);
-  const kind=show?entry.id:'';
+  const entry=UI.NAV.resolve(route), show=!ENG.sheet && ['memberSpeech','bills'].includes(entry.id);
+  const kind=!show?'':entry.id==='bills'?'bills':'speech';
   if(header.dataset.kind===kind)return;
   header.dataset.kind=kind;
   header.hidden=!show;
@@ -633,13 +638,14 @@ function engineFind(tries){
 function renderEngine(hash){
   engineFullIfSliced(hash);
   if (!hash || hash==='#' || hash==='#/') hash = '#/의원';
+  var outer = hash; hash = /^#\/국회의원발언/.test(decodeHash(hash)) ? engineInner(hash) : hash;
   var host = engineHost();
   ENG.sheet = false; host.classList.remove('eng-sheet'); document.body.classList.remove('sheet-on');
   try{ ENG.frame && ENG.frame.contentDocument.documentElement.classList.remove('sheetmode'); }catch(e){}
   APP.hidden = true; host.hidden = false; document.body.classList.add('eng-on');
   if (ENG.frame && ENG.ready && ENG.stamp !== localStorage.getItem(STAR_K)+'|'+localStorage.getItem(CMP_K)) engineReload(hash);
-  var titles = {'발언':'국회의원 발언','법안':'본회의 표결','매칭':'표결 매칭','지역구':'지역구 지도','내의원':'내 의원'};
-  var dh = hash; try{ dh = decodeURIComponent(hash); }catch(e){}
+  var titles = {'국회의원발언':'국회의원 발언','법안':'본회의 표결','매칭':'표결 매칭','지역구':'지역구 지도','내의원':'내 의원'};
+  var dh = outer; try{ dh = decodeURIComponent(outer); }catch(e){}
   var votesTop = dh.replace(/\/$/,'')===VOTES_ROUTE;
   /* 개요에서 넘긴 검색어는 표결 목록, 회기, 의안을 새로 열거나 발언으로 옮길 때 지운다(남으면 고른 의안이 펼쳐지지 않는다). 뒤로 가기에서는 남긴다 */
   if (ENG.find==null && ENG.ready && (POP_NAV ? ENG.found && !/^#\/법안\//.test(dh) : ENG.found || /^#\/법안\/.*의안\//.test(dh))){ ENG.found = false; ENG.frame.contentDocument.getElementById('q').value = ''; }
@@ -1513,7 +1519,7 @@ function navHref(id, ctx, fb){ var N = window.UI && UI.NAV, x = navItem(id); ret
 function navLabel(id, fb){ var x = navItem(id); return x ? (x.label||x.title) : (fb||''); }
 const recordCardEntries = {
   home:[['speech','speech','발언'],['bills','bills','법안'],['president','gov','정부']],
-  asm:[['speech','speech','발언'],['bills','bills','법안']],
+  asm:[['speech','memberSpeech','발언'],['bills','bills','법안']],
   head:[['speech','leaderQuotes','발언'],['pledges','pledges','공약']]
 };
 function hubEntries(owner){
@@ -1555,7 +1561,7 @@ function fillRecordCards(root,owner,L){
   }
   loadLocal().then(L=>{
     const R=L.rec||{};
-    set('speech',recCount(R.speech?.[0]),recDate(R.speech?.[1]));
+    owner==='home' ? set('speech','국회의원','단체장','대통령','장관') : set('speech',recCount(R.speech?.[0]),recDate(R.speech?.[1]));
     set('bills',labeled('의원 발의',recCount(R.bill?.[0])),labeled('본회의 표결',recCount(R.vote?.[0])));
   }).catch(()=>{});
   if(owner==='home'){
@@ -2155,7 +2161,7 @@ function memberPanelAdapter(m, root) {
       else scrollBy(0,y-((typeof stickyTop==='function'?stickyTop():0)+12));
     }
     if(d.type==='escape')frame.closest('[role=tabpanel]')?.focus({preventScroll:true});
-    if(d.type==='navigate'&&typeof d.route==='string'){try{if(/^#\/(의원|법안|발언|내의원|my|성적표)(?:\/|\?|$)/.test(decodeURIComponent(UI.personUrl(d.route).path)))location.hash=d.route;}catch(e){}} 
+    if(d.type==='navigate'&&typeof d.route==='string'){try{if(/^#\/(의원|법안|발언|내의원|my|성적표)(?:\/|\?|$)/.test(decodeURIComponent(UI.personUrl(d.route).path)))location.hash=engineOuter(d.route);}catch(e){}}
   }
   function dispose(){
     clearTimeout(timer);clearTimeout(probeTimer); requested?.resolve(); requested=null;
@@ -3970,7 +3976,7 @@ function fxRoute(kind, arg){
 }
 var HQ = null, HQ_P = null;
 function loadHQ(){
-  if (HQ) return Promise.resolve(HQ);
+  if (HQ && HQ.available) return Promise.resolve(HQ);
   if (HQ_P) return HQ_P;
   return HQ_P = Promise.all([loadLocal(), fetch('local/hq.json?v='+LOCAL_V).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; })]).then(function(a){
     var L = a[0], J = a[1] || {meta:{}, p:[], q:[]}, who = {};
@@ -3979,6 +3985,7 @@ function loadHQ(){
     var Q = [], byK = {};
     (J.q||[]).forEach(function(r){ var k = J.p[r[0]], w = who[k]; if (!w) return; var q = {i:Q.length, k:k, w:w, s:r[1], d:r[2], ms:r[3], mu:r[4], mt:r[5], n:r[6]||1, cat:plMain(r[1])}; Q.push(q); (byK[k] = byK[k] || []).push(q); });
     HQ = {available:!!a[1], meta:J.meta||{}, Q:Q, byK:byK, who:who, nPeople:Object.keys(byK).length};
+    if (!HQ.available) HQ_P = null;   /* 못 받았으면 다음에 다시 받는다 */
     return HQ;
   }).catch(function(e){ HQ_P = null; throw e; });
 }
@@ -4107,7 +4114,7 @@ function renderHeadQuotes(){
       + '<div class="hqfrow"><span class="hqfrl">지역</span><div class="hqgrp" id="hqsd" role="group" aria-label="지역"></div></div>'
       + '<div class="hqcnt" id="hqn" aria-live="polite"></div></div>'
       + '<div class="hqgrid" id="hqout"></div><div id="hqmorew"></div>'
-      + '<section class="ui-more"><h2 class="ui-h2">더 살펴보기</h2><div class="ui-list rowset">'+UI.row({href:'#/발언', t:'국회의원 발언', s:'회의에서 한 말', cls:'sm'})+UI.row({href:'#/공약', t:'공약 찾기', s:'당선 때 한 약속 검색', cls:'sm'})+'</div></section>'
+      + '<section class="ui-more"><h2 class="ui-h2">더 살펴보기</h2><div class="ui-list rowset">'+UI.row({href:'#/발언', t:'발언 모아 보기', s:'국회의원, 대통령, 장관의 말까지 한 번에', cls:'sm'})+UI.row({href:'#/공약', t:'공약 찾기', s:'당선 때 한 약속 검색', cls:'sm'})+'</div></section>'
       + UI.src('<p class="ui-fine">'+fine+'</p>', '보도일 · 수집 범위 · 갱신')+'</div>';
     APP.innerHTML = h;
     var qi = document.getElementById('hqq'), so = document.getElementById('hqsort'); qi.value = HQS.q; so.value = HQS.sort;

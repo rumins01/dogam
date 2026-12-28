@@ -142,3 +142,35 @@ html[data-ui=web] .bl-leg dd{font-size:18px}
   html[data-ui=web] .bl-sec{padding:20px;border:1px solid var(--rule);border-radius:12px;background:var(--panel);margin-top:24px}
 }
 @media(forced-colors:active){.bl-strip i,.bl-leg i,.bl-tally i,.bl-track i{border:1px solid CanvasText}.bl-seg [aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px}}
+
+/* 발언 모아 보기(#/발언). 카드와 검색칸은 president.css 것을 같이 쓴다 */
+html[data-ui] #app .pg.speech{display:block;max-width:none}
+html[data-ui=app] .speech>.rec-title{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;margin:0}
+.speech .rec-switch a{min-width:44px;justify-content:center}
+.speech .pr-search{margin:10px 0 0}
+.speech .sp-wait{min-height:60vh;padding:24px 0;margin:0;color:var(--ink2);font-size:15px}
+.sp-each,.sp-order{margin:0 0 6px;color:var(--ink2);font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}
+.sp-order{color:var(--ink3)}
+html[data-ui] #app .speech .sp-deep{display:inline-flex;align-items:center;min-height:44px;padding-block:0}
+.sp-deep .ui-chev{width:16px;height:16px;color:inherit}
+.sp-lost{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px;padding:8px 12px;border:1px solid var(--rule);border-radius:8px;font-size:14px}
+.sp-lost p{margin:0}
+.sp-by{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:center;min-height:48px;margin-bottom:10px;color:var(--ink);text-decoration:none}
+.sp-by b{display:block;font-size:16px;font-weight:700;line-height:1.35}
+.sp-by small{display:block;color:var(--ink2);font-size:14px;line-height:1.45}
+.sp-by:hover b{text-decoration:underline;text-underline-offset:.18em}
+.sp-by:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.sp-face{display:flex;align-items:center;justify-content:center;width:40px;height:48px;overflow:hidden;border-radius:4px;background:var(--bg2);color:var(--ink2);font-weight:650}
+.sp-face img{width:100%;height:100%;object-fit:cover;object-position:50% 0}
+.sp-t{overflow-wrap:anywhere}
+@media(max-width:359px){.speech .rec-switch a{padding:0 4px}}
+@media(min-width:900px){html[data-ui=web] .speech .sp-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}}
+.bl-facts{margin:0}
+.bl-facts>div{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;padding:3px 0;font-size:14px;line-height:1.5}
+.bl-facts dt{color:var(--ink2)}
+.bl-facts dd{margin:0}
+.sp-each span{white-space:nowrap}
+/* 앱에서는 분야를 한 줄로 밀어 고른다. 세 줄로 쌓이면 첫 발언이 화면 밖으로 밀린다 */
+html[data-ui=app] #app .pg.speech .pr-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px}
+html[data-ui=app] .speech .pr-chips::-webkit-scrollbar{display:none}
+html[data-ui=app] #app .pg.speech .pr-chips .ui-fchip{flex:none}

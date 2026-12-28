@@ -330,6 +330,6 @@ function wire(root, {path, query, update:paint, kind0='speech'}){
     }
   });
 }
-window.DogamPresident = {render, parts:{URLS, PAGE, MEET_PAGE, esc, num, day, count, won, signed, words, matches, mark, out, more, block, sub, rows, facts, searchBox, chips, empty, moreButton, countLine,
+window.DogamPresident = {render, parts:{URLS, orgName, PAGE, MEET_PAGE, load, setShown, writeQuery, measure, quote, esc, num, day, count, won, signed, words, matches, mark, out, more, block, sub, rows, facts, searchBox, chips, empty, moreButton, countLine,
   quoteCard, speechGroup, govRow, govDetail, meetRow, mpHead, mpPage:PAGES.의원시절, sourceBox, shown, readQuery, stage, wire, jump, showCurrentChip}};
 })();

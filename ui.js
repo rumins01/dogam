@@ -507,7 +507,8 @@ const NAV = (()=>{
     item('neighborhood','area',my,'우리 동네',['동네 고르기','동네 한 장'],{primary:true,base:'#/my'}),
     item('district','area','#/지역구','지도',['지역구 지도','의원 지역구','선거구'],{label:'지역구 지도'}),
     item('bills','asm','#/법안','법안',['법안·표결','의안','법안 검색','국회 법안'],{hub:true,menu:'records'}),
-    item('speech','asm','#/발언','국회의원 발언',['회의 발언','국회 회의 발언','발언','말말말'],{hub:true,menu:'records'}),
+    item('speech','home','#/발언','발언',['발언 모아 보기','누가 뭐라고 했나','정치인 발언','말말말'],{menu:'records'}),
+    item('memberSpeech','asm','#/국회의원발언','국회의원 발언',['회의 발언','국회 회의 발언','국정감사 발언'],{hub:true,menu:'records'}),
     item('presSpeech','gov','#/대통령/발언','대통령 발언',['대통령 연설','연설문','대통령 말'],{hub:true,menu:'records',aliases:['#/대통령발언']}),
     item('govSpeech','gov','#/정부/발언','총리·장관 발언',['장관 발언','총리 발언','국무총리 발언'],{hub:true,menu:'records'}),
     item('presBills','gov','#/대통령/법안','정부 제출 법안',['정부 법안','정부안','대통령 법안'],{hub:true,menu:'records',aliases:['#/정부/법안']}),
@@ -564,8 +565,9 @@ const NAV = (()=>{
 const arrows='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.5 4.5-5.5 5.5 5.5 5.5"/></svg>';
 function curHash(){let hash=location.hash||'#/';try{return decodeURIComponent(hash);}catch(_){return hash;}}
 const recordRoutes = {
-  speech:['누구의 발언',[['asm','국회의원','#/발언'],['head','단체장','#/단체장발언'],['pres','대통령','#/대통령/발언'],['gov','총리·장관','#/정부/발언']]],
-  bills:['법안 기록',[['asm','의원 발의','#/법안'],['votes','본회의 표결','#/법안/표결'],['pres','정부 제출','#/대통령/법안']]],
+  /* 모두 #/발언 한 화면의 필터다. 직책마다 따로 있는 화면은 그 안에서 잇는다 */
+  speech:['누구의 발언',[['all','전체','#/발언'],['asm','국회의원','#/발언?직책=국회의원'],['head','단체장','#/발언?직책=단체장'],['pres','대통령','#/발언?직책=대통령'],['gov','총리·장관','#/발언?직책=총리·장관']]],
+  bills:['법안 기록',[['asm','한눈에','#/법안'],['votes','본회의 표결','#/법안/표결'],['pres','정부 제출','#/대통령/법안']]],
   pledges:['누구의 공약',[['head','단체장','#/공약'],['pres','대통령','#/대통령/공약']]]
 };
 function recordSwitch(kind,current){
@@ -598,7 +600,7 @@ function menuContext(){const [route,cd]=curHash().slice(2).split('?')[0].split('
 function openMenu(){
   if(menuOpen)return;
   const ctx=menuContext();
-  const groups=[['기록 찾기',['speech','leaderQuotes','presSpeech','govSpeech','bills','presBills','pledges','presPledges','partyVotes'].map(NAV.get)],['도구',NAV.entries.filter(x=>x.menu==='tools')],['동네',NAV.entries.filter(x=>x.menu==='area')],['지도',[NAV.get('district'),NAV.get('tax')]]];
+  const groups=[['기록 찾기',['speech','memberSpeech','leaderQuotes','presSpeech','govSpeech','bills','presBills','pledges','presPledges','partyVotes'].map(NAV.get)],['도구',NAV.entries.filter(x=>x.menu==='tools')],['동네',NAV.entries.filter(x=>x.menu==='area')],['지도',[NAV.get('district'),NAV.get('tax')]]];
   const body='<nav aria-label="전체 메뉴" class="ia-menu">'+groups.map(([title,items])=>'<section><h3>'+title+'</h3>'+menuRows(items,ctx)+'</section>').join('')+'</nav>';
   menuOpen=true;document.getElementById('iaMenu')?.setAttribute('aria-expanded','true');
   const sh=sheet({title:'전체 메뉴',body,onClose(){menuOpen=false;document.getElementById('iaMenu')?.setAttribute('aria-expanded','false');}});

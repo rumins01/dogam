@@ -207,7 +207,7 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
   const searchInput = $('input', search);
   const results = $('.sugg', search);
   const webTabs=['home','gov','assembly','leaders','speech','bills','neighborhood','district'];
-  const recordTabs={leaderQuotes:'speech',presSpeech:'speech',govSpeech:'speech',presBills:'bills',tax:'district'};
+  const recordTabs={memberSpeech:'speech',leaderQuotes:'speech',presSpeech:'speech',govSpeech:'speech',presBills:'bills',tax:'district'};
   function syncTabs() {
     if(!nav.isConnected)return;
     const entry=UI.NAV.resolve();
@@ -219,7 +219,7 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
       if(!link){
         link=document.createElement('a');
         link.dataset.navId=id;
-        link.textContent=id==='speech'?'발언':item.title;
+        link.textContent=item.title;
         nav.append(link);
       }
       if(link.getAttribute('href')!==href)link.setAttribute('href',href);

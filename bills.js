@@ -1,5 +1,6 @@
 /* 법안 개요 (2026-12-28). window.DogamBills = {render(app)}
    #/법안 한 화면만 그린다. 숫자는 local/report.json의 billOverview 하나에서 읽고 국회 엔진은 부르지 않는다.
+   최근 목록에만 정부가 낸 법안(local/pres-rec.json)을 섞는다. 정부 법안은 2025-06-04 취임 뒤 것만 모아서 건수와 비율에는 더하지 않는다.
    표결 목록과 의안 상세(#/법안/표결, /회기, /의안)는 엔진이 맡는다. 고른 탭과 펼친 줄은 history.state에 남긴다. */
 (function(){
 'use strict';
@@ -22,6 +23,18 @@ const block = (name,title,body) => `<section class="bl-sec" data-sec="${name}"><
 const toggle = (key,label,items,current) => `<div class="ui-seg bl-seg" role="group" aria-label="${label}">${Object.entries(items).map(([k,t]) =>
   `<button type="button" data-set="${key}" data-value="${k}" aria-pressed="${k===current}">${t}</button>`).join('')}</div>`;
 const strip = (cls,label,parts) => `<div class="bl-strip ${cls}" role="img" aria-label="${esc(label)}">${parts.filter(p => p[1]>0).map(([tone,v]) => `<i data-tone="${tone}" style="flex-grow:${v}"></i>`).join('')}</div>`;
+
+/* ---- 정부가 낸 법안 섞기 ---- */
+const FEED = 10;
+const govRow = x => ({gov:true, id:x.id, no:x.no, t:x.n, d:x.d, c:x.c, r:x.r==='계류' ? '' : x.r, p:x.p, v:x.v, o:x.o});
+const whenOf = (b,scope) => scope!=='done' ? b.d : b.gov ? b.p : b.st[6]||b.d;
+/* 최신순 n개. 같은 날은 의원 법안과 정부 법안을 번갈아 놓아 한쪽이 다른 쪽을 덮지 않게 한다 */
+function merge(members, gov, scope, n = FEED){
+  const ids = new Set(members.map(b => b.no)), nth = {};
+  const mine = gov.map(govRow).filter(b => whenOf(b,scope) && !ids.has(b.no)).sort((a,b) => whenOf(b,scope).localeCompare(whenOf(a,scope)) || Number(b.no)-Number(a.no));
+  return [...members,...mine].map(b => { const d = whenOf(b,scope), k = d+(b.gov ? 1 : 0); nth[k] = (nth[k]||0)+1; return {b,d,n:nth[k]}; })
+    .sort((a,b) => b.d.localeCompare(a.d) || a.n-b.n || (a.b.gov ? 1 : 0)-(b.b.gov ? 1 : 0)).slice(0,n).map(x => x.b);
+}
 
 /* ---- 화면 상태 ---- */
 const saved = () => ({feed:'news', law:'recent', all:false, open:'', topic:'', ...history.state?.bills});
@@ -46,19 +59,36 @@ const search = () => `<form class="bl-search" role="search" data-sec="search"><d
 
 /* ---- 2. 법안 줄: 누르면 심사 단계 ---- */
 function billRow(b, people, scope, open){
-  const m = people[b.m], key = scope+':'+b.id, id = 'bl-'+key.replace(/[^\w-]/g,'-'), when = b.r && scope==='done' ? b.st[6]||b.d : b.d;
+  const m = people[b.m], key = scope+':'+b.id, id = 'bl-'+key.replace(/[^\w-]/g,'-'), when = whenOf(b,scope);
   const face = m ? `<a class="bl-face" href="#/의원/${encodeURIComponent(b.m)}" aria-label="${esc(m.nm)} 의원 보기">${m.ph ? `<img src="local/${esc(m.ph)}" alt="" width="40" height="48" loading="lazy" decoding="async">` : esc(m.nm.slice(0,1))}</a>`
-    : `<span class="bl-face" aria-hidden="true">${esc(String(b.p||'').slice(0,1))}</span>`;
+    : `<span class="bl-face" aria-hidden="true">${b.gov ? '정부' : esc(String(b.p||'').slice(0,1))}</span>`;
+  const by = b.gov ? '정부 · '+esc(window.DogamPresident.parts.orgName(b)) : who(b.p);
   return `<li class="bl-row">${face}<button type="button" data-bill="${esc(key)}" aria-expanded="${open===key}" aria-controls="${id}"><span class="bl-t">${esc(b.t)}</span>`
-    +`<span class="bl-s"><span>${who(b.p)}</span> <span>${dot(when)} ${b.r && scope==='done' ? '처리' : '제안'}</span> <b>${esc(OUTCOME[b.r||'']||b.r)}</b></span>${UI.CHEV}</button>`
+    +`<span class="bl-s"><span>${by}</span> <span>${dot(when)} ${b.r && scope==='done' ? '처리' : '제안'}</span> <b>${esc(OUTCOME[b.r||'']||b.r)}</b></span>${UI.CHEV}</button>`
     +`<div class="bl-stage" id="${id}"${open===key ? '' : ' hidden'}>${open===key ? stageOf(b) : ''}</div></li>`;
 }
 /* 기명표결 기록이 있는 의안(v)만 표결 상세로 잇는다 */
-const stageOf = b => window.billStageHtml(b, {vote:b.v ? '#/법안/의안/'+encodeURIComponent(b.id) : null});
+const stageOf = b => b.gov ? govFacts(b) : window.billStageHtml(b, {vote:b.v ? '#/법안/의안/'+encodeURIComponent(b.id) : null});
 
-function feed(o, people){
-  const s = saved(), list = o[s.feed]||[], shown = s.all ? list : list.slice(0,3), rest = list.length-3;
-  return toggle('feed','법안 목록 고르기',FEEDS,s.feed)+`<ul class="bl-list">${shown.map(b => billRow(b,people,s.feed,s.open)).join('')}</ul>`
+/* 정부 법안은 단계별 날짜를 모으지 않았다. 아는 것만 적고 국회 원문으로 잇는다 */
+function govFacts(b){
+  const rows = [['제안',dot(b.d)],['위원회',esc(b.c||'아직 정해지지 않았어요')],[b.p ? '처리' : '지금',b.p ? dot(b.p)+' '+esc(OUTCOME[b.r]||b.r) : '심사 중'],...(b.v ? [['본회의',`찬성 ${num(b.v[0])} · 반대 ${num(b.v[1])} · 기권 ${num(b.v[2])}`]] : [])];
+  return `<dl class="bl-facts">${rows.map(([k,v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><p class="bl-fine">정부 법안은 심사 단계별 날짜를 모으지 않았어요.</p>`
+    +`<a class="ui-tbtn" href="${esc(window.DogamPresident.parts.URLS.bill(b.id))}" target="_blank" rel="noopener" aria-label="${esc(b.t)} 국회 원문 보기, 새 창">국회 원문 보기</a>`;
+}
+
+/* 섞었는데 정부 법안이 한 건도 안 들면 왜 없는지 적는다 */
+function mixNote(list, gov, scope){
+  const count = '위의 건수와 비율은 의원 법안만 센 거예요.';
+  if (list.some(b => b.gov)) return '의원이 낸 법안과 정부가 낸 법안을 함께 보여줘요. '+count;
+  const last = gov.map(x => scope==='done' ? x.p : x.d).filter(Boolean).sort().at(-1), act = scope==='done' ? '처리' : '제안';
+  return `최근 ${act}된 ${list.length}건은 모두 의원이 낸 법안이에요. `+(last ? `정부 법안은 ${day(last)}에 ${act}된 것이 가장 최근이에요.` : `${act}된 정부 법안은 아직 없어요.`);
+}
+const listOf = (o, gov, feed) => gov ? merge(o[feed]||[],gov.gov,feed) : (o[feed]||[]).slice(0,FEED);
+function feed(o, people, gov, state){
+  const s = saved(), list = listOf(o,gov,s.feed), shown = s.all ? list : list.slice(0,3), rest = list.length-3;
+  return toggle('feed','법안 목록 고르기',FEEDS,s.feed)
+    +`<p class="bl-note">${gov ? mixNote(list,gov.gov,s.feed) : state==='wait' ? '정부가 낸 법안을 더하는 중이에요.' : '정부가 낸 법안은 불러오지 못해서 의원 법안만 보여줘요.'}</p><ul class="bl-list">${shown.map(b => billRow(b,people,s.feed,s.open)).join('')}</ul>`
     +(rest>0 ? `<button type="button" class="ui-tbtn" data-all aria-expanded="${!!s.all}">${s.all ? '접기' : rest+'건 더 보기'}</button>` : '');
 }
 
@@ -114,7 +144,7 @@ function months(o){
 function basis(o){
   const f = o.off, r = o.res, ours = r.alt+r.altAmd+r.pass;
   const items = [
-    `이 화면은 22대 국회의원이 대표발의한 법률안 ${num(o.n)}건을 세요. 위원장이 낸 대안과 정부가 낸 법안은 들어 있지 않아요. 본회의 표결 구역만 위원장 대안과 법률안이 아닌 안건도 함께 보여 줘요.`,
+    `이 화면은 22대 국회의원이 대표발의한 법률안 ${num(o.n)}건을 세요. 건수, 비율, 단계, 법률 이름, 달별 수에는 위원장이 낸 대안과 정부가 낸 법안이 들어 있지 않아요. 최근 목록에만 2025년 6월 4일 취임 뒤 정부가 낸 법안을 함께 놓았고, 같은 날은 번갈아 보여줘요. 본회의 표결 구역은 위원장 대안과 법률안이 아닌 안건도 함께 보여 줘요.`,
     '대안에 담김은 국회 기록의 대안반영폐기와 수정안반영폐기를 합한 수예요. 대안이 최종 통과됐다는 뜻은 아니에요.',
     `가결된 법안은 제안부터 의결까지 중앙값으로 ${num(o.days.pass)}일 걸렸어요. 가결된 ${num(r.pass)}건만의 값이에요. 심사 중인 법안은 제안된 뒤 중앙값으로 ${num(o.days.pend)}일이 지났어요.`,
     f && `국회 공식 통계(${day(f.d)} 기준)로 22대에 제안된 법률안은 ${num(f.all)}건이에요. 의원 ${num(f.mem)}건, 위원장 ${num(f.chair)}건, 정부 ${num(f.gov)}건이에요.`,
@@ -133,14 +163,21 @@ function usable(o){
 function mount(root, o, people){
   const has = {votes:o.votes?.length, laws:o.laws?.top?.length && o.lawsAll?.length};
   root.innerHTML = shell('<div class="bl-grid">'+summary(o)+search()
-    +block('feed','최근에 어떤 법안이 나왔나요?',`<div data-part="feed">${feed(o,people)}</div>`)
+    +block('feed','최근에 어떤 법안이 나왔나요?',`<div data-part="feed">${feed(o,people,null,'wait')}</div>`)
     +block('pos',`심사 중인 ${num(o.res.pend)}건은 어디까지 갔나요?`,position(o))
     +(has.laws ? block('laws','어떤 법을 바꾸자는 제안이 많았나요?',`<div data-part="laws">${laws(o,people)}</div>`) : '')
     +(has.votes ? block('votes','본회의에서는 어떻게 표결했나요?',votes(o)) : '')
     +block('months','달마다 몇 건이 나왔나요?',months(o))+basis(o)+'</div>');
-  const find = key => [...(o.news||[]),...(o.done||[]),...(o.laws?.top||[]).flatMap(x => x.b||[])].find(b => key.endsWith(':'+b.id));
+  let gov = null, state = 'wait';
+  const find = key => [...(gov ? listOf(o,gov,'news').concat(listOf(o,gov,'done')) : []),...(o.news||[]),...(o.done||[]),...(o.laws?.top||[]).flatMap(x => x.b||[])].find(b => key.endsWith(':'+b.id));
   const paint = (part, html, focus) => { const box = root.querySelector(`[data-part="${part}"]`); box.innerHTML = html; focus && box.querySelector(focus)?.focus({preventScroll:true}); };
-  const paintFeed = focus => paint('feed',feed(o,people),focus), paintLaws = focus => paint('laws',laws(o,people),focus);
+  const paintFeed = focus => paint('feed',feed(o,people,gov,state),focus), paintLaws = focus => paint('laws',laws(o,people),focus);
+  /* 정부 목록은 따로 받는다. 못 받아도 의원 목록은 남는다. 이미 누르고 있던 곳은 그대로 둔다 */
+  Promise.resolve().then(() => window.DogamPresident.parts.load('pres-rec')).then(j => { if (!Array.isArray(j?.gov)) throw new Error('정부 법안 형식'); gov = j; state = 'on'; }).catch(err => { console.error(err); state = 'off'; }).then(() => {
+    if (!root.isConnected) return;
+    const at = document.activeElement, box = root.querySelector('[data-part="feed"]'), d = box.contains(at) ? at.dataset : null;
+    paintFeed(!d ? '' : d.bill ? `[data-bill="${d.bill}"]` : d.value ? `[data-value="${d.value}"]` : 'all' in d ? '[data-all]' : '');
+  });
   root.addEventListener('click', ev => {
     const b = ev.target.closest('button'); if (!b) return;
     const d = b.dataset;
@@ -177,5 +214,5 @@ function render(app){
   }).catch(err => { if (!root.isConnected) return; console.error(err); fallback(root,'법안 통계를 불러오지 못했어요','연결을 확인하고 다시 열어 주세요. 본회의 표결은 따로 볼 수 있어요.'); });
 }
 function fallback(root, title, text){ root.innerHTML = shell(search()+UI.empty(title,text,`<a class="ui-btn sm" href="${VOTES}">본회의 표결 보기</a>`)); }
-window.DogamBills = {render};
+window.DogamBills = {render, merge};
 })();
