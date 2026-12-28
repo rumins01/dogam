@@ -1,9 +1,11 @@
 /* 발언 모아 보기 (2026-12-28). window.DogamSpeech = {render(app, query)}
    #/발언 한 화면에서 대통령·국회의원·총리·장관·단체장의 말을 함께 보여 준다. 직책과 분야는 필터다.
    첫 화면은 최신순으로 섞지 않는다. 단체장 기사가 하루 수백 건이라 대통령과 장관이 묻힌다. 직책을 번갈아 놓는다.
+   해시태그는 site/hashtag.js의 규칙으로 실제 말과 기사·행사 제목에서 찾는다. 요즘 화제는 local/said/tags.json(하루 한 번 조립)에서 읽는다.
    국회의원 전체(local/said/asm.json)는 찾거나 고를 때만 받는다. 고른 조건은 주소에, 펼친 개수는 history.state에 남긴다. */
 (function(){
 'use strict';
+const WARM = 400;   /* 화제인지 볼 최근 발언 수 */
 const PATH = '#/발언', PAGE = 24, LIGHT = 150, AHEAD = 40;
 const ROLES = [
   {name:'대통령', href:'#/대통령/발언', more:'연설과 브리핑 전언 나눠 보기'},
@@ -23,20 +25,24 @@ const LEADER_FIELD = {'주거·도시':1,'복지·돌봄':2,'교육':4,'교통·
 const FARM = /농업|농촌|농가|농민|농산|어업|어촌|수산|축산|스마트팜/, NATURE = /환경|생태|탄소|녹색|기후|하천|숲|정원/;
 const ENGINE_KEYS = ['src','grp','tag','kw','sort','party'];
 
-const P = () => window.DogamPresident.parts;
+const P = () => window.DogamPresident.parts, H = () => window.DogamHashtag;
 const esc = s => P().esc(s), num = n => P().num(n);
 const leaderField = q => q.cat==='경제·일자리' ? (FARM.test(q.s) ? 8 : 1) : q.cat==='환경·문화' ? (NATURE.test(q.s) ? 8 : 4) : LEADER_FIELD[q.cat]||0;
 const tellerTag = title => /대변인/.test(title) ? '대변인 전언' : /수석/.test(title) ? '수석 전언' : /실장/.test(title) ? '실장 전언' : '브리핑 전언';
 
 /* ---- 자료: 직책이 달라도 한 모양으로 ----
    {r 직책, w 말한 사람, d 날짜, f 분야 비트, s 말(연설은 여러 문장), t 제목, tag 출처, u 원문, h 찾을 글자} */
-const item = x => ({...x, h:(x.s.join(' ')+' '+x.t+' '+x.w.name+' '+x.w.line+' '+x.w.party+' '+x.tag).toLowerCase()});
-function memberItems(file, people){
+/* b 태그를 찾을 말, a 그 말이 실린 기사나 행사의 제목(국회의원 기사는 제목에서 미리 찾아 둔 태그 이름들) */
+const item = x => ({...x, b:x.s.join(' '), a:x.a||x.t, h:(x.s.join(' ')+' '+x.t+' '+x.w.name+' '+x.w.line+' '+x.w.party+' '+x.tag).toLowerCase()});
+/* 기사 제목에서 찾은 태그는 발언 순서대로 적혀 있다. 받은 발언 목록과 짝이 맞을 때만 쓴다 */
+const sideOf = (T, file, total) => { const a = Array.isArray(T?.a) && T.n===total && T.r===file.q[0]?.[6] ? T.a : []; return i => (a[i]||[]).map(n => T.g[n-1]); };
+function memberItems(file, people, T){
   const who = file.m.map(cd => {
     const m = people.get(cd)||{name:'이름 미확인',party:''};
     return {id:cd, name:m.name, party:m.party||'', line:'국회의원 · '+(m.dist||'지역구 미확인'), photo:m.ph ? 'local/'+m.ph : '', href:'#/의원/'+encodeURIComponent(cd)};
   });
-  return file.q.map(([w,s,d,press,f,x,ref]) => item({r:MEMBER, w:who[w], d, f, s:[s], t:press ? '' : file.x[x]+' 국정감사',
+  const side = sideOf(T,file,file.n||file.q.length);
+  return file.q.map(([w,s,d,press,f,x,ref],i) => item({r:MEMBER, a:side(i), w:who[w], d, f, s:[s], t:press ? '' : file.x[x]+' 국정감사',
     tag:press ? '기사 · '+(file.x[x]||'언론') : MINUTES, u:press ? ref : 'https://record.assembly.go.kr/assembly/viewer/minutes/xml.do?id='+encodeURIComponent(ref)+'&type=view'}));
 }
 function leaderItems(H){
@@ -59,18 +65,18 @@ const file = name => P().load(name);
 const soft = p => Promise.resolve(p).catch(err => { console.error(err); return null; });
 let CORE = null, FULL = null, PEOPLE = null;
 function loadCore(){
-  return CORE ||= Promise.all([soft(file('said/top')), soft(loadMembers()), soft(loadHQ()), soft(file('pres-rec')), soft(file('said/gov')), soft(file('gov'))]).then(([file,members,H,R,S,G]) => {
+  return CORE ||= Promise.all([soft(file('said/top')), soft(loadMembers()), soft(loadHQ()), soft(file('pres-rec')), soft(file('said/gov')), soft(file('gov')), soft(file('said/tags'))]).then(([file,members,H,R,S,G,T]) => {
     const top = members && file;   /* 이름을 모르면 국회의원 말도 싣지 않는다 */
     PEOPLE = new Map((members?.list||[]).map(m => [m.cd,m]));
-    const rows = [R && presidentItems(R,G), top && memberItems(top,PEOPLE), S && G && cabinetItems(S,G), H?.available ? leaderItems(H) : null];
+    const rows = [R && presidentItems(R,G), top && memberItems(top,PEOPLE,T), S && G && cabinetItems(S,G), H?.available ? leaderItems(H) : null];
     if (rows.some(x => !x)) CORE = null;   /* 못 받은 것이 있으면 다음에 다시 받는다 */
     if (!rows.some(Boolean)) throw new Error('발언 자료 없음');
-    return {rows, top, dates:{leader:H?.meta?.gen, president:R?.gen, cabinet:G?.gen}};
+    return {rows, top, hot:T?.t||[], span:T, dates:{leader:H?.meta?.gen, president:R?.gen, cabinet:G?.gen}};
   }).catch(err => { CORE = null; throw err; });
 }
 /* 국회의원 전체. 검색칸에 손이 가면 미리 받는다 */
 function loadFull(){
-  return FULL ||= Promise.all([file('said/asm'), loadCore()]).then(([asm]) => { FULL.rows = memberItems(asm,PEOPLE); return FULL.rows; }).catch(err => { FULL = null; throw err; });
+  return FULL ||= Promise.all([file('said/asm'), loadCore()]).then(([asm,D]) => { FULL.rows = memberItems(asm,PEOPLE,D.span); return FULL.rows; }).catch(err => { FULL = null; throw err; });
 }
 
 /* ---- 순서 ---- */
@@ -101,10 +107,26 @@ function newest(list){
 }
 
 /* ---- 그리기 ---- */
-function card(x, terms){
-  const {mark, quote, day, out} = P(), w = x.w, hit = terms.length ? x.s.filter(s => P().matches(s,terms)) : [], said = hit.length ? hit : x.s.slice(0,1);
+/* 화제 태그는 그 화제가 뜬 기간의 발언에서만 도드라지게 한다. 예전 발언에도 같은 말이 있을 수 있다 */
+function tags(x, D, current){
+  const list = H().tagsOf(x.b,x.a,D.hot,current), press = x.r===MEMBER && x.tag!==MINUTES;
+  return list.length ? `<p class="sp-tags">${list.map(t => (press && !H().has(x.b,t.m) ? '<span class="sp-side">기사 제목</span>' : '')+
+    `<button type="button" class="sp-tag${D.hot.includes(t) && x.d>=D.span.from ? ' hot' : ''}" data-tag="${esc(t.n)}" aria-pressed="${t===current}">${esc(H().label(t))}</button>`).join('')}</p>` : '';
+}
+/* 발언마다 태그가 맞는지 한 번만 본다 */
+const tagged = (x, tag) => { const z = x.z ||= new Map(); if (!z.has(tag)) z.set(tag,H().fits(x.b,x.a,tag)); return z.get(tag); };
+/* 지금 화제. 화제가 아닌 태그를 골랐으면 맨 앞에 붙여 무엇을 골랐는지 보이게 한다 */
+function hotRow(D, tag, count){
+  const list = tag && !D.hot.includes(tag) ? [tag,...D.hot] : D.hot; if (!list.length) return '';
+  const days = D.hot.length ? Math.round((Date.parse(D.span.to)-Date.parse(D.span.from))/864e5)+1 : 0;
+  return `<div class="sp-hot"><p><b>${days ? '지금 화제' : '해시태그'}</b>${days ? ` 최근 ${days}일에 부쩍 많이 나온 말` : ''}</p><div class="ui-fchips pr-chips" role="group" aria-label="해시태그">${list.map(t =>
+    `<button class="ui-fchip${t===tag ? ' on' : ''}" type="button" data-tag="${esc(t.n)}" aria-pressed="${t===tag}">${esc(H().label(t))} <span>${num(count(t))}</span></button>`).join('')}</div></div>`;
+}
+function card(x, terms, D, current){
+  const {mark, quote, day, out} = P(), w = x.w, hit = terms.length || current ? x.s.filter(s => P().matches(s,terms) && (!current || H().has(s,current.m))) : [], said = hit.length ? hit : x.s.slice(0,1);
+  if (current) terms = terms.concat(current.m.flat());
   return `<article class="pr-card sp-card">${UI.speaker(w, t => mark(t,terms))}`
-    +said.map(s => quote(s,terms,x.r===MEMBER && x.tag===MINUTES)).join('')
+    +said.map(s => quote(s,terms,x.r===MEMBER && x.tag===MINUTES)).join('')+tags(x,D,current)
     +`<p class="pr-meta">${day(x.d)}${x.t ? ' · <span class="sp-t">'+mark(x.t,terms)+'</span>' : ''}</p><div class="pr-ft">${UI.tag(esc(x.tag))}${UI.tag(x.era||'')}${out(x.u,'원문 보기',w.name+' '+x.tag,UI.read(x.t||w.name+' 발언',x.tag+' · '+day(x.d)))}</div></article>`;
 }
 /* 한 줄로 밀어 고르는 분야 줄: 보던 자리를 지키고, 고른 분야가 가려졌으면 보이게 한다 */
@@ -126,34 +148,50 @@ function sources(D){
     `총리·장관: ${a('https://www.korea.kr/','대한민국 정책브리핑')}의 연설문과 보도자료. 지금 자리를 맡은 뒤의 말이에요. 국회 답변은 각 직위 화면에 있어요.`,
     '단체장: 언론 기사 본문의 따옴표 안 말이에요. 사람마다 최근 기사에서 최대 40건을 모았어요. 날짜는 보도일이에요.',
     '검색: 실제 말과 제목, 이름, 지역, 출처에서 찾아요. 국회의원 화면은 주제 분류까지 찾아서 같은 말로 찾아도 건수가 더 많을 수 있어요.',
+    D.hot.length ? `지금 화제: ${day(D.span.from)}부터 ${day(D.span.to)}까지의 발언에서, 그 전 8주보다 3배 이상 늘고, 두 정당 이상의 의원을 포함해 6명 이상이 말했고, 매체 5곳 이상에 실린 말을 뽑았어요. 낱말로 자동으로 골라서 찬반이나 중요도를 뜻하지 않아요. 사람과 정당 이름은 빼요.` : '',
+    '해시태그: 실제 말이나 그 말이 실린 기사·행사의 제목에 그 낱말이 있을 때 붙여요. 지금 화제에 든 말을 먼저 붙이고, 나머지는 정책 주제예요. 제목에만 있으면 ‘기사 제목’이라고 적거나 제목을 함께 보여줘요. 맞는 낱말이 없는 발언에는 붙지 않아요.',
     '연설문은 행사 하나를 1건으로 셌어요. 직책마다 모으는 곳과 방법이 달라서, 건수로 누가 더 많이 말했는지는 견줄 수 없어요.',
     '분야: 국회의원은 국회 기록의 주제, 장관은 맡은 부처, 단체장·대통령·총리는 말에 나온 낱말로 나눴어요. '+(none ? `나누지 못한 말(국회의원 ${num(none)}건 등)은 분야를 고르면 빠져요.` : '나누지 못한 말은 분야를 고르면 빠져요.'),
     '연설문·브리핑·보도자료에는 공공누리 1유형과 4유형이 섞여 있어요. 짧은 문장만 싣고 전문은 원문으로 이어요.',
     ['대통령',D.dates.president,'국회의원',D.top?.last,'총리·장관',D.dates.cabinet,'단체장',D.dates.leader].reduce((s,v,i,all) => i%2 && v ? s+(s ? ', ' : '')+all[i-1]+' '+day(v) : s, '')+'까지 모았어요.'
-  ], [D.top?.last,...Object.values(D.dates)].filter(Boolean).sort().at(-1), '출처 · 수집 범위 · 분야 기준');
+  ].filter(Boolean), [D.top?.last,...Object.values(D.dates)].filter(Boolean).sort().at(-1), '출처 · 수집 범위 · 분야 기준');
 }
 
 function mount(root, D, query){
   const {words, matches, chips, empty, moreButton, countLine, searchBox, shown, setShown, writeQuery, measure} = P();
   root.innerHTML = '<h1 class="rec-title">발언</h1><div data-part="tabs"></div>'+searchBox(query.get('q')||'','말, 이름, 지역 검색')
-    +'<div data-part="fields"></div><div data-part="list"></div>'+sources(D);
+    +'<div data-part="hot"></div><div data-part="fields"></div><div data-part="list"></div>'+sources(D);
   const input = root.querySelector('#prQ'), part = name => root.querySelector(`[data-part="${name}"]`);
   let failed = false;
-  const pick = () => ({role:ROLES.findIndex(r => r.name===query.get('직책')), field:FIELDS.indexOf(query.get('분야')), terms:words(query.get('q')||'')});
+  /* 같은 이름이면 늘 같은 태그를 돌려준다. 발언마다 적어 둔 결과를 다시 쓴다 */
+  let kept = null; const tagNow = () => { const n = (query.get('태그')||'').trim(); return !n ? null : kept?.n===n ? kept : kept = H().named(n,D.hot); };
+  const pick = () => ({role:ROLES.findIndex(r => r.name===query.get('직책')), field:FIELDS.indexOf(query.get('분야')), tag:tagNow(), terms:words((query.get('q')||'').replace(/#([^\s#]*)/g,(_,w) => ' '+(D.hot.find(t => H().label(t)==='#'+w)?.n||w)+' '))});
 
+  /* 다시 그려도 누른 단추에 포커스를 남긴다. 국회의원 전체를 다 받은 뒤에도 한 번 더 그린다 */
   function paint(){
-    const {role, field, terms} = pick(), n = shown('speech',PAGE), free = !terms.length && field<0;
+    const a = document.activeElement, d = root.contains(a) ? a.dataset : {}, at = d.tag ? `.sp-hot [data-tag="${CSS.escape(d.tag)}"]` : d.field ? `[data-field="${CSS.escape(d.field)}"]` : d.role ? `[data-role="${CSS.escape(d.role)}"]` : '';
+    draw(); if (at && !root.contains(document.activeElement)) focus(at);
+  }
+  /* 첫 화면: 같은 날이면 지금 화제인 말을 먼저 놓는다 */
+  const warm = list => { if (!list || !D.hot.length) return list; const top = list.slice(0,WARM), hot = x => x.d>=D.span.from && D.hot.some(t => H().has(x.b,t.m)) ? 0 : 1; return top.map(x => [x,hot(x)]).sort((a,b) => b[0].d.localeCompare(a[0].d) || a[1]-b[1]).map(x => x[0]).concat(list.slice(WARM)); };
+  function draw(){
+    const {role, field, tag, terms} = pick(), n = shown('speech',PAGE), free = !terms.length && field<0 && !tag;
     part('tabs').innerHTML = tabs(role);
     /* 국회의원 전체가 필요한 조건인가 */
-    const wants = D.top && !FULL?.rows && !failed && ((!free || n>LIGHT) && (role<0 || role===MEMBER) || !!terms.length);
+    const wants = D.top && !FULL?.rows && !failed && ((!free || n>LIGHT) && (role<0 || role===MEMBER) || !!terms.length || !!tag);
     if (wants) loadFull().then(() => root.isConnected && paint(), err => { console.error(err); failed = true; root.isConnected && paint(); });
     const rows = D.rows.map((list,r) => r===MEMBER && FULL?.rows || list), partial = !FULL?.rows;
-    const found = rows.map(list => !list ? [] : terms.length ? list.filter(x => matches(x.h,terms)) : list);
+    const said = rows.map(list => !list ? [] : terms.length ? list.filter(x => matches(x.h,terms)) : list);
+    /* 같은 날이면 실제 말에 그 낱말이 있는 발언을 먼저 놓는다 */
+    const own = x => H().has(x.b,tag.m) ? 0 : 1, found = tag ? said.map(list => list.filter(x => tagged(x,tag)).map(x => [x,own(x)]).sort((a,b) => b[0].d.localeCompare(a[0].d) || a[1]-b[1]).map(x => x[0])) : said;
     /* 다 받기 전에는 국회의원 건수를 첫 화면 자료에 적힌 값으로 센다 */
-    const known = !terms.length && partial && D.top;
+    const known = !terms.length && !tag && partial && D.top;
     const total = (r,f) => r===MEMBER && known ? (f<0 ? D.top.n : D.top.f[f]) : f<0 ? found[r].length : bits(found[r],f);
     const inRole = role<0 ? [0,1,2,3] : [role];
     const count = FIELDS.map((k,i) => [k, inRole.reduce((s,r) => s+total(r,i), 0)]);
+    const inField = x => field<0 || x.f>>field&1, slidHot = part('hot').querySelector('.pr-chips')?.scrollLeft||0;
+    part('hot').innerHTML = hotRow(D, tag, t => inRole.reduce((s,r) => s+(r===MEMBER && partial && !terms.length && field<0 && 'c' in t ? t.c : said[r].filter(x => inField(x) && tagged(x,t)).length), 0));
+    if (part('hot').firstElementChild) showField(part('hot').querySelector('.pr-chips'), slidHot);
     const slid = part('fields').firstElementChild?.scrollLeft||0;
     part('fields').innerHTML = chips('field','분야',count,FIELDS[field]||'');
     showField(part('fields').firstElementChild, slid);
@@ -166,15 +204,16 @@ function mount(root, D, query){
       return;
     }
 
-    const list = free && role<0 ? inTurn(rows,n) : newest(inRole.flatMap(r => field<0 ? found[r] : found[r].filter(x => x.f>>field&1)));
+    const all = free && role<0 ? inTurn(rows.map(warm),n) : newest(inRole.flatMap(r => field<0 ? found[r] : found[r].filter(x => x.f>>field&1)));
+    const list = tag ? spread(all,n) : all;   /* 한 사람의 비슷한 말이 이어지지 않게 한다 */
     const lost = each.filter(x => !x[2]).map(x => x[0]).concat(failed && partial && !free ? ['국회의원 전체'] : []);
     const unsorted = field===4 && (role<0 || role===LEADER);   /* 단체장 기록에는 외교·안보 분류가 없다 */
     const line = role<0 ? `<p class="sp-each">${each.filter((x,r) => x[2] && !(unsorted && r===LEADER)).map(x => `<span>${x[0]} ${num(x[1])}</span>`).join(' · ')}</p>` : '';
-    const order = free && role<0 ? '<p class="sp-order">직책마다 최근 발언을 번갈아 보여줘요.</p>' : unsorted ? '<p class="sp-order">단체장 발언에는 외교·안보 분류가 없어서 이 분야에서는 빠져요.</p>' : '';
+    const order = tag?.w ? `<p class="sp-order">최근 ${Math.round((Date.parse(D.span.to)-Date.parse(D.span.from))/864e5)+1}일에 ${num(tag.w)}명이 말했고 ${num(tag.o)}개 매체에 실렸어요. 여러 사람의 말을 번갈아 보여줘요.</p>` : free && role<0 ? `<p class="sp-order">직책마다 최근 발언을 번갈아 보여줘요.${D.hot.length ? ' 같은 날이면 화제인 말이 먼저예요.' : ''}</p>` : unsorted ? '<p class="sp-order">단체장 발언에는 외교·안보 분류가 없어서 이 분야에서는 빠져요.</p>' : '';
     const q = query.get('q'), deep = role<0 ? '' : `<a class="ui-tbtn sp-deep" href="${ROLES[role].href}${q && role!==CABINET && role!==LEADER ? '?q='+encodeURIComponent(q) : ''}" data-deep="${role}">${ROLES[role].more}${UI.CHEV}</a>`;
-    part('list').innerHTML = countLine(num(sum)+'건', terms.length || field>=0 || role>=0)+line+order+deep
+    part('list').innerHTML = countLine((tag ? esc(H().label(tag))+' ' : '')+num(sum)+'건', terms.length || field>=0 || role>=0 || tag)+line+order+deep
       +(lost.length ? `<div class="sp-lost" role="alert"><p>${esc(lost.join(', '))} 발언을 불러오지 못했어요.</p><button class="ui-btn sm" type="button" data-retry>다시 시도</button></div>` : '')
-      +(list.length ? '<div class="pr-cards sp-cards">'+list.slice(0,n).map(x => card(x,terms)).join('')+'</div>'+moreButton('speech',free && role<0 && list.length<n ? 0 : sum-Math.min(n,list.length),PAGE) : empty);
+      +(list.length ? '<div class="pr-cards sp-cards">'+list.slice(0,n).map(x => card(x,terms,D,tag)).join('')+'</div>'+moreButton('speech',free && role<0 && list.length<n ? 0 : sum-Math.min(n,list.length),PAGE) : empty);
     hqBindJump(root); measure(root);
   }
   function change(patch){
@@ -195,8 +234,13 @@ function mount(root, D, query){
     if (!b) return;
     const d = b.dataset;
     if ('fold' in d){ const open = b.getAttribute('aria-expanded')!=='true'; b.setAttribute('aria-expanded',open); b.textContent = open ? '접기' : '펼치기'; b.previousElementSibling.classList.toggle('open',open); }
-    else if ('clear' in d){ clearTimeout(typing); input.value = ''; change({q:'',분야:'',직책:''}); input.focus({preventScroll:true}); }
+    else if ('clear' in d){ clearTimeout(typing); input.value = ''; change({q:'',태그:'',분야:'',직책:''}); input.focus({preventScroll:true}); }
     else if ('retry' in d) render(root.parentNode, query.toString());
+    else if (d.tag){
+      const card = b.closest('.sp-card'), on = query.get('태그')===d.tag; if (card && on) return;
+      change({태그:on ? '' : d.tag}); focus(`.sp-hot [data-tag="${CSS.escape(d.tag)}"]`);
+      if (card) window.scrollTo({top:Math.max(0,scrollY+part('hot').getBoundingClientRect().top-(document.querySelector('header.top')?.getBoundingClientRect().bottom||0)-12),behavior:'instant'});
+    }
     else if (d.field){ change({분야:query.get('분야')===d.field ? '' : d.field}); focus(`[data-field="${CSS.escape(d.field)}"]`); }
     else if (d.more){
       const before = root.querySelectorAll('.sp-card').length; setShown('speech',before+PAGE);

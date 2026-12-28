@@ -152,6 +152,16 @@ html[data-ui] #app .pg.speech{display:block;max-width:none}
 html[data-ui=app] .speech>.rec-title{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;margin:0}
 .speech .rec-switch a{min-width:44px;justify-content:center}
 .speech .pr-search{margin:10px 0 0}
+.sp-hot{margin-top:14px}
+.sp-hot>p{margin:0;color:var(--ink2);font-size:14px;line-height:1.5}
+.sp-hot>p b{margin-right:4px;color:var(--ink);font-size:15px;font-weight:700}
+html[data-ui] #app .speech .sp-hot .pr-chips{margin-top:6px}
+.sp-tags{display:flex;flex-wrap:wrap;gap:0 12px;margin:-2px 0 -8px}
+.sp-tag{display:inline-flex;align-items:center;min-width:44px;min-height:44px;padding:0;border:0;background:none;color:var(--ink2);font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+.sp-tag.hot,.sp-tag[aria-pressed=true]{color:var(--accent);font-weight:650}
+.sp-side{align-self:center;margin-right:-6px;color:var(--ink2);font-size:13px}
+.sp-tag:hover{text-decoration:underline;text-underline-offset:.2em}
+.sp-tag:focus-visible{outline:2px solid var(--accent);outline-offset:-4px;border-radius:6px}
 .speech .sp-wait{min-height:60vh;padding:24px 0;margin:0;color:var(--ink2);font-size:15px}
 .sp-each,.sp-order{margin:0 0 6px;color:var(--ink2);font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}
 .sp-order{color:var(--ink3)}
