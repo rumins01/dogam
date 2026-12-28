@@ -209,9 +209,9 @@ html[data-ui] #app .geo-explorer .umwrap{display:grid;grid-template-columns:minm
 html[data-ui=web] #app .geo-explorer .umwrap{gap:24px}
 @media(min-width:900px){html[data-ui=web] #app .geo-explorer .umwrap{grid-template-columns:minmax(0,1fr) minmax(280px,360px)}}
 html[data-ui] #app .geo-explorer #map-wrap{background:transparent;border:1px solid var(--rule2);border-radius:10px;min-width:0;max-width:100%;padding:0}
-html[data-ui] .geo-explorer #map{width:100%;height:clamp(260px,46dvh,420px);touch-action:pan-y pinch-zoom;cursor:grab}
+html[data-ui] .geo-explorer #map{width:100%;height:clamp(260px,46dvh,420px);touch-action:none;cursor:grab}
 html[data-ui=web] .geo-explorer #map{height:clamp(360px,62dvh,680px)}
-html[data-ui] .geo-explorer #map.geo-gestures{touch-action:none}
+.geo-explorer #map.is-dragging,.geo-explorer #map.is-dragging path{cursor:grabbing}
 html[data-ui] .geo-explorer #map:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 html[data-ui] #app .geo-explorer #upanel{position:static;min-height:0;max-height:none;z-index:auto;overflow:visible;margin:0;padding:12px 0;background:transparent;border:0;border-top:1px solid var(--rule);border-radius:0;min-width:0;overflow-wrap:anywhere}
 .geo-explorer #upanel h2{font-size:17px;margin:0}.geo-explorer #upanel .ump-x{position:static;float:right;margin:0;background:none}

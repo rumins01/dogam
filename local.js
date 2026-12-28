@@ -700,10 +700,10 @@ function renderMap(mode, zoomSido){
        + '</div>';
     h += '<div class="geo-controls"><label for="geoSearch" class="sr-only">지역 또는 의원 이름 검색</label><input id="geoSearch" type="search" placeholder="지역 또는 의원 이름" autocomplete="off" aria-controls="geoResults"><div id="geoResults" hidden></div><div class="geo-tools"><label>시·도 <select id="geoProvince"><option value="">전국</option>';
     const provinces=['서울','경기','인천','부산','대구','광주','대전','울산','세종','충북','충남','전북','전남','경북','경남','강원','제주'];
-    h += provinces.map(s=>'<option>'+s+'</option>').join('')+'</select></label><label class="umchk"><input type="checkbox" id="uover"> <span id="uoverT">'+(mode==='dist'?'시·군·구 경계 비교':'지역구 경계 비교')+'</span></label><button type="button" class="ui-tbtn" id="geoGesture" aria-pressed="false">지도 조작</button></div></div>';
+    h += provinces.map(s=>'<option>'+s+'</option>').join('')+'</select></label><label class="umchk"><input type="checkbox" id="uover"> <span id="uoverT">'+(mode==='dist'?'시·군·구 경계 비교':'지역구 경계 비교')+'</span></label></div></div>';
     h += '<div class="map-jump" id="mjump"><button data-zm="in" aria-label="확대">+</button><button data-zm="out" aria-label="축소">−</button><button data-z="">전국</button><button type="button" id="geoInfo">선택 정보</button>';
     h += '</div>';
-    h += '<div class="umwrap"><div><div id="map-wrap"><svg id="map" role="group" tabindex="0" aria-label="지도: 방향키 이동, 플러스와 마이너스 확대·축소, Home 전국, Escape 해제" aria-describedby="geoHelp"></svg><div class="umleg tn" id="ulegend" role="note" aria-label="범례"></div></div><p class="fine" id="unote" style="margin-top:8px"></p></div><aside id="upanel" aria-label="선택한 지역" tabindex="-1"></aside></div><p id="geoHelp" class="ui-fine">지역을 탭하거나 이름으로 선택하세요. 지도 조작을 켜면 드래그·두 손가락 확대가 돼요.</p><p id="geoStatus" class="sr-only" role="status"></p>';
+    h += '<div class="umwrap"><div><div id="map-wrap"><svg id="map" role="group" tabindex="0" aria-label="지도: 방향키 이동, 플러스와 마이너스 확대·축소, Home 전국, Escape 선택 해제" aria-describedby="geoHelp"></svg><div class="umleg tn" id="ulegend" role="note" aria-label="범례"></div></div><p class="fine" id="unote" style="margin-top:8px"></p></div><aside id="upanel" aria-label="선택한 지역" tabindex="-1"></aside></div><p id="geoHelp" class="ui-fine">지역을 누르거나 이름으로 선택하세요. 끌어서 옮기고, 두 손가락이나 휠로 확대해요.</p><p id="geoStatus" class="sr-only" role="status"></p>';
     UI.note('mapHow', '지도 쓰는 법', {how:['기본 화면은 한 가지 경계만 표시합니다. 비교를 켜면 다른 기준의 경계를 점선으로 겹칩니다.', '지역구는 정당색, 공석은 사선 무늬, 세금은 기존 등급색으로 구분해요.', '지역을 누르면 그곳의 국회의원, 구청장, 세금 등급, 동네 한 장이 나와요.', '끌어서 옮기고, 두 손가락이나 휠로 확대해요.']});
     UI.note('taxGrade', '세금 성적표 등급', {basis:['시·군·구 226곳을 세금 성적표 등급으로 칠했어요.', '점수는 같은 유형끼리 비교한 백분위 평균이에요.']});
     h += UI.src('<p class="ui-fine"><b>두 지도를 어떻게 겹쳤나요</b><br>시·군·구는 통계청 SGIS·vuski의 2024-04-01 행정동 경계를 합친 그림이며, 제22대 지역구는 오마이뉴스의 2024년 선거구 경계예요. 두 경계를 같은 한국 통합좌표계로 투영했습니다. 인천과 광주·전남은 이후 개편 전 경계예요. 세금 등급은 같은 유형(구·시·군)끼리 매긴 등급이에요. '+esc(D.meta.notes.grade||'')+'</p>', '지도 경계 · 겹친 방법');
@@ -721,7 +721,7 @@ function unifiedMap(mode, zoomSido, L, M, topic){
   }
   var svg = document.getElementById('map'), tip = document.getElementById('gtip'), panel = document.getElementById('upanel');
   var VB0 = M.vb.slice(), curVB = VB0.slice(), over = false, sel = null;
-  var gesture=false, pickedTimer=0, posWrite=0, stateTimer=0, pendingView;
+  var posWrite=0, stateTimer=0, pendingView;
   var panes=document.querySelector(".geo-explorer"), search=document.getElementById("geoSearch"), results=document.getElementById("geoResults"), province=document.getElementById("geoProvince"), status=document.getElementById("geoStatus");
   var G2D = {};   /* 시군구 코드 → 지역구들 */
   Object.keys(L.index).forEach(function(cd){ L.index[cd].forEach(function(d){ (G2D[d.sg] = G2D[d.sg] || []).push({cd:cd, part: L.index[cd].length>1, n:d.n}); }); });
@@ -866,9 +866,6 @@ function unifiedMap(mode, zoomSido, L, M, topic){
   results.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,t=b.dataset.t;const x=t==='d'?DM.f[i]:idx[i].u;results.hidden=true;province.value=x.s;zoomTo(x.bb,.28);select({t,i});svg.focus({preventScroll:true});});
   province.addEventListener('change',()=>{results.hidden=true;const bb=sidoBBox(province.value);bb?zoomTo(bb):setVB(VB0.slice());store();});
   document.getElementById('geoInfo').onclick=function(){panel.scrollIntoView({block:'nearest'});panel.focus({preventScroll:true});};
-  const gestureBtn=document.getElementById('geoGesture');
-  function toggleGesture(on){gesture=on;svg.classList.toggle('geo-gestures',on);gestureBtn.setAttribute('aria-pressed',String(on));gestureBtn.textContent=on?'조작 끝내기':'지도 조작';}
-  gestureBtn.onclick=()=>toggleGesture(!gesture);
   const restore=getState();if(restore){curVB=restore.view;sel=restore.sel;search.value=restore.q;province.value=restore.province;over=restore.over;document.getElementById('uover').checked=over;}
   draw();emptyPanel();if(sel)select(sel);if(over)ensureLayers(mode,true).then(()=>{if(svg.isConnected)draw();}).catch(()=>{if(svg.isConnected){over=false;document.getElementById('uover').checked=false;}});
   const mo=new MutationObserver(()=>svg.querySelectorAll('#dFill .dn').forEach(p=>p.style.setProperty('--geo-party',pcol(L.reps[DM.f[+p.dataset.k].c]?.party))));
@@ -905,20 +902,23 @@ function unifiedMap(mode, zoomSido, L, M, topic){
   });
   svg.addEventListener('pointerleave', function(){ tip.style.display='none'; });
   function schedule(vb){pendingView=vb;if(!posWrite)posWrite=requestAnimationFrame(()=>{posWrite=0;setVB(pendingView);});}
-  var PZ = mapPinch(svg,{get:()=>curVB,set:schedule,base:VB0,min:.03,max:1.6,enabled:()=>gesture});
-  const out=new MutationObserver(()=>{if(svg.isConnected)return;out.disconnect();ro.disconnect();mo.disconnect();PZ.dispose();cancelAnimationFrame(posWrite);clearTimeout(stateTimer);clearTimeout(pickedTimer);});out.observe(APP,{childList:true});
+  var PZ = mapPinch(svg,{get:()=>curVB,set:schedule,base:VB0,min:.03,max:1.6});
+  const out=new MutationObserver(()=>{if(svg.isConnected)return;out.disconnect();ro.disconnect();mo.disconnect();PZ.dispose();cancelAnimationFrame(posWrite);clearTimeout(stateTimer);});out.observe(APP,{childList:true});
   function scaleBy(f,x,y){const v=curVB,n=v[2]*f;if(n<VB0[2]*.03||n>VB0[2]*1.6)return;const pt=Number.isFinite(x)?MapRenderer.screen(svg,x,y):null;const cx=pt?.x??v[0]+v[2]/2,cy=pt?.y??v[1]+v[3]/2;setVB([cx-(cx-v[0])*f,cy-(cy-v[1])*f,n,v[3]*f]);}
+  /* 2026-12-28 소유자 지시: 지도에 잠금·해제 단계를 두지 않는다. 끌기, 두 손가락, 휠이 언제나 바로 된다.
+     지도 가운데가 전국 범위를 벗어나지 않게 해 끌다가 지도를 잃어버리지 않게 한다 */
+  const keepIn=v=>[Math.min(VB0[0]+VB0[2],Math.max(VB0[0],v[0]+v[2]/2))-v[2]/2,Math.min(VB0[1]+VB0[3],Math.max(VB0[1],v[1]+v[3]/2))-v[3]/2,v[2],v[3]];
   let drag=null,lastTap=null;
-  svg.addEventListener('pointerdown',e=>{if(PZ.active||!e.isPrimary){drag=null;clearTimeout(pickedTimer);return;}drag={x:e.clientX,y:e.clientY,view:curVB.slice(),target:e.target.closest?.('path.dn,path.mn'),id:e.pointerId,canMove:e.pointerType==='mouse'||gesture,moved:false,unit:1/(svg.getScreenCTM()?.a||1)};});
-  svg.addEventListener('pointermove',e=>{if(PZ.active){drag=null;return;}if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)>6){drag.moved=true;if(drag.canMove)try{svg.setPointerCapture(e.pointerId);}catch(_){}}if(drag.moved&&drag.canMove){const v=drag.view,u=drag.unit;schedule([v[0]-dx*u,v[1]-dy*u,v[2],v[3]]);}});
-  svg.addEventListener('pointerup',e=>{const d=drag;drag=null;if(PZ.active||!d||d.moved||e.pointerId!==d.id)return;if(!gesture||e.pointerType==='mouse'){pick(d.target);return;}
-    const now=performance.now();if(lastTap&&now-lastTap.time<280&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<24){clearTimeout(pickedTimer);lastTap=null;scaleBy(.5,e.clientX,e.clientY);return;}
-    lastTap={time:now,x:e.clientX,y:e.clientY};clearTimeout(pickedTimer);pickedTimer=setTimeout(()=>{lastTap=null;if(svg.isConnected)pick(d.target);},280);
+  svg.addEventListener('pointerdown',e=>{if(PZ.active||!e.isPrimary){drag=null;return;}drag={x:e.clientX,y:e.clientY,view:curVB.slice(),target:e.target.closest?.('path.dn,path.mn'),id:e.pointerId,moved:false,unit:1/(svg.getScreenCTM()?.a||1)};});
+  svg.addEventListener('pointermove',e=>{if(PZ.active){drag=null;return;}if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)>6){drag.moved=true;svg.classList.add('is-dragging');try{svg.setPointerCapture(e.pointerId);}catch(_){}}if(drag.moved){const v=drag.view,u=drag.unit;schedule(keepIn([v[0]-dx*u,v[1]-dy*u,v[2],v[3]]));}});
+  svg.addEventListener('pointerup',e=>{const d=drag;drag=null;svg.classList.remove('is-dragging');if(PZ.active||!d||d.moved||e.pointerId!==d.id)return;if(e.pointerType==='mouse'){pick(d.target);return;}
+    const now=performance.now();if(lastTap&&now-lastTap.time<280&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<24){lastTap=null;scaleBy(.5,e.clientX,e.clientY);return;}
+    lastTap={time:now,x:e.clientX,y:e.clientY};pick(d.target);
   });
-  svg.addEventListener('pointercancel',()=>{drag=null;});
-  svg.addEventListener('wheel',e=>{if(!gesture&&!e.ctrlKey&&!e.metaKey)return;e.preventDefault();scaleBy(e.deltaY>0?1.18:1/1.18,e.clientX,e.clientY);},{passive:false});
+  svg.addEventListener('pointercancel',()=>{drag=null;svg.classList.remove('is-dragging');});
+  svg.addEventListener('wheel',e=>{e.preventDefault();scaleBy(e.deltaY>0?1.18:1/1.18,e.clientX,e.clientY);},{passive:false});
   svg.addEventListener('keydown',e=>{const dy=curVB[3]*.1,dx=curVB[2]*.1,v=curVB.slice(), moves={ArrowDown:[0,dy],ArrowUp:[0,-dy],ArrowLeft:[-dx,0],ArrowRight:[dx,0]};
-    if(moves[e.key]){e.preventDefault();setVB([v[0]+moves[e.key][0],v[1]+moves[e.key][1],v[2],v[3]]);}else if(['+','=','-','Home','Escape'].includes(e.key)){e.preventDefault();if(e.key==='Home'){province.value='';setVB(VB0.slice());}else if(e.key==='Escape'){if(gesture){toggleGesture(false);gestureBtn.focus();}else clear();}else scaleBy(e.key==='-'?1.5:1/1.5);}
+    if(moves[e.key]){e.preventDefault();setVB([v[0]+moves[e.key][0],v[1]+moves[e.key][1],v[2],v[3]]);}else if(['+','=','-','Home','Escape'].includes(e.key)){e.preventDefault();if(e.key==='Home'){province.value='';setVB(VB0.slice());}else if(e.key==='Escape')clear();else scaleBy(e.key==='-'?1.5:1/1.5);}
   });
   document.getElementById('mjump').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.zm)scaleBy(b.dataset.zm==='in'?1/1.5:1.5);else if(b.dataset.z===''){province.value='';setVB(VB0.slice());}});
 }
