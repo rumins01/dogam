@@ -16,6 +16,8 @@ const URLS = {
   votes: id => '#/법안/의안/'+encodeURIComponent(id),
 };
 const PAGE = 20, MEET_PAGE = 10;
+/* 발언 갈래. 이름은 주소의 s 값과 같다 */
+const KINDS = {news:'뉴스 속 발언', told:'브리핑 전언', speech:'연설'};
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = n => Number(n).toLocaleString('ko-KR');
@@ -100,12 +102,15 @@ function teller(title){
   return /대변인/.test(title) ? '대변인 전언' : /수석/.test(title) ? '수석 전언' : /실장/.test(title) ? '실장 전언' : '브리핑 전언';
 }
 /* 요약: 누구의 말인지(head) + 문장 하나 + 날짜·행사명 + 꼬리표 + 원문 */
-function quoteCard({text,date,title,tag,href,head}, terms=[]){
-  return `<article class="pr-card">${head}${text ? quote(text,terms) : ''}<p class="pr-meta">${day(date)} · ${mark(title,terms)}</p><div class="pr-ft">${UI.tag(tag)}${out(href,'원문 보기',title,UI.read(title,tag+' · '+day(date)))}</div></article>`;
+const outlets = n => num(n)+'개 매체 보도';
+function quoteCard({text,date,title,tag,href,head,n=0}, terms=[]){
+  return `<article class="pr-card">${head}${text ? quote(text,terms) : ''}<p class="pr-meta">${day(date)} · ${mark(title,terms)}</p><div class="pr-ft">${UI.tag(esc(tag))}${n>1 ? UI.tag(outlets(n)) : ''}${out(href,'원문 보기',title,UI.read(title,tag+' · '+day(date)))}</div></article>`;
 }
 const speaker = P => UI.speaker({name:P.who.name, line:P.who.office, photo:P.who.photo?.src});
 const speechCard = (x, head, terms) => quoteCard({text:x.q[0], date:x.d, title:x.t, tag:'연설문', href:URLS.speech(x.id), head}, terms);
 const toldCard = (x, head, terms) => quoteCard({text:x.s, date:x.d, title:x.t, tag:teller(x.t), href:URLS.told(x.id), head}, terms);
+const newsCard = (x, head, terms) => quoteCard({text:x.s, date:x.d, title:x.t, tag:'기사 · '+x.m, n:x.n, href:x.u, head}, terms);
+const newsRows = N => N ? N.rows ||= N.q.map(([s,d,m,t,u,n,f]) => ({s, d, m:N.m[m], t, u, n, f:N.f[f]})) : [];
 /* 전체 목록: 연설은 행사 하나가 한 묶음 */
 function speechGroup(x, head, terms, url=URLS.speech){
   return `<article class="pr-card">${head}<h2 class="pr-ct pr-ev">${mark(x.t,terms)}</h2><p class="pr-meta">${day(x.d)} · ${esc(x.f)}</p>${x.q.map(q => quote(q,terms)).join('')}<div class="pr-ft">${UI.tag('연설문')}${out(url(x.id),'원문 보기',x.t,UI.read(x.t,'연설문 · '+day(x.d)))}</div></article>`;
@@ -164,6 +169,8 @@ const sourceBox = (list, gen, sub) => '<div class="pr-src">'+UI.src('<ul class="
 function sources(P){
   const w = P.who, p = w.photo, a = (u,t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
   const list = [
+    P.num.news ? `뉴스 속 발언: 언론 기사 본문에서 ‘이 대통령은’으로 시작해 따옴표로 옮긴 말 ${num(P.num.news)}건, 매체 ${num(P.num.press)}곳이에요. 이름 없이 이어 쓴 문장과 예전 발언을 다시 실은 기사는 뺐어요. 날짜는 보도일이고, 모든 기사를 모은 것은 아니에요.` : '',
+    P.num.news ? '매체 수는 모은 기사 안에서 같은 말을 실은 매체만 셌어요. 표현이 다르면 따로 보여줘요.' : '',
     `연설: ${a('https://www.president.go.kr/speeches','청와대 연설문')} ${num(P.num.speech)}건. 행사마다 짧은 문장을 최대 3개까지 옮겼어요.`,
     `브리핑 전언: ${a('https://www.korea.kr/briefing/presidentList.do','정책브리핑 청와대 브리핑')} ${num(P.num.told)}건. 대변인과 수석 등이 전한 말이라 대통령이 직접 쓴 글이 아니에요.`,
     '연설문과 브리핑은 공공누리 4유형이에요. 짧은 문장만 싣고 전문은 원문으로 이어요.',
@@ -174,14 +181,15 @@ function sources(P){
     `의원 시절 표결: ${day(P.mp.vote.from)}부터 ${day(P.mp.vote.to)}까지 국회 본회의 기록이에요.`,
     `취임일과 득표: ${a(w.electSrc.u,w.electSrc.t)}. ${day(w.elect)} 선거, ${num(w.votes)}표, 득표율 ${w.rate}%.`,
     `사진: ${a(p.u,p.credit)}, ${a(p.licU,p.lic)}. ${esc(p.note)}.`,
-  ];
+  ].filter(Boolean);
   return sourceBox(list, P.gen, '출처 · 수집 범위 · 사진');
 }
 
 /* ---- 구역별 화면: html(P,R,query)와 목록 갱신 update ---- */
 function summaryPage(P){
   const L = P.latest, n = P.num, by = speaker(P);
-  return block('발언', sub('최근 연설')+L.speech.slice(0,2).map(x => speechCard(x,by)).join('')+sub('브리핑 전언')+L.told.slice(0,2).map(x => toldCard(x,by)).join('')+more(BASE+'/발언','발언 모두 보기'))
+  return block('발언', (L.news?.length ? sub('뉴스 속 발언')+L.news.map(x => newsCard(x,by)).join('')+sub('브리핑 전언')+toldCard(L.told[0],by)+sub('최근 연설')+speechCard(L.speech[0],by)
+    : sub('최근 연설')+L.speech.slice(0,2).map(x => speechCard(x,by)).join('')+sub('브리핑 전언')+L.told.slice(0,2).map(x => toldCard(x,by)).join(''))+more(BASE+'/발언','발언 모두 보기'))
     +block('정부 제출 법안', bar('정부 제출 법안 처리 상태', STATUS.map(k => [k,n.st[k]||0]).concat(Object.entries(n.st).filter(([k]) => !STATUS.includes(k))))+rows(L.gov.map(govRow).join(''))+more(BASE+'/법안','정부 제출 법안 모두 보기'))
     +block('국무회의', rows(L.meet.map(x => meetRow(x,false)).join(''))+more(BASE+'/법안?at=meet','국무회의 모두 보기'))
     +block('공약', sub('대선 10대 공약')+pledgeList(P.pledges.slice(0,3))+more(BASE+'/공약','10대 공약 모두 보기')+sub(num(P.tasks.reduce((s,g) => s+taskCount(g),0))+'대 국정과제')
@@ -191,18 +199,21 @@ function summaryPage(P){
 }
 
 const PAGES = {
-  발언:{needsRecords:true,
+  발언:{needsRecords:true, extra:['pres-news'],
+    /* 뉴스 자료가 없거나 오래됐으면 연설이 첫 갈래다 */
+    first:N => N?.on ? 'news' : 'speech',
     html:(P,R,q) => `<h1 class="ui-h1">대통령 발언</h1>`+switcher('speech')+searchBox(q.get('q')||'','발언, 행사명 검색')+'<div data-part="filters"></div><div data-part="list"></div>',
-    update(P,R,q,put){
-      const told = q.get('s')==='told', terms = words(q.get('q')||''), field = q.get('f')||'';
-      const all = told ? R.told : R.speech;
-      const found = all.filter(x => matches(x.t+' '+(told ? x.s : x.q.join(' ')), terms));
+    update(P,R,q,put,N){
+      const first = this.first(N), kinds = (first==='news' ? ['news','told','speech'] : ['speech','told',...(N ? ['news'] : [])]).map(k => [k,{news:newsRows(N), told:R.told, speech:R.speech}[k]]);
+      const [kind, all] = kinds.find(k => k[0]===q.get('s')) || kinds[0], terms = words(q.get('q')||''), field = q.get('f')||'';
+      const found = all.filter(x => matches(x.t+' '+(x.q ? x.q.join(' ') : x.s)+' '+(x.m||''), terms));
+      const card = x => kind==='news' ? newsCard(x,by,terms) : kind==='told' ? toldCard(x,by,terms) : speechGroup(x,by,terms);
       const byField = [...count(all,'f').keys()].sort((a,b) => (a==='기타')-(b==='기타'));
       const now = count(found,'f'), list = field ? found.filter(x => x.f===field) : found, n = shown('list',PAGE), by = speaker(P);
-      put('filters', UI.seg([['speech','연설 '+num(R.speech.length)],['told','브리핑 전언 '+num(R.told.length)]], told?'told':'speech', 'data-kind')
+      put('filters', UI.seg(kinds.map(([k,list]) => [k,KINDS[k]+' '+num(list.length)]), kind, 'data-kind')
         +pickOne('prField','f','분야',byField.map(k => [k,now.get(k)||0]),field));
-      put('list', countLine((told?'브리핑 전언 ':'연설 ')+num(list.length)+'건', terms.length||field)
-        +(list.length ? '<div class="pr-cards">'+list.slice(0,n).map(x => told ? toldCard(x,by,terms) : speechGroup(x,by,terms)).join('')+'</div>'+moreButton('list',list.length-n,PAGE) : empty));
+      put('list', countLine(KINDS[kind]+' '+num(list.length)+'건', terms.length||field)
+        +(list.length ? '<div class="pr-cards">'+list.slice(0,n).map(card).join('')+'</div>'+moreButton('list',list.length-n,PAGE) : empty));
     }},
   법안:{needsRecords:true,
     html:(P,R,q) => `<h1 class="ui-h1">정부 제출 법안 ${num(R.gov.length)}건</h1>`+switcher('bills')+searchBox(q.get('q')||'','법안명 검색')+'<div data-part="filters"></div><div data-part="list"></div>'
@@ -249,7 +260,7 @@ function rail(P, sec){
   const w = P.who, n = P.num, cell = (label,value,href) => `<div><a href="${esc(href)}"><em>${label}</em><b>${value}</b></a></div>`, tag = sec ? 'p' : 'h1';
   return `<div class="pr-rail"><header class="pg-hd pr-who"><div class="fact-head"><div class="ui-phd">${UI.ph(w.photo.src,w.name,'',true)}<div class="ui-tx"><${tag} class="ui-q">${esc(w.name)}</${tag}><span class="ui-s">${esc(w.office)} · ${day(w.start)} 취임</span></div></div></div></header>`
     +`<nav class="pr-nav" aria-label="대통령 기록">${SECS.map(([k,t]) => `<a class="ps-chip" href="${BASE}${k?'/'+k:''}"${k===sec?' aria-current="page"':''}>${t}</a>`).join('')}</nav>`
-    +`<div class="ui-3 pr-num">${cell('연설',num(n.speech)+'건',BASE+'/발언')}${cell('정부 제출 법안',num(n.gov)+'건',BASE+'/법안')}${cell('국무회의',num(n.meet)+'회',BASE+'/법안?at=meet')}</div></div>`;
+    +`<div class="ui-3 pr-num">${P.latest.news ? cell('뉴스 속 발언',num(n.news)+'건',BASE+'/발언') : cell('연설',num(n.speech)+'건',BASE+'/발언')}${cell('정부 제출 법안',num(n.gov)+'건',BASE+'/법안')}${cell('국무회의',num(n.meet)+'회',BASE+'/법안?at=meet')}</div></div>`;
 }
 /* 넘치는 문장에만 펼치기 단추를 보인다 */
 function measure(root){
@@ -267,8 +278,8 @@ function render(app, sec, query){
   sec = SECS.some(s => s[0]===sec) ? sec : '';
   document.title = TITLES[sec]+' · 정치인 도감';
   const page = PAGES[sec];
-  stage(app, {kind:'pres', sec, label:TITLES[sec], what:'대통령 기록', files:['pres', ...(page?.needsRecords ? ['pres-rec'] : [])],
-    draw:(root,P,R) => mount(root, sec, page, P, R, readQuery(query)), retry:() => render(app,sec,query)});
+  stage(app, {kind:'pres', sec, label:TITLES[sec], what:'대통령 기록', files:['pres', ...(page?.needsRecords ? ['pres-rec'] : []), ...(page?.extra||[]).map(f => f+'?')],
+    draw:(root,P,R,N) => mount(root, sec, page, P, R, readQuery(query), N), retry:() => render(app,sec,query)});
 }
 /* 기다림 → 자료 → 그리기. 정부 화면도 같은 틀을 쓴다 */
 function stage(app, {kind, sec, label, what, cls='pg pres', pg='person', files, draw, retry}){
@@ -277,7 +288,8 @@ function stage(app, {kind, sec, label, what, cls='pg pres', pg='person', files, 
   root.setAttribute('aria-label', label);
   root.innerHTML = `<div class="pr-wait" role="status"><span>${what}을 불러오는 중이에요.</span></div>`;
   app.replaceChildren(root);
-  Promise.all(files.map(load)).then(data => {
+  /* 이름 끝의 ?는 없어도 되는 자료다 */
+  Promise.all(files.map(f => f.endsWith('?') ? load(f.slice(0,-1)).catch(() => null) : load(f))).then(data => {
     /* 떠난 화면에 늦게 온 응답은 버린다 */
     if (root.isConnected) draw(root, ...data);
   }).catch(err => {
@@ -288,9 +300,9 @@ function stage(app, {kind, sec, label, what, cls='pg pres', pg='person', files, 
   });
 }
 
-function mount(root, sec, page, P, R, query){
+function mount(root, sec, page, P, R, query, N){
   root.innerHTML = rail(P,sec)+'<div class="pr-main">'+(page ? page.html(P,R,query) : summaryPage(P))+sources(P)+'</div>';
-  wire(root, {path:BASE+(sec ? '/'+sec : ''), query, update:put => page?.update?.(P,R,query,put)});
+  wire(root, {path:BASE+(sec ? '/'+sec : ''), query, update:put => page?.update?.(P,R,query,put,N), kind0:page?.first?.(N)});
   showCurrentChip(root);
   /* 요약에서 국무회의·국정과제를 눌러 들어온 첫 번만 그 자리로 내린다. 뒤로 가기는 앱의 위치 복원에 맡긴다 */
   const at = {meet:'#prMeet', task:'#prTasks'}[query.get('at')];
@@ -338,5 +350,5 @@ function wire(root, {path, query, update:paint, kind0='speech'}){
   });
 }
 window.DogamPresident = {render, parts:{URLS, orgName, PAGE, MEET_PAGE, load, setShown, writeQuery, measure, quote, esc, num, day, count, won, signed, words, matches, mark, out, more, block, sub, rows, facts, searchBox, chips, empty, moreButton, countLine,
-  quoteCard, speechGroup, govRow, govDetail, meetRow, mpHead, mpPage:PAGES.의원시절, sourceBox, shown, readQuery, stage, wire, jump, showCurrentChip}};
+  quoteCard, speechGroup, govRow, govDetail, meetRow, mpHead, mpPage:PAGES.의원시절, sourceBox, outlets, shown, readQuery, stage, wire, jump, showCurrentChip}};
 })();

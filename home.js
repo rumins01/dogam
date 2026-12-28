@@ -4,8 +4,9 @@ const homeDay = d => String(d).replace(/-/g,'.');
 const homeHead = (id, title, href, link) => '<header class="hm-hd"><h2 id="'+id+'">'+title+'</h2><a href="'+href+'">'+link+UI.CHEV+'</a></header>';
 
 function homeQuote(x){
-  return '<article class="hm-q">'+UI.speaker(x)+'<blockquote class="pr-q'+(x.tag==='국정감사 회의록' ? ' minutes' : '')+'">“'+esc(x.s)+'”</blockquote>'+
-    '<p class="hm-meta">'+homeDay(x.d)+' · '+esc(x.tag)+' <a href="'+esc(x.u)+'" target="_blank" rel="noopener"'+UI.read(x.t||x.name+' 발언', x.tag+' · '+homeDay(x.d))+' aria-label="'+esc(x.name+' '+x.tag)+' 원문 보기">원문 보기</a></p></article>';
+  /* n이 있으면 대통령의 뉴스 속 발언이다. 어느 기사인지 제목까지 보여 준다 */
+  return '<article class="hm-q">'+UI.speaker(x)+'<blockquote class="pr-q'+(x.tag==='국정감사 회의록' ? ' minutes' : '')+'">“'+esc(x.s)+'”</blockquote>'+(x.n ? '<p class="hm-meta">'+esc(x.t)+'</p>' : '')+
+    '<p class="hm-meta">'+homeDay(x.d)+' · '+esc(x.tag)+(x.n>1 ? ' · '+x.n+'개 매체 보도' : '')+' <a href="'+esc(x.u)+'" target="_blank" rel="noopener"'+UI.read(x.t||x.name+' 발언', x.tag+' · '+homeDay(x.d))+' aria-label="'+esc(x.name+' '+x.tag)+' 원문 보기">원문 보기</a></p></article>';
 }
 function homeVote(v){
   const n = k => Number(v[k]).toLocaleString('ko-KR');

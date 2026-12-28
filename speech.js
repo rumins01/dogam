@@ -8,7 +8,7 @@
 const WARM = 400;   /* 화제인지 볼 최근 발언 수 */
 const PATH = '#/발언', PAGE = 24, LIGHT = 150, AHEAD = 40;
 const ROLES = [
-  {name:'대통령', href:'#/대통령/발언', more:'연설과 브리핑 전언 나눠 보기'},
+  {name:'대통령', href:'#/대통령/발언', more:'뉴스, 브리핑, 연설 나눠 보기'},
   {name:'국회의원', href:'#/국회의원발언', more:'국정감사와 언론, 주제로 나눠 보기'},
   {name:'총리·장관', href:'#/정부/발언', more:'부처별로 보기'},
   {name:'단체장', href:'#/단체장발언', more:'시·도와 우리 동네로 나눠 보기'}
@@ -50,10 +50,12 @@ function leaderItems(H){
   const who = q => { if (!seen.has(q.k)) seen.set(q.k,{id:q.k, name:q.w.name, party:q.w.party||'무소속', line:q.w.role, photo:q.w.photo||'', href:q.w.href, jump:q.w.jump}); return seen.get(q.k); };
   return [...H.Q].sort((a,b) => b.d.localeCompare(a.d) || a.i-b.i).map(q => item({r:LEADER, w:who(q), d:q.d, f:leaderField(q), s:[q.s], t:q.mt||'', tag:'기사 · '+(q.ms||'언론'), era:q.d<'2026-06-04' ? '후보 때' : q.d<'2026-07-01' ? '당선인 때' : '', u:q.mu}));
 }
-function presidentItems(R, G){
+/* 뉴스에 실린 말이 먼저다. 뉴스 자료가 없거나 오래됐으면(N.on이 0) 예전처럼 연설이 앞에 온다 */
+function presidentItems(R, G, N){
   const {URLS} = P(), who = {id:'president', name:G?.pres?.name||'대통령', party:'', line:'대통령', photo:G?.pres?.photo||'', href:'#/대통령/발언'};
-  return [...R.speech.filter(x => x.q.length).map(x => item({r:PRESIDENT, w:who, key:x.id, d:x.d, f:PRESIDENT_FIELD[x.f]||0, s:x.q, t:x.t, tag:'연설문', u:URLS.speech(x.id)})),
-    ...R.told.map(x => item({r:PRESIDENT, w:who, key:x.id, told:true, d:x.d, f:PRESIDENT_FIELD[x.f]||0, s:[x.s], t:x.t, tag:tellerTag(x.t), u:URLS.told(x.id)}))].sort((a,b) => b.d.localeCompare(a.d));
+  const news = (N?.q||[]).map(([s,d,m,t,u,n,f]) => item({r:PRESIDENT, w:who, key:u, press:true, lead:!!N.on, n, d, f:PRESIDENT_FIELD[N.f[f]]||0, s:[s], t, tag:'기사 · '+N.m[m], u}));
+  return [...news, ...R.speech.filter(x => x.q.length).map(x => item({r:PRESIDENT, w:who, key:x.id, d:x.d, f:PRESIDENT_FIELD[x.f]||0, s:x.q, t:x.t, tag:'연설문', u:URLS.speech(x.id)})),
+    ...R.told.filter(x => !(N && x.nw)).map(x => item({r:PRESIDENT, w:who, key:x.id, told:true, d:x.d, f:PRESIDENT_FIELD[x.f]||0, s:[x.s], t:x.t, tag:tellerTag(x.t), u:URLS.told(x.id)}))].sort((a,b) => b.d.localeCompare(a.d));
 }
 function cabinetItems(S, G){
   const seats = new Map(G.seats.map(s => [s.id,s])), who = S.s.map(id => { const s = seats.get(id); return {id, name:s.name, party:'', line:s.act ? s.act+' (장관 직무대행)' : s.office, photo:s.photo||'', href:window.DogamGov.seat(id).href+'/발언'}; });
@@ -65,13 +67,13 @@ const file = name => P().load(name);
 const soft = p => Promise.resolve(p).catch(err => { console.error(err); return null; });
 let CORE = null, FULL = null, PEOPLE = null;
 function loadCore(){
-  return CORE ||= Promise.all([soft(file('said/top')), soft(loadMembers()), soft(loadHQ()), soft(file('pres-rec')), soft(file('said/gov')), soft(file('gov')), soft(file('said/tags'))]).then(([file,members,H,R,S,G,T]) => {
+  return CORE ||= Promise.all([soft(file('said/top')), soft(loadMembers()), soft(loadHQ()), soft(file('pres-rec')), soft(file('said/gov')), soft(file('gov')), soft(file('said/tags')), file('pres-news').catch(() => null)]).then(([file,members,H,R,S,G,T,N]) => {
     const top = members && file;   /* 이름을 모르면 국회의원 말도 싣지 않는다 */
     PEOPLE = new Map((members?.list||[]).map(m => [m.cd,m]));
-    const rows = [R && presidentItems(R,G), top && memberItems(top,PEOPLE,T), S && G && cabinetItems(S,G), H?.available ? leaderItems(H) : null];
+    const rows = [R && presidentItems(R,G,N), top && memberItems(top,PEOPLE,T), S && G && cabinetItems(S,G), H?.available ? leaderItems(H) : null];
     if (rows.some(x => !x)) CORE = null;   /* 못 받은 것이 있으면 다음에 다시 받는다 */
     if (!rows.some(Boolean)) throw new Error('발언 자료 없음');
-    return {rows, top, hot:T?.t||[], span:T, dates:{leader:H?.meta?.gen, president:R?.gen, cabinet:G?.gen}};
+    return {rows, top, hot:T?.t||[], span:T, dates:{leader:H?.meta?.gen, president:[R?.gen,N?.gen].filter(Boolean).sort().at(-1), cabinet:G?.gen}};
   }).catch(err => { CORE = null; throw err; });
 }
 /* 국회의원 전체. 검색칸에 손이 가면 미리 받는다 */
@@ -92,7 +94,7 @@ function spread(rows, n){
   return out;
 }
 function inTurn(rows, n){
-  const direct = rows.map((list,r) => !list ? [] : r===PRESIDENT ? list.filter(x => !x.told) : list);
+  const direct = rows.map((list,r) => !list ? [] : r===PRESIDENT ? (list.some(x => x.lead) ? list.filter(x => x.lead) : list.filter(x => !x.told && !x.press)) : list);
   const queue = direct.map(list => spread(list,n)), out = [], at = [0,0,0,0];
   for (let i=0, idle=0; out.length<n && idle<TURN.length; i++){
     const r = TURN[i%TURN.length], x = queue[r][at[r]];
@@ -131,7 +133,7 @@ function card(x, terms, D, current){
   if (current) terms = terms.concat(current.m.flat());
   return `<article class="pr-card sp-card">${UI.speaker(w, t => mark(t,terms))}`
     +said.map(s => quote(s,terms,x.r===MEMBER && x.tag===MINUTES)).join('')+tags(x,D,current)
-    +`<p class="pr-meta">${day(x.d)}${x.t ? ' · <span class="sp-t">'+mark(x.t,terms)+'</span>' : ''}</p><div class="pr-ft">${UI.tag(esc(x.tag))}${UI.tag(x.era||'')}${out(x.u,'원문 보기',w.name+' '+x.tag,UI.read(x.t||w.name+' 발언',x.tag+' · '+day(x.d)))}</div></article>`;
+    +`<p class="pr-meta">${day(x.d)}${x.t ? ' · <span class="sp-t">'+mark(x.t,terms)+'</span>' : ''}</p><div class="pr-ft">${UI.tag(esc(x.tag))}${x.n>1 ? UI.tag(P().outlets(x.n)) : ''}${UI.tag(x.era||'')}${out(x.u,'원문 보기',w.name+' '+x.tag,UI.read(x.t||w.name+' 발언',x.tag+' · '+day(x.d)))}</div></article>`;
 }
 /* 한 줄로 밀어 고르는 분야 줄: 보던 자리를 지키고, 고른 분야가 가려졌으면 보이게 한다 */
 function showField(row, slid){
@@ -147,7 +149,7 @@ const tabs = role => `<nav class="rec-switch" aria-label="누구의 발언">${[[
 function sources(D){
   const {day} = P(), a = (u,t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`, none = D.top?.f[FIELDS.length];
   return P().sourceBox([
-    `대통령: ${a('https://www.president.go.kr/speeches','청와대 연설문')}과 ${a('https://www.korea.kr/briefing/presidentList.do','정책브리핑 청와대 브리핑')}. 브리핑 전언은 대변인이나 수석이 전한 말이에요. 전체 첫 화면에는 연설문만 놓았어요.`,
+    `대통령: 언론 기사 본문에서 ‘이 대통령은’으로 시작해 따옴표로 옮긴 말을 먼저 보여줘요. 매체 수는 모은 기사 안에서 같은 말을 실은 매체만 셌어요. ${a('https://www.president.go.kr/speeches','청와대 연설문')}과 ${a('https://www.korea.kr/briefing/presidentList.do','정책브리핑 청와대 브리핑')}. 브리핑 전언은 대변인이나 수석이 전한 말이고, 뉴스에 실린 것과 같은 말은 한 번만 보여줘요.`,
     '국회의원: 국정감사 회의록과 언론 기사 본문의 따옴표 안 말이에요. 국정감사 발언은 의원마다 최대 40건을 모았어요. 본인 말인지 확실하지 않은 기사 인용은 뺐고, 그 의원 화면에서 따로 볼 수 있어요.',
     `총리·장관: ${a('https://www.korea.kr/','대한민국 정책브리핑')}의 연설문과 보도자료. 지금 자리를 맡은 뒤의 말이에요. 국회 답변은 각 직위 화면에 있어요.`,
     '단체장: 언론 기사 본문의 따옴표 안 말이에요. 사람마다 최근 기사에서 최대 40건을 모았어요. 날짜는 보도일이에요.',

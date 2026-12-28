@@ -1458,14 +1458,14 @@ html[data-ui=web] header.top:has(#iaMenu) #iaMenu{flex:none}
 <link rel="stylesheet" href="reader.css?v=1">
 <script defer src="reader.js?v=1"></script>
 <script defer src="briefs.js?v=1"></script>
-<script defer src="president.js?v=8"></script>
+<script defer src="president.js?v=9"></script>
 <link rel="stylesheet" href="gov.css?v=3">
 <script defer src="gov.js?v=6"></script>
 <script defer src="bill-stage.js?v=1"></script>
 <script defer src="bills.js?v=6"></script>
 <script defer src="votes.js?v=2"></script>
 <script defer src="hashtag.js?v=1"></script>
-<script defer src="speech.js?v=7"></script>
+<script defer src="speech.js?v=8"></script>
 <script>
 (function(){
   var KEY='uv_theme';
@@ -1582,7 +1582,7 @@ html[data-ui=web] header.top:has(#iaMenu) #iaMenu{flex:none}
       // 동시에 내려받되 의존하는 순서대로 실행한다. 부분 로드 후 재시도는 새 문서에서 한다.
       const files=['viz.js?v=10','ui.js?v=51','ui-app.js?v=16','ui-web.js?v=21','match-questions.js?v=3','match-share.js?v=3','match-profile.js?v=6','match-rank.js?v=1',
         'member-speech.js?v=5','member-assets.js?v=4','member-news.js?v=4','member-records.js?v=2','member-leadership.js?v=1','local.js?v=141','directory.js?v=1',
-        'front.js?v=2','home.js?v=2','fx_report.js?v=13','fx_budget.js?v=15','fx_council.js?v=12','app.js?v=135'];
+        'front.js?v=2','home.js?v=3','fx_report.js?v=13','fx_budget.js?v=15','fx_council.js?v=12','app.js?v=135'];
       function script(src, independent=false){
         return new Promise(function(resolve,reject){
           const s=document.createElement('script');
