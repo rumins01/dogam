@@ -90,6 +90,13 @@ const MatchProfile = (() => {
     }).join('')}</ul></section>`;
   }
 
+  /* 의원 상세의 발언 탭과 같은 원문을 연다. 기사는 언론사, 국정감사 발언은 국회 회의록이고, 원문 주소가 없으면 글자로만 둔다 */
+  function source(q,meeting,date) {
+    const press = q.src === '언론', url = press ? q.mu : q.rid && `https://record.assembly.go.kr/assembly/viewer/minutes/xml.do?id=${encodeURIComponent(q.rid)}&type=view`;
+    if (!/^https?:\/\//i.test(url || '')) return null;
+    return {url, title:press ? q.mt || '기사 원문' : `${meeting || '국회'} 국정감사 회의록`, meta:[press ? meeting : '국회 회의록',date].filter(Boolean).join(' · '), label:press ? '기사 원문' : '회의록 원문'};
+  }
+
   function speech(member,slice) {
     const rep = slice.m.rep;
     const {quotes,press} = MemberSpeech.model({member,slice});
@@ -110,7 +117,8 @@ const MatchProfile = (() => {
     return `<section class="mxp-speech"><h4>대표 발언</h4><ul>${items.map(({q,date}) => {
       const meeting = q.src === '언론' ? q.ms || q.m || '언론' : q.m && !/(위원회|회의|본회의)$/u.test(q.m) ? q.m+'위원회' : q.m;
       const by = q.src === '언론' ? UI.speaker({name:slice.m.name, line:'국회의원 · '+slice.m.dist, party:slice.m.party, photo:slice.m.photo}) : '';
-      return `<li>${by}<blockquote>“${esc(q.s)}”</blockquote><div class="mxp-row-meta">${esc([meeting,date].filter(Boolean).join(' · '))}</div></li>`;
+      const open = source(q,meeting,q.d);
+      return `<li><article class="mxp-quote">${by}<blockquote>“${esc(q.s)}”</blockquote><div class="mxp-row-meta">${esc([meeting,date].filter(Boolean).join(' · '))}${open ? `<a class="mxp-open" href="${esc(open.url)}" target="_blank" rel="noopener noreferrer" data-rd data-rd-t="${esc(open.title)}" data-rd-m="${esc(open.meta)}">${open.label}</a>` : ''}</div></article></li>`;
     }).join('')}</ul></section>`;
   }
 
@@ -155,5 +163,5 @@ const MatchProfile = (() => {
       if (root.isConnected && sequence === 0) fill(rows[0]);
     }));
   }
-  return {render,bind};
+  return {render,bind,speech};
 })();

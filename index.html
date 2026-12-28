@@ -852,7 +852,13 @@ body.sheet-on .mx-sticky-more,body:has(#dc-panel[open]) .mx-sticky-more {visibil
 .mxp-laws h4,.mxp-speech h4 {font-size:14px;line-height:20px;margin:0 0 2px;color:var(--ink)}
 .mxp-laws ul,.mxp-speech ul {margin:0;padding:0;list-style:none}
 .mxp-laws li,.mxp-speech li {box-sizing:border-box;height:62px;padding:3px 0;border-top:1px solid var(--rule);min-width:0}
-.mxp-speech li {height:auto;padding:8px 0}
+.mxp-speech li {height:auto;padding:0}
+.mxp-quote {position:relative;padding:8px 0}
+.mxp-open {margin-left:auto;color:var(--accent);font-size:12px;font-weight:650;text-decoration:none}
+.mxp-open::after {content:"";position:absolute;inset:0 -8px;border-radius:var(--r-sm)}
+.mxp-quote:has(.mxp-open):hover blockquote,.mxp-open:hover {text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.mxp-open:focus-visible {outline:none}
+.mxp-open:focus-visible::after {outline:2px solid var(--accent);outline-offset:-2px}
 .mxp-speech .sp-by {margin-bottom:6px}
 .mxp-speech .sp-by b {font-size:14px}
 .mxp-speech .sp-by small {font-size:13px}
@@ -1574,7 +1580,7 @@ html[data-ui=web] header.top:has(#iaMenu) #iaMenu{flex:none}
       return runScript(text[0]);
     }).then(function(){
       // 동시에 내려받되 의존하는 순서대로 실행한다. 부분 로드 후 재시도는 새 문서에서 한다.
-      const files=['viz.js?v=10','ui.js?v=51','ui-app.js?v=16','ui-web.js?v=21','match-questions.js?v=3','match-share.js?v=3','match-profile.js?v=5','match-rank.js?v=1',
+      const files=['viz.js?v=10','ui.js?v=51','ui-app.js?v=16','ui-web.js?v=21','match-questions.js?v=3','match-share.js?v=3','match-profile.js?v=6','match-rank.js?v=1',
         'member-speech.js?v=5','member-assets.js?v=4','member-news.js?v=4','member-records.js?v=2','member-leadership.js?v=1','local.js?v=141','directory.js?v=1',
         'front.js?v=2','home.js?v=2','fx_report.js?v=13','fx_budget.js?v=15','fx_council.js?v=12','app.js?v=135'];
       function script(src, independent=false){
