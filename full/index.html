@@ -20,7 +20,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="정치인 도감">
 <meta property="og:title" content="정치인 도감 · 제22대 국회">
-<meta property="og:description" content="의원 299명 · 법안 21,778건 · 표결 585,991행 — 국회 공공데이터로 검증하는 대시보드">
+<meta property="og:description" content="국회의원 299명의 법안·표결·발언을 국회 공공데이터로 검증하는 대시보드">
 <meta property="og:url" content="https://dogam.weekbiz.com/">
 <meta property="og:image" content="https://dogam.weekbiz.com/og.png">
 <meta property="og:image:width" content="1200">
@@ -2182,7 +2182,7 @@ html.dg-summary-sheet.dg-sheet-staged #scrim{opacity:0;transition:none}
       <ul>
         <li><b>표결 참여율</b>은 본회의 출석률이 아니라 기명표결에 실제 참여한 비율이에요. 국회는 출석률 API를 제공하지 않아요.</li>
         <li><b>당론 이탈률</b>은 같은 정당 다수와 다르게 투표한 비율로, 공식 지표가 아니라 이 대시보드가 계산한 값이에요.</li>
-        <li><b>쟁점 법안</b>은 반대표가 10표 이상 나온 192건(9.8%)이에요. 기명표결 1,969건 중 반대표가 한 표도 없는 건 1,264건(64.2%), 1~9표는 513건(26.1%)이라 의원 간 변별력이 거의 없어 비교에서 뺐어요.</li>
+        <li id="conNote"><b>쟁점 법안</b>은 기명표결에서 반대표가 10표 이상 나온 법안이에요.</li>
         <li><b>재산 미수록 22명</b>은 장관 등을 겸직해 정부공직자윤리위원회가 따로 공개해요.</li>
         <li><b>발언은 두 가지 수치예요.</b> 정렬·순위에 쓰는 <b>발언 구간 수</b>는 회의록 전체 집계(상한 없음)이고, 발언 탭에 실리는 <b>발언문</b>은 의원당 최대 40건이에요(98명이 40건 상한). 그래서 수록 발언문 <u>개수</u>로는 의원을 줄 세우지 않아요.</li>
         <li>의원 상세 '의정활동' 타임라인의 발의 목록은 <b>최근 25건까지만</b> 실려요. 카드의 대표발의 총건수와 다른 이유예요. 표결 목록은 전체가 실려요.</li>
@@ -2212,9 +2212,9 @@ html.dg-summary-sheet.dg-sheet-staged #scrim{opacity:0;transition:none}
   // GitHub Pages가 JSON에 cache-control: max-age=600을 주므로, 버전이 없으면
   // 재방문자가 배포 직후 최대 10분간 어제 데이터를 본다(2026-08-20 실측).
   // 매일 09시에 갱신되는 사이트라 매일 같은 일이 생긴다.
-  var V='530609c5cd48';
+  var V='f62c5fde0af4';
   var FILES=['dogam-a.json?v='+V,'dogam-b.json?v='+V];
-  var TOTAL_RAW=48183475;                 // 압축 해제 기준 총 바이트(진행률 분모)
+  var TOTAL_RAW=48185098;                 // 압축 해제 기준 총 바이트(진행률 분모)
   var bar=document.getElementById('bootBar'), txt=document.getElementById('bootTxt'),
       rb=document.getElementById('bootRetry');
   var got=[0,0];
@@ -2297,8 +2297,10 @@ html.dg-summary-sheet.dg-sheet-staged #scrim{opacity:0;transition:none}
     if(UPG) return UPG;
     got=[0,0];
     return UPG=fullData().then(function(F){
-      var D0=window.__DOGAM__, k;
+      var D0=window.__DOGAM__, k, R={};
+      (D0.members||[]).forEach(function(m2){ if(m2.rep) R[m2.cd]=m2.rep; });   /* 대표 기록은 조각에만 있다: 이미 받은 것은 이어 쓴다 */
       for(k in F) D0[k]=F[k];
+      (D0.members||[]).forEach(function(m2){ if(R[m2.cd]) m2.rep=R[m2.cd]; });
       (D0.members||[]).forEach(function(m2){ if((m2.dist||'').indexOf('전남광주통합특별시')===0) m2.sido='전남광주'; });   /* app.js 데이터 보정과 같게 */
       var fx=function(u){ return typeof u==='string' ? u.replace(/^http:\/\/likms\./,'https://likms.') : u; };
       (D0.members||[]).forEach(function(m2){ (m2.bills||[]).forEach(function(b){ if(b.link) b.link=fx(b.link); }); (m2.votes||[]).forEach(function(v){ if(v.link) v.link=fx(v.link); }); });
@@ -2329,6 +2331,7 @@ html.dg-summary-sheet.dg-sheet-staged #scrim{opacity:0;transition:none}
     ['pushState','replaceState'].forEach(function(k){ var o=history[k]; history[k]=function(){ var r=o.apply(history, arguments); sliceCheck(null); return r; }; });
     window.__SLICE_AFTER__=function(){ var o=window.applyRoute; if(typeof o==='function') window.applyRoute=function(){ if(sliceCheck(null)) return; return o.apply(this, arguments); }; sliceWrap(); };
   }
+  window.__DOGAM_V__=V;   /* app.js가 의원 조각에서 대표 기록을 읽을 때 쓰는 판 번호 */
   function getData(){
     if(!SM) return fullData();
     return sliceData().then(function(D0){
@@ -2342,7 +2345,7 @@ html.dg-summary-sheet.dg-sheet-staged #scrim{opacity:0;transition:none}
     getData().then(function(D0){
       window.__DOGAM__=D0;
       bar.style.width='100%'; txt.textContent='화면을 그리고 있어요…';
-      var s=document.createElement('script'); s.src='app.js?v='+V+'&p=cd6';   // 데이터와 같은 버전 — 빼면 구 코드가 새 데이터를 렌더한다
+      var s=document.createElement('script'); s.src='app.js?v='+V+'&p=cd7';   // 데이터와 같은 버전 — 빼면 구 코드가 새 데이터를 렌더한다
       s.onload=function(){ var b=document.getElementById('boot'); if(b) b.remove(); if(window.__SLICE_AFTER__ && SM) window.__SLICE_AFTER__(); sliceRewatch(); if(!SM) sliceResume(); };
       s.onerror=function(){ txt.textContent='화면 코드를 불러오지 못했어요.'; rb.hidden=false; };
       document.body.appendChild(s);

@@ -57,7 +57,11 @@ var _st=document.getElementById('stats'); if(_st) _st.innerHTML = [
   [nf(m.nMember),'국회의원'],[nf(m.nBill),'의원발의 법률안'],[nf(m.nVoteBill),'기명표결 의안'],
   [nf(m.nVoteRec),'표결 기록'],[nf(m.nSum),'법안 제안이유'],[nf(m.nSpeech),'발언 구간']
 ].map(([b,i])=>`<div class="stat"><b>${b}</b><i>${i}</i></div>`).join('');
-document.getElementById('gen').textContent = `데이터 수집일 ${m.gen} · 제${m.age}대 국회 기준`;
+/* 표결 건수 요약: 매일 늘어나는 값이라 문장에 숫자를 적지 않고 여기서 센다 */
+const VC=(()=>{ const B=D.bills||[], all=B.length, con=B.filter(b=>b.c).length, zero=B.filter(b=>!b.n).length, low=all-con-zero;
+  const p=x=>all?(x/all*100).toFixed(1)+'%':'-'; return {all,con,zero,low,conP:p(con),zeroP:p(zero),lowP:p(low)}; })();
+document.getElementById('gen').textContent = `데이터 수집일 ${m.gen} · 제${m.age}대 국회 기준${m.assemblyAt?` · 법안과 표결은 ${m.assemblyAt} 수집`:''}`;
+document.getElementById('conNote').innerHTML = `<b>쟁점 법안</b>은 반대표가 10표 이상 나온 ${nf(VC.con)}건(${VC.conP})이에요. 기명표결 ${nf(VC.all)}건 중 반대표가 한 표도 없는 건 ${nf(VC.zero)}건(${VC.zeroP}), 1~9표는 ${nf(VC.low)}건(${VC.lowP})이라 의원 간 변별력이 거의 없어 비교에서 뺐어요.`;
 
 // ── party chips
 const pcount = {};
@@ -363,7 +367,7 @@ function profileCharts(x){
 
     <div class="chart">
       <h5>쟁점 표결만</h5>
-      <div class="cs">반대 10표 이상 갈린 ${nf(totC)}건. 전체의 9.8%만 실제로 의견이 나뉩니다.</div>
+      <div class="cs">반대 10표 이상 갈린 ${nf(totC)}건. 전체 의안 중 ${VC.conP}만 실제로 의견이 나뉩니다.</div>
       ${totC? donut([{k:'찬성',v:C.y,c:'var(--pos)'},{k:'반대',v:C.n,c:'var(--neg)'},
                {k:'기권',v:C.a,c:'var(--neu)'},{k:'불참',v:C.x,c:'var(--absent)'}])
             : '<div class="empty">쟁점 표결 기록이 없어요</div>'}
@@ -602,8 +606,8 @@ function tagLeaderHTML(ti){
 
 /* 지표 정의 — 무엇을/어떻게 셌는지 항상 확인 가능하게 */
 const METRIC_DOC = [
- ['표결 참여율','본회의 기명표결 1,969건 중 찬성·반대·기권 중 하나라도 던진 비율',
-  '출석률이 아니에요. 국회는 본회의 출석률 API를 제공하지 않아요. 임기 중 재보궐로 늦게 온 의원도 분모는 같은 1,969건이라 낮게 보일 수 있어요.'],
+ ['표결 참여율',`본회의 기명표결 ${nf(VC.all)}건 중 찬성·반대·기권 중 하나라도 던진 비율`,
+  '출석률이 아니에요. 국회는 본회의 출석률 API를 제공하지 않아요. 임기 중에 들어온 의원은 들어온 뒤의 표결만 분모로 세요.'],
  ['대표발의','의원이 대표로 낸 법안 수 (공동발의는 제외)','제22대 국회 임기 시작(2024-05-30) 이후 수집 시점까지.'],
  ['발의 성사율','대표발의 중 「원안가결·수정가결·대안반영」이 된 비율',
   '대안반영은 내 법안이 통째로 통과된 게 아니라 위원회 통합안에 내용이 들어간 경우예요. 성사로 넓게 잡은 값이에요.'],
@@ -613,7 +617,7 @@ const METRIC_DOC = [
  ['신고 재산','본인·배우자·직계존비속 재산 합계에서 채무를 뺀 금액',
   '2026년 3월 공개, 2025-12-31 기준이에요. 그 뒤에 의원이 된 15명(2026년 1월 승계 1명, 6월 재보궐 14명)과 장관 겸직 등으로 정부공직자윤리위원회가 따로 공개하는 8명은 여기 없어요. 비교는 자료가 있는 276명 기준이에요.'],
  ['쟁점 의안','본회의 기명표결에서 반대가 10표 이상 나온 의안',
-  '전체 1,969건 중 192건(9.8%)이에요. 나머지 중 1,264건은 반대표가 0표, 513건은 1~9표라 성향 비교에 쓰기 어려워요.'],
+  `전체 ${nf(VC.all)}건 중 ${nf(VC.con)}건(${VC.conP})이에요. 나머지 중 ${nf(VC.zero)}건은 반대표가 0표, ${nf(VC.low)}건은 1~9표라 성향 비교에 쓰기 어려워요.`],
  ['뉴스','구글 뉴스에서 「의원명 의원」으로 검색한 최근 5년 기사',
   '구간당 상위 6건씩만 모아 최대 30건이에요. 동명이인이 섞일 수 있고, 보도량 비교는 상한 때문에 부정확해요.']
 ];
@@ -634,7 +638,7 @@ function insightCards(){
   const defTop=M.filter(m=>m.cdefect&&m.cdefect.n>=20).sort((a,b)=>b.cdefect.rate-a.cdefect.rate)[0];
   const gain=Object.entries(A).map(([cd,a])=>({cd,g:a.t-a.p})).sort((a,b)=>b.g-a.g)[0];
   const gainM=gain?M.find(m=>m.cd===gain.cd):null;
-  // 표결 1,969건 중 찬반이 갈린 건 192건뿐 — 이 대시보드의 전제
+  // 기명표결 중 찬반이 갈린 의안은 열에 하나꼴 — 이 대시보드의 전제
   const allV=(D.bills||[]).length, cV=(D.bills||[]).filter(b=>b.c).length;
   const unan=allV?Math.round((allV-cV)/allV*100):0;
   const unanZero=(D.bills||[]).filter(b=>(b.n||0)===0).length;   // 반대 0표 = 진짜 만장일치
@@ -1029,7 +1033,7 @@ function quizRender(){
       <h3>나와 가장 가까운 국회의원 찾기</h3>
       <p>실제 본회의에서 <b>의견이 갈렸던 법안</b>입니다. 어려운 법조문 대신 <b>핵심만 3~5줄</b>로 정리했습니다.
          내가 국회의원이었다면 어떻게 했을지 골라 보세요. 답한 문항만으로 299명 전원과의 일치율을 계산합니다.</p>
-      <div class="why">제22대 기명표결 ${nf(D.meta.nVoteBill)}건 중 반대가 10표 이상 나온 <b>쟁점은 ${nf((D.contested||[]).length)}건, 9.8%</b>뿐입니다.
+      <div class="why">제22대 기명표결 ${nf(D.meta.nVoteBill)}건 중 반대가 10표 이상 나온 <b>쟁점은 ${nf((D.contested||[]).length)}건, ${VC.conP}</b>뿐입니다.
         나머지는 반대표가 거의 없어요. 아래 ${Q.length}문항은 그 쟁점에서 골고루 뽑았어요.</div>
       <div class="qbar"><i style="width:${Q.length?done/Q.length*100:0}%"></i></div>
     </div>
@@ -1891,7 +1895,7 @@ function open(x){
       </details>
     </section>
     <section class="sec" data-p="b" hidden>
-      <div data-inline-group="bills">${dgRepLaw(x)}${billCharts(x)}</div>
+      <div data-inline-group="bills"><div data-dg-rep-slot="law">${dgRepLaw(x)}</div>${billCharts(x)}</div>
       <div data-inline-group="votes">${voteCharts(x)}</div>
       <div class="note">발의와 표결을 시간순으로 합쳤어요 · 제목을 누르면 쉬운 설명이 열려요 · 전체 보기에서는 최근 발의와 표결을 함께 봐요. 발의나 처리 결과를 고르면 해당 법안을 모두 봐요.</div>
       <div class="sesf" id="actf">
@@ -1920,7 +1924,7 @@ function open(x){
         `</tbody></table>` : '<div class="empty">겸직 내역이 없어요</div>'}
     </section>
     <section class="sec" data-p="s" hidden>
-      ${dgRepSpeech(x,(D.quotes||[]).filter(z=>z.c===x.cd))}
+      <div data-dg-rep-slot="speech">${x.rep?dgRepSpeech(x,(D.quotes||[]).filter(z=>z.c===x.cd)):'<p class="note">언론 발언과 대표 발언을 불러오고 있어요.</p>'}</div>
       <div class="note">국정감사 회의록 발언 구간 ${nf(x.speech.n)}건 · 상한 없는 전체 집계</div>
       ${(()=>{ const my=(D.quotes||[]).filter(z=>z.c===x.cd);
         return my.some(z=>z.src==='감사')? `<h4 style="margin-top:4px">국정감사 발언 원문 ${nf(my.filter(z=>z.src==='감사').length)}건
@@ -3456,7 +3460,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#vfClose')){ const b2=document.getElementById('vfSum'); if(b2){ b2.hidden=true; b2.innerHTML=''; } }
 });
 const _open0=open;
-open=function(m){ CURM=m; ACT_F=m.rep?.b.length?'발의':null; _open0(m); renderCal(m); renderActs(m); dgRepEngineQuotes(); dgPressMount(sheet,m,(D.quotes||[]).filter(q=>q.c===m.cd)); };
+open=function(m){ CURM=m; ACT_F=(m.rep?m.rep.b.length:m.bills?.length)?'발의':null; _open0(m); renderCal(m); renderActs(m); dgRepEngineQuotes(); dgPressMount(sheet,m,(D.quotes||[]).filter(q=>q.c===m.cd)); dgRepFill(m); };
 render();   // V3 래퍼 적용 재렌더
 
 /* ── 해시 라우터 ──
@@ -3863,7 +3867,7 @@ function payloadJSON(){
 const DATA_DICT=[
  ['meta','수집일(gen)·대수(age)·소스별 건수 요약'],
  ['members[299]','의원. cd=의원코드(조인 키), name, party, dist(지역구), sido, sgg(선거구코드), reele(선수), bth(출생), cmt/cmts(위원회), vote{part,tot,yes,no,abs,absent}, cvote(쟁점표결), prop{n,pass,rate}, propD(발의 상세분포), cdefect{n,d,rate}(당론이탈·자체계산), speech{n,recent}(국감 발언구간), sessVote(회기별), rankAll/rankParty(백분위), bills/votes(최근 25건), ptt/pttN(청원), occ(겸직), bio, photo(base64)'],
- ['bills[1,969]','기명표결 의안. id=의안ID(PRC_…, likms 링크와 조인), name, dt, kind, res(결과), y/n/b(공식집계), cmt, tags'],
+ [`bills[${nf(VC.all)}]`,'기명표결 의안. id=의안ID(PRC_…, likms 링크와 조인), name, dt, kind, res(결과), y/n/b(공식집계), cmt, tags'],
  ['vfull','의안ID → 299자 표결 문자열 (1=찬성 2=반대 3=기권 0=불참 -=기록없음), midx의 순서와 대응'],
  ['midx[299]','vfull 문자열의 자리 순서 = 의원 cd 배열'],
  ['quotes[14,211]','발언. c=의원cd, s=발언문, t=주제태그, kw=키워드, m=위원회, d=날짜, rid=회의록ID, x=[앞발언,뒤발언], nq=관련보도 인덱스, src=감사(8,892)|언론(5,319) · 둘 다 의원당 최대 40건'],
@@ -4557,6 +4561,31 @@ function dgRepSpeech(x, my) {
   const point=isDarkNow()?(PC_DARK[x.party]||'#A8ADB8'):(PC[x.party]||'#8b8d93');
   return dgPressSection(x,my,point)+(x.rep?.press?.top.length?'':dgRepBlock('q',dgRepQuoteItems(x,my).slice(0,x.rep?.qTop||0).map(r=>'<details class="dg-rep-card"><summary>'+dgRepBody(r.q.s,dgRepMeeting(r.q),r.labels)+'</summary><div class="dg-rep-context">'+ctxHTML(r.q)+'</div></details>'),point));
 }
+// 전체 데이터(dogam-a/b)는 공개 원본 그대로라 대표 기록이 없다. 의원 창을 열면 그 의원 조각에서 대표 기록만 가져와 채운다.
+const DG_REP_GET=new Map();
+function dgRepFetch(x) {
+  if(!DG_REP_GET.has(x.cd)) DG_REP_GET.set(x.cd,fetch('p/'+encodeURIComponent(x.cd)+'.json?v='+encodeURIComponent(window.__DOGAM_V__||'')+'&p=r3').then(r=>{ if(!r.ok)throw Error('HTTP '+r.status); return r.json(); }).then(p=>{
+    const theirs=p.set?.quotes||[], mine=(D.quotes||[]).filter(q=>q.c===x.cd);
+    // 발언 번호는 그 의원 발언 순서라, 발언 목록이 다른 판이면 엉뚱한 말이 붙는다. 그때는 쓰지 않는다.
+    if(p.cd!==x.cd||!p.m||theirs.length!==mine.length||theirs.some((q,i)=>q.s!==mine[i].s))throw Error('의원 조각 판 불일치');
+    return p.m.rep||{b:[],bTop:0,q:[],qTop:0,press:{rows:[],top:[]}};
+  }).catch(e=>{ DG_REP_GET.delete(x.cd); throw e; }));
+  return DG_REP_GET.get(x.cd);
+}
+function dgRepFill(x) {
+  if(x.rep)return;
+  const showing=()=>CURM===x && sheet.classList.contains('on') && sheet.querySelector('[data-dg-rep-slot]');
+  dgRepFetch(x).then(rep=>{
+    x.rep=rep;
+    if(!showing())return;
+    const mine=(D.quotes||[]).filter(q=>q.c===x.cd), bills=sheet.querySelector('[data-inline-group="bills"]');
+    sheet.querySelector('[data-dg-rep-slot="law"]').innerHTML=dgRepLaw(x);
+    sheet.querySelector('[data-dg-rep-slot="speech"]').innerHTML=dgRepSpeech(x,mine);
+    const count=sheet.querySelector('#actf [data-f="발의"]'); if(count)count.innerHTML='<i></i>발의 '+rep.b.length;
+    const sort=sheet.querySelector('[data-dg-rep-bsort]'); if(sort)sort.hidden=!rep.b.length||!!bills?.hidden;
+    renderActs(x); dgRepEngineQuotes(); dgPressMount(sheet,x,mine);
+  },()=>{ if(showing())sheet.querySelector('[data-dg-rep-slot="speech"]').innerHTML='<p class="note">언론 발언과 대표 발언을 불러오지 못했어요. 창을 닫았다가 다시 열어 주세요.</p>'; });
+}
 function dgRepEngineQuotes() {
   const grid=sheet.querySelector('.dg-rep-quote-grid'); if(!grid||!CURM)return;
   const map=new Map((CURM.rep?.q||[]).map((q,rank)=>[q.i,{rank,value:q.n}]));
@@ -4588,7 +4617,7 @@ function dgBillFind(no) {
   return dgBillFind.map.get(no);
 }
 function dgBillState(proc) {
-  if(!proc) return '아직 본회의 표결 기록이 없어서 의원별 찬반은 볼 수 없어요. 수집한 뒤에 상태가 바뀌었을 수 있으니 최신 상태는 국회 원문에서 확인해 주세요.';
+  if(!proc) return '아직 본회의 표결 기록이 없어서 의원별 찬반은 볼 수 없어요. '+(D.meta?.assemblyAt?esc(D.meta.assemblyAt)+'에 모은 자료예요. 그 뒤에':'수집한 뒤에')+' 상태가 바뀌었을 수 있으니 최신 상태는 국회 원문에서 확인해 주세요.';
   if(/대안반영/.test(proc)) return '내용이 위원회 대안에 반영되면서 이 법안 자체는 본회의 표결 없이 마무리됐어요. 그래서 의원별 찬반이 없어요.';
   if(/철회/.test(proc)) return '발의한 쪽이 거둬들인 법안이라 본회의 표결을 하지 않았어요.';
   return '처리 결과는 '+esc(proc)+'이고, 의원별 표결 기록은 없어요.';
