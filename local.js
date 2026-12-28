@@ -1493,24 +1493,24 @@ function hubEntries(owner){
   const links=recordCardEntries[owner].map(([kind,id,title])=>UI.recordCard({kind,place:owner,id,title}));
   return slot+'<div class="rec-grid" aria-label="기록 찾기" role="group">'+links.join('')+'</div>';
 }
-/* 국회의원 명부 위 배너 (2026-12-29). 나와 같은 표결, 관심 의원, 발언, 법안 순서로 한 장씩 넘긴다. 저절로 넘어가지는 않는다 */
+/* 국회의원 명부 위 배너 (2026-12-29). 나와 같은 표결, 관심 의원, 발언, 법안 순서로 놓고 한 번에 3.3장이 보인다. 저절로 넘어가지는 않는다 */
 function finderRoll(){
   const cards=[finderCard('matching'),finderCard('favorites'),finderRecord('speech','memberSpeech','발언'),finderRecord('bills','bills','법안')];
   const arrow=(step,label)=>'<button type="button" class="rec-roll-go" data-roll="'+step+'" aria-label="'+label+'">'+UI.CHEV+'</button>';
-  return '<div class="rec-grid rec-roll" role="group" aria-label="의원 찾기와 기록">'+'<div class="rec-finder">'+cards.join('')+'</div>'+
-    '<div class="rec-roll-nav">'+arrow(-1,'이전 카드')+'<span class="rec-roll-dots" aria-hidden="true">'+cards.map((_,i)=>'<i'+(i?'':' data-on')+'></i>').join('')+'</span>'+arrow(1,'다음 카드')+'</div></div>';
+  return '<div class="rec-grid rec-roll" role="group" aria-label="의원 찾기와 기록">'+'<div class="rec-finder">'+cards.join('')+'</div>'+arrow(-1,'이전 카드')+arrow(1,'다음 카드')+'</div>';
 }
 /* 손가락과 트랙패드는 브라우저 스크롤을 그대로 쓰고, 마우스로 끄는 것만 여기서 옮긴다. 세로 휠은 가로채지 않는다 */
 function bindFinderRoll(root){
   const roll=root.querySelector('.rec-roll'); if(!roll)return;
-  const track=roll.querySelector('.rec-finder'), cards=[...track.children], dots=[...roll.querySelectorAll('.rec-roll-dots i')], arrows=[...roll.querySelectorAll('[data-roll]')];
-  const left=i=>cards[i].offsetLeft-cards[0].offsetLeft, step=()=>left(1)||1, end=cards.length-1;
-  const clamp=i=>Math.max(0,Math.min(end,i)), current=()=>clamp(Math.round(track.scrollLeft/step()));
+  const track=roll.querySelector('.rec-finder'), cards=[...track.children], arrows=[...roll.querySelectorAll('[data-roll]')];
+  const left=i=>cards[i].offsetLeft-cards[0].offsetLeft, step=()=>left(1)||1;
+  /* 멈추는 자리. 여러 장이 함께 보이므로 끝까지 밀린 뒤의 카드들은 한 자리로 모인다 */
+  const stops=()=>{ const far=Math.max(0,track.scrollWidth-track.clientWidth); return [...new Set(cards.map((_,i)=>Math.min(left(i),far)))]; };
+  const clamp=i=>Math.max(0,Math.min(stops().length-1,i)), current=()=>stops().reduce((best,x,i,all)=>Math.abs(x-track.scrollLeft)<Math.abs(all[best]-track.scrollLeft)?i:best,0);
   let aim=null;   /* 넘어가는 중에 화살표를 또 누르면 도착할 카드에서 센다 */
-  const go=i=>{ aim=clamp(i); clearTimeout(settle); settle=setTimeout(release,700); track.scrollTo({left:left(aim),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); };
+  const go=i=>{ aim=clamp(i); clearTimeout(settle); settle=setTimeout(release,700); track.scrollTo({left:stops()[aim],behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); };
   function mark(){
-    const now=current();
-    dots.forEach((dot,i)=>dot.toggleAttribute('data-on',i===now));
+    const now=current(), end=stops().length-1;
     arrows.forEach(button=>{ button.disabled=now===(button.dataset.roll<0?0:end); });
   }
   let drag=null, settle=0, moved=false;
@@ -1543,7 +1543,9 @@ function bindFinderRoll(root){
   track.addEventListener('pointercancel',drop);
   track.addEventListener('click',event=>{ if(moved){ event.preventDefault(); event.stopPropagation(); moved=false; } },true);
   roll.addEventListener('click',event=>{ const button=event.target.closest('[data-roll]'); if(button)go((aim??current())+Number(button.dataset.roll)); });
-  mark();
+  /* 키보드로 가려진 카드에 가면 다 보이게 민다 */
+  track.addEventListener('focusin',event=>{ const i=cards.indexOf(event.target); if(i>=0&&event.target.matches(':focus-visible'))go(left(i)+cards[i].offsetWidth>track.scrollLeft+track.clientWidth?i:Math.min(i,current())); });
+  new ResizeObserver(mark).observe(track);
 }
 /* 문구는 이 기기에 저장된 값만 읽는다. 표결 답은 퀴즈 화면이 이어 여는 자리와 같게 센다 */
 const finderPortrait=x=>'<rect x="'+x+'" y="3.75" width="17" height="22.5" rx="2.5"/><circle cx="'+(x+8.5)+'" cy="11.5" r="3.4"/><path d="M'+(x+2.6)+' 22.2c.7-3.5 3-5.2 5.9-5.2s5.2 1.7 5.9 5.2"/>';
@@ -1553,7 +1555,8 @@ const finderArt={
   speech:finderPortrait(1.75)+'<path class="rec-art-on" d="M25.5 4.5h14A3.5 3.5 0 0 1 43 8v8a3.5 3.5 0 0 1-3.5 3.5H30l-5 4.4V19.4A3.5 3.5 0 0 1 22 16V8a3.5 3.5 0 0 1 3.5-3.5Z"/><path class="rec-art-mark" d="M27 9.75h11M27 14.25h7"/>',
   bills:'<path d="M11.5 3.75h12l6.5 6.5v17a2.5 2.5 0 0 1-2.5 2.5h-16a2.5 2.5 0 0 1-2.5-2.5v-21a2.5 2.5 0 0 1 2.5-2.5Z"/><path d="M23.5 3.75v6.5H30M14 15.5h9M14 20.5h6"/><g class="rec-art-on"><circle cx="30" cy="25" r="7"/></g><path class="rec-art-mark" d="m26.8 25.1 2.3 2.3 4.1-4.5"/>'
 };
-const finderSvg=id=>'<svg class="rec-art" viewBox="0 0 44 34" aria-hidden="true">'+finderArt[id]+'</svg>';
+/* 한 사람이나 문서만 있는 그림은 가운데에 그려 두었다. 글과 왼쪽 줄이 맞게 보는 자리를 옮긴다 */
+const finderSvg=id=>'<svg class="rec-art" viewBox="'+(id==='favorites'||id==='bills'?7.5:0)+' 0 44 34" aria-hidden="true">'+finderArt[id]+'</svg>';
 /* 건수는 fillRecordCards가 채운다 */
 function finderRecord(kind,id,title){
   return '<a class="rec-card" href="'+navHref(id)+'" data-rec-kind="'+kind+'" data-rec-place="asm"><span class="rec-card-copy"><strong>'+title+UI.CHEV+'</strong><small data-rec-value></small></span>'+finderSvg(kind)+'</a>';
@@ -1613,7 +1616,7 @@ function fillRecordCards(root,owner,L){
   loadLocal().then(L=>{
     const R=L.rec||{};
     set('speech',recCount(R.speech?.[0]),recDate(R.speech?.[1]));
-    set('bills',labeled('의원 발의',recCount(R.bill?.[0])),labeled('본회의 표결',recCount(R.vote?.[0])));
+    set('bills',labeled('발의',recCount(R.bill?.[0])),labeled('표결',recCount(R.vote?.[0])));
   }).catch(()=>{});
 }
 function myMapLink(){

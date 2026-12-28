@@ -15,35 +15,41 @@
 .rec-president strong{font-size:15px}
 .rec-president small{margin:0}
 .rec-grid:has(.rec-president){margin-bottom:8px}
-/* 국회의원 명부 위 배너. 한 장씩 넘기고, 다음 카드가 옆에 조금 보인다 */
-.rec-roll{display:block;margin:10px 0 0}
+/* 국회의원 명부 위 배너. 한 번에 3.3장이 보여 옆으로 더 있음을 알린다. 좁은 카드라 그림을 위에, 글을 아래에 둔다.
+   90px보다 좁아지면 이름이 두 줄로 갈라져서, 아주 좁은 화면(340px 아래)에서만 조금 덜 보인다 */
+.rec-roll{display:block;position:relative;container-type:inline-size;margin:10px 0 12px}
 .rec-finder{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none}
 .rec-finder::-webkit-scrollbar{display:none}
 .rec-finder[data-drag]{scroll-snap-type:none;cursor:grabbing;user-select:none;-webkit-user-select:none}
 .rec-finder[data-drag] .rec-card{pointer-events:none}
-.rec-finder .rec-card{flex:0 0 calc(100% - 40px);scroll-snap-align:start;scroll-snap-stop:always;min-height:88px;padding:10px 16px;gap:12px;border-color:color-mix(in srgb,var(--accent) 34%,var(--rule));background:color-mix(in srgb,var(--accent) 7%,var(--panel));-webkit-user-drag:none}
+.rec-finder .rec-card{position:relative;flex:0 0 max(90px,calc((100% - 24px)/3.3));flex-direction:column-reverse;align-items:flex-start;justify-content:flex-end;gap:8px;min-height:112px;padding:10px 8px;scroll-snap-align:start;border-color:color-mix(in srgb,var(--accent) 34%,var(--rule));background:color-mix(in srgb,var(--accent) 7%,var(--panel));-webkit-user-drag:none}
 .rec-finder .rec-card:focus-visible{outline-offset:-2px}
 .rec-finder .rec-card:last-child{scroll-snap-align:end}
-.rec-finder strong{display:flex;align-items:center;gap:2px;font-size:18px;letter-spacing:-.02em}
-.rec-finder strong .ui-chev{width:14px;height:14px;color:inherit}
-.rec-finder small{min-height:1.35em;font-size:13px;word-break:keep-all}
-.rec-art{flex:none;width:62px;height:48px;fill:none;stroke:var(--ink2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.rec-finder .rec-card-copy{width:100%}
+.rec-finder strong{font-size:14px;letter-spacing:-.04em;word-break:keep-all}
+.rec-finder strong .ui-chev{position:absolute;top:10px;right:7px;color:var(--ink2)}
+.rec-finder .rec-card:hover .ui-chev{color:inherit}
+.rec-finder small{min-height:2.7em;align-content:flex-start;font-size:12px;letter-spacing:-.02em;word-break:keep-all}
+.rec-finder .rec-value-part{flex-basis:100%}
+.rec-finder .rec-value-part::before{content:none}
+.rec-art{flex:none;width:44px;height:34px;fill:none;stroke:var(--ink2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .rec-art-on{fill:var(--accent);stroke:none}
 .rec-art-mark{stroke:var(--panel);stroke-width:1.8}
 .rec-art-star{fill:color-mix(in srgb,var(--accent) 7%,var(--panel));stroke:var(--accent)}
 [data-on] .rec-art-star{fill:var(--accent)}
-.rec-roll-nav{display:flex;align-items:center;justify-content:center;gap:4px;min-height:18px;margin-bottom:2px}
-.rec-roll-dots{display:flex;gap:5px}
-.rec-roll-dots i{width:6px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink3) 60%,var(--bg));transition:width .18s,background-color .18s}
-.rec-roll-dots i[data-on]{width:18px;background:var(--accent)}
-.rec-roll-go{display:none;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink2);cursor:pointer}
+/* 마우스로 볼 때만 양 끝에 화살표를 띄운다. 더 갈 곳이 없는 쪽은 감춘다 */
+.rec-roll-go{display:none;position:absolute;top:50%;right:-6px;place-items:center;width:44px;height:44px;margin-top:-22px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer}
+.rec-roll-go[data-roll="-1"]{right:auto;left:-6px}
+.rec-roll-go::before{content:'';position:absolute;inset:6px;border:1px solid var(--rule);border-radius:50%;background:var(--panel);box-shadow:0 1px 6px rgb(0 0 0/18%)}
+.rec-roll-go .ui-chev{position:relative;width:16px;height:16px;color:inherit}
 .rec-roll-go[data-roll="-1"] .ui-chev{transform:rotate(180deg)}
-.rec-roll-go .ui-chev{width:18px;height:18px;color:inherit}
 .rec-roll-go:hover{color:var(--accent)}
-.rec-roll-go:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.rec-roll-go:disabled{opacity:.35;cursor:default;color:var(--ink2)}
+.rec-roll-go:focus-visible{outline:none}
+.rec-roll-go:focus-visible::before{outline:2px solid var(--accent);outline-offset:1px}
+.rec-roll-go:disabled{visibility:hidden}
 @media(hover:hover) and (pointer:fine){.rec-roll-go{display:grid}.rec-finder:not([data-drag]){cursor:grab}}
-@media(prefers-reduced-motion:reduce){.rec-roll-dots i{transition:none}}
+@container (max-width:344px){.rec-finder .rec-card{padding-inline:7px}.rec-finder strong{font-size:13px}}
+@container (min-width:440px){.rec-finder .rec-card{padding:12px}.rec-finder strong{font-size:16px}.rec-finder strong .ui-chev{top:12px;right:10px}}
 .rec-shortcuts{display:flex;flex-wrap:wrap;column-gap:14px;align-items:center;border-bottom:1px solid var(--rule)}
 .rec-shortcuts a{display:inline-flex;gap:3px;align-items:center;min-height:44px;color:var(--ink2);font-size:13px}
 .rec-shortcuts .ui-chev{width:13px;height:13px}
@@ -61,7 +67,7 @@ html[data-ui=app] #engRecord,html[data-ui=app] .rec-pledges-head{padding-top:0}
 #engHost.eng-sheet #engRecord{display:none}
 html[data-ui=web] #engRecord{width:var(--web-width);padding-inline:0}
 @media(min-width:600px) and (max-width:839px){html[data-ui=app] #engRecord{max-width:600px}}
-@media(max-width:359px){.rec-card{padding-inline:8px}.rec-finder .rec-card{padding-inline:12px}.rec-art{width:52px;height:40px}.rec-shortcuts{column-gap:10px}.rec-shortcuts a{font-size:12px}}
+@media(max-width:359px){.rec-card{padding-inline:8px}.rec-shortcuts{column-gap:10px}.rec-shortcuts a{font-size:12px}}
 html[data-ui=app] body.eng-on:not(.sheet-on){padding-bottom:var(--tabbarH,0px)}
 html:has(body.eng-on:not(.sheet-on)){overflow:hidden}
 /* 법안 개요 (2026-12-28). 강조색 하나의 농도와 회색만 쓴다. 글자로 적은 숫자가 정본이고 막대는 보조다 */
