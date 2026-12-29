@@ -1469,7 +1469,7 @@ html[data-ui=web] header.top:has(#iaMenu) #iaMenu{flex:none}
 <link rel="stylesheet" href="member-news.css?v=5">
 <link rel="stylesheet" href="member-profile.css?v=1">
 <link rel="stylesheet" href="member-schedule.css?v=1">
-<link rel="stylesheet" href="records.css?v=13">
+<link rel="stylesheet" href="records.css?v=14">
 <link rel="stylesheet" href="bill-stage.css?v=1">
 <link rel="stylesheet" href="briefs.css?v=1">
 <link rel="stylesheet" href="president.css?v=3">
@@ -1600,9 +1600,9 @@ html[data-ui=web] header.top:has(#iaMenu) #iaMenu{flex:none}
       return runScript(text[0]);
     }).then(function(){
       // 동시에 내려받되 의존하는 순서대로 실행한다. 부분 로드 후 재시도는 새 문서에서 한다.
-      const files=['viz.js?v=10','ui.js?v=55','ui-app.js?v=18','ui-web.js?v=22','match-questions.js?v=3','match-share.js?v=3','match-profile.js?v=8','match-rank.js?v=2',
-        'member-speech.js?v=5','member-assets.js?v=6','member-news.js?v=4','member-profile.js?v=2','member-schedule.js?v=1','member-records.js?v=6','member-leadership.js?v=1','local.js?v=148','directory.js?v=1',
-        'front.js?v=2','home.js?v=3','fx_report.js?v=13','fx_budget.js?v=15','fx_council.js?v=12','app.js?v=136'];
+      const files=['viz.js?v=10','ui.js?v=56','ui-app.js?v=18','ui-web.js?v=22','match-questions.js?v=3','match-share.js?v=3','match-profile.js?v=8','match-rank.js?v=2',
+        'member-speech.js?v=5','member-assets.js?v=6','member-news.js?v=4','member-profile.js?v=2','member-schedule.js?v=1','member-records.js?v=6','member-leadership.js?v=1','local.js?v=149','directory.js?v=1',
+        'front.js?v=2','home.js?v=4','fx_report.js?v=13','fx_budget.js?v=15','fx_council.js?v=12','app.js?v=136'];
       function script(src, independent=false){
         return new Promise(function(resolve,reject){
           const s=document.createElement('script');

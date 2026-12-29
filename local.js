@@ -991,7 +991,7 @@ function drawMatch(MT, M, L, justAnswered = false){
   var stepsHtml = '<p class="ui-fine">국민연금, 학교, 주거처럼 실제 본회의에서 찬반이 갈린 안건을 골랐어요. 3문항마다 내 답을 의원들의 표결과 비교해요. 공유하지 않으면 답은 이 기기에만 남아요.</p><ol class="mxsteps" aria-label="진행 단계">'+[1,2,3].map(function(r){ var done = n >= r*MX_PER || (phase==='final' && r<=round); var cur = r===round && !done; return '<li class="'+(done?'done':cur?'cur':'')+'"><b>'+r+'단계</b><span>'+(done?'완료':cur?'진행 중':'3문항')+'</span></li>'; }).join('')+'</ol>';
   const stepLabel = phase==='final' ? '최종 결과' : round+'/3단계';
   var h = phase==='q'
-    ? '<section class="mxhero pg-hd"><h1 class="ui-h1" style="margin-bottom:2px">나와 같은 표결을 한 의원 찾기</h1><p class="ui-fine" style="margin-top:0">쟁점 법안 3개에 답하고 내 선택을 의원들의 표결과 비교해요 · '+stepLabel+'</p></section>'
+    ? '<section class="mxhero pg-hd"><h1 class="ui-h1" style="margin-bottom:2px">내가 국회의원이라면</h1><p class="ui-fine" style="margin-top:0">쟁점 법안 3개에 투표하고, 나와 같은 표결을 한 의원을 찾아요 · '+stepLabel+'</p></section>'
     : `<header class="mxreshd pg-hd"><h1>${n}건에 답했어요 <span>· ${stepLabel}</span></h1></header>`;
   var howHtml = '';
   let shareResult = null, comparison = null, cohort;
@@ -1498,7 +1498,7 @@ function hubEntries(owner){
   const links=recordCardEntries[owner].map(([kind,id,title])=>UI.recordCard({kind,place:owner,id,title}));
   return slot+'<div class="rec-grid" aria-label="기록 찾기" role="group">'+links.join('')+'</div>';
 }
-/* 국회의원 명부 위 배너 (2026-12-29). 나와 같은 표결, 관심 의원, 발언, 법안 순서로 놓고 한 번에 3.3장이 보인다. 저절로 넘어가지는 않는다 */
+/* 국회의원 명부 위 배너 (2026-12-29). 내가 국회의원이라면(표결 비교), 관심 의원, 위원회, 발언, 법안 순서로 놓고 한 번에 3.3장이 보인다. 저절로 넘어가지는 않는다 */
 function finderRoll(){
   const cards=[finderCard('matching'),finderCard('favorites'),finderCard('committees'),finderRecord('speech','memberSpeech','발언'),finderRecord('bills','bills','법안')];
   const arrow=(step,label)=>'<button type="button" class="rec-roll-go" data-roll="'+step+'" aria-label="'+label+'">'+UI.CHEV+'</button>';
@@ -1575,7 +1575,7 @@ function finderText(id){
   }
   const st=mState(), done=[...new Set(st.order||[])].filter(x=>x in st.ans&&MatchQuestions.has(x)).slice(0,MX_PER*MX_ROUNDS), n=done.length;
   const result=n===MX_PER*MX_ROUNDS||n%MX_PER===0&&!st.cont;
-  return {title:'나와 같은 표결',note:!n?'쟁점 법안에 답하고 찾아요':result&&done.some(x=>st.ans[x])?n+'문항 답한 결과 보기':n+'문항 답했어요. 이어서 하기',on:n>0};
+  return {title:'내가 국회의원이라면',note:!n?'법안 3개로 나와 같은 의원 찾기':result&&done.some(x=>st.ans[x])?n+'문항 답한 결과 보기':n+'문항 답했어요. 이어서 하기',on:n>0};
 }
 function finderCard(id){
   const x=finderText(id);

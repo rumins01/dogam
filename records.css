@@ -48,7 +48,7 @@
 .rec-roll-go:focus-visible::before{outline:2px solid var(--accent);outline-offset:1px}
 .rec-roll-go:disabled{visibility:hidden}
 @media(hover:hover) and (pointer:fine){.rec-roll-go{display:grid}.rec-finder:not([data-drag]){cursor:grab}}
-@container (max-width:344px){.rec-finder .rec-card{padding-inline:7px}.rec-finder strong{font-size:13px}}
+@container (max-width:344px){.rec-finder .rec-card{padding-inline:7px}.rec-finder strong{font-size:12.5px;letter-spacing:-.07em}}
 @container (min-width:440px){.rec-finder .rec-card{padding:12px}.rec-finder strong{font-size:16px}.rec-finder strong .ui-chev{top:12px;right:10px}}
 .rec-shortcuts{display:flex;flex-wrap:wrap;column-gap:14px;align-items:center;border-bottom:1px solid var(--rule)}
 .rec-shortcuts a{display:inline-flex;gap:3px;align-items:center;min-height:44px;color:var(--ink2);font-size:13px}

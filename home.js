@@ -45,7 +45,7 @@ function renderHome(){
     '<section class="hm-say" aria-labelledby="hmSayH">'+homeHead('hmSayH','최근 발언','#/발언','모두 보기')+
       '<p class="hm-note">직책마다 가장 최근 발언을 하나씩 보여줘요.</p><div id="hmSay" aria-busy="true">'+'<div class="hm-q hm-wait"></div>'.repeat(4)+'</div></section>'+
     '<section class="hm-vote" aria-labelledby="hmVoteH">'+homeHead('hmVoteH','최근 법안 표결','#/법안','법안 모두 보기')+
-      '<ul id="hmVote"></ul><div class="rowset">'+UI.row({href:UI.NAV.link('matching'), t:'내 표결과 비교', s:'쟁점 법안에 투표하고 나와 같은 의원 찾기', variant:'inset', attrs:' data-nav="matching"'})+'</div></section>'+
+      '<ul id="hmVote"></ul><div class="rowset">'+UI.row({href:UI.NAV.link('matching'), t:'내가 국회의원이라면', s:'법안 3개에 투표하고 나와 같은 의원 찾기', variant:'inset', attrs:' data-nav="matching"'})+'</div></section>'+
     '</div></section>';
   renderAdminStat();
   UI.bindFinder(document.getElementById('q'), document.getElementById('sg'));
