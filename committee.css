@@ -28,6 +28,8 @@ a.cm-node:hover{border-color:var(--accent)}
 .cm-tx{display:block;min-width:0}
 .cm-node b{display:block;font-size:15px;font-weight:700;line-height:1.35;letter-spacing:-.025em}
 .cm-node small{display:block;font-size:13px;line-height:1.4;color:var(--ink2);letter-spacing:-.02em}
+.cm-p{display:inline-block;max-width:100%}
+.cm-node i{font-style:normal}
 .cm-node.is-small b{font-size:14px}
 .cm-node.is-small small{white-space:nowrap}
 .cm-node.is-plain{background:transparent;border-style:dashed}
@@ -37,7 +39,7 @@ a.cm-node:hover{border-color:var(--accent)}
 .cm-node.is-root small{color:inherit}
 .cm-node.is-root b{font-size:17px}
 
-/* 관계도: 좁으면 아래로, 720px부터 양옆으로 뻗는다 */
+/* 관계도: 좁으면 아래로, 480px부터 양옆으로 뻗는다. 720px까지는 사진을 글자 위로 올려 칸을 좁힌다 */
 .cm-sec,.cm-tab{container-type:inline-size;min-width:0}
 .cm-map{--mm:tall;position:relative;isolation:isolate}
 .cm-lines{position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible;pointer-events:none}
@@ -45,7 +47,7 @@ a.cm-node:hover{border-color:var(--accent)}
 .mm-side .mm-branch{padding:12px 0 0 28px}
 .mm-leaves{padding-left:28px!important}
 .mm-leaves>li{padding-top:7px}
-@container (min-width:720px){
+@container (min-width:480px){
   .cm-map{--mm:wide;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:0 44px}
   .mm-root{grid-area:1/2;max-width:190px}
   .cm-map:not(:has([data-side=l])){grid-template-columns:auto minmax(0,1fr)}
@@ -60,6 +62,22 @@ a.cm-node:hover{border-color:var(--accent)}
   .mm-side[data-side=l] .mm-branch{direction:rtl}
   .mm-side[data-side=l] .mm-branch>*{direction:ltr}
   .mm-side[data-side=l] .mm-leaves>li{text-align:end}
+}
+/* 480에서 720 사이: 의원 상세 옆 칸 */
+@container (min-width:480px) and (max-width:719.9px){
+  .cm-map{column-gap:20px}
+  .mm-root{max-width:92px}
+  .mm-side .mm-branch{grid-template-columns:minmax(0,1fr) 82px;column-gap:18px}
+  .mm-side .mm-branch>.cm-node{justify-self:stretch}
+  .cm-map:not(:has([data-side=l])) .mm-branch{grid-template-columns:minmax(0,190px) 82px}
+  .cm-map .cm-node{padding:8px 9px}
+  .cm-map .cm-node:has(.ui-ph){flex-direction:column;gap:5px;padding:8px 4px;text-align:center}
+  .cm-map .cm-node b{font-size:14px}
+  .cm-map .cm-node.is-root b{font-size:16px}
+  .cm-map .cm-node small{font-size:12px;letter-spacing:-.04em;white-space:normal}
+  .cm-map .cm-node:is(:has(.ui-ph),.is-small) .cm-p{display:block}
+  .cm-map .cm-node:is(:has(.ui-ph),.is-small) i{display:none}
+  .mm-leaves .cm-node{display:flex;width:100%;padding-inline:4px;justify-content:center;text-align:center}
 }
 /* 720에서 900 사이: 의원 칸은 글자만큼만 쓰고 남는 폭을 위원회 이름에 준다 */
 @container (min-width:720px) and (max-width:900px){

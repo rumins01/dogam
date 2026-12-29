@@ -45,26 +45,27 @@ const official = s => s.act ? s.office+' 직무대행' : s.office;
 const FULL = 30;
 const byAnswers = (a,b) => b.n-a.n;
 
-/* '위원장 이만희'가 두 줄로 갈리지 않게 짧은 토막 안의 빈칸을 묶는다 */
-const tie = s => s.split(' · ').map(x => x.length<12 ? x.replaceAll(' ','\u00a0') : x).join(' · ');
+/* '위원장 이만희' 같은 토막은 한 덩어리로 둔다. 좁은 관계도에서는 토막마다 한 줄이 된다 */
+const small = s => s.split(' · ').map(x => '<span class="cm-p">'+['과학기술','농림축산','기후에너지','중소벤처','문화체육'].reduce((v,w) => v.replace(w,w+'<wbr>'),esc(x))+'</span>').join('<i> · </i>');
 /* ---- 그림: 칸 하나 ---- */
 function node({url, src, photo, t, s, cls='', attrs=''}){
   const pic = photo ? (src ? UI.ph(src,t) : `<span class="ui-ph cm-ini" aria-hidden="true">${esc(t.slice(0,1))}</span>`) : '', tag = url ? 'a' : 'span';
-  return `<${tag} class="cm-node ${cls}"${url ? ` href="${esc(url)}"` : ''}${attrs}>${pic}<span class="cm-tx"><b>${photo ? esc(t) : wrap(t)}</b>${s ? `<small>${esc(tie(s))}</small>` : ''}</span></${tag}>`;
+  return `<${tag} class="cm-node ${cls}"${url ? ` href="${esc(url)}"` : ''}${attrs}>${pic}<span class="cm-tx"><b>${photo ? esc(t) : wrap(t)}</b>${s ? `<small>${small(s)}</small>` : ''}</span></${tag}>`;
 }
 const memberNode = (m, s, cls) => node({url:'#/의원/'+encodeURIComponent(m.cd), src:m.ph && 'local/'+m.ph, photo:true, t:m.name, s, cls});
 const seatNode = (s, line, cls='') => node({url:'#/정부/'+encodeURIComponent(s.slug)+'/상임위', src:s.photo, photo:true, t:s.name, s:[official(s),line].filter(Boolean).join(' · '), cls});
 const committeeNode = (name, line, cls='') => node({url:href(name), t:short(name), s:line, cls});
 
 /* ---- 관계도: 가운데에서 양쪽으로 뻗는다. 좁은 자리에서는 위에서 아래로 뻗는 가지가 된다 ----
-   branches: [{html, w(선 굵기 0에서 1), soft(점선), leaves:[{html, w, soft}]}] */
+   branches: [{html, w(선 굵기 0에서 1), soft(점선), side('r'나 'l'. 없으면 양쪽을 고르게 나눈다), leaves:[{html, w, soft}]}] */
 function mindmap({label, root, branches}){
   const weight = b => Math.max(1,b.leaves.length), total = branches.reduce((n,b) => n+weight(b),0);
   let sum = 0, cut = branches.length;
   if (branches.length>1) { cut = 0; while (cut<branches.length-1 && sum+weight(branches[cut])/2<total/2) sum += weight(branches[cut++]); }
+  const given = branches.some(b => b.side), sides = {r:given ? branches.filter(b => b.side!=='l') : branches.slice(0,cut), l:given ? branches.filter(b => b.side==='l') : branches.slice(cut)};
   const line = x => ` data-w="${(x.w||0).toFixed(2)}"${x.soft ? ' data-soft' : ''}`;
   const side = (list, at) => list.length ? `<ul class="mm-side" data-side="${at}">${list.map(b => `<li class="mm-branch"${line(b)}>${b.html}${b.leaves.length ? `<ul class="mm-leaves">${b.leaves.map(l => `<li${line(l)}>${l.html}</li>`).join('')}</ul>` : ''}</li>`).join('')}</ul>` : '';
-  return `<div class="cm-map" role="group" aria-label="${esc(label)}"><svg class="cm-lines" aria-hidden="true"></svg><div class="mm-root">${root}</div>${side(branches.slice(0,cut),'r')}${side(branches.slice(cut),'l')}</div>`;
+  return `<div class="cm-map" role="group" aria-label="${esc(label)}"><svg class="cm-lines" aria-hidden="true"></svg><div class="mm-root">${root}</div>${side(sides.r,'r')}${side(sides.l,'l')}</div>`;
 }
 function drawMap(map){
   const svg = map.querySelector('.cm-lines'), box = map.getBoundingClientRect();
@@ -196,20 +197,32 @@ function render(app, slug, query){
 async function member(host, {member:m}){
   const D = await load();
   if (!host.isConnected) return;
-  const mine = split(m).map(n => D.of.get(n)).filter(Boolean).sort((a,b) => ['standing','budget','special'].indexOf(a.k)-['standing','budget','special'].indexOf(b.k));
+  /* 운영위, 정보위, 성평등가족위는 다른 상임위와 함께 맡는 곳이라 주로 맡은 상임위 뒤에 둔다 */
+  const rank = c => c.k==='standing' ? (['국회운영위원회','정보위원회','성평등가족위원회'].includes(c.n) ? 1 : 0) : c.k==='budget' ? 2 : 3;
+  const mine = split(m).map(n => D.of.get(n)).filter(Boolean).sort((a,b) => rank(a)-rank(b));
   const asked = [...D.seats.values()].flatMap(s => answers(D,s.id).flatMap(([n,,,q]) => q.filter(x => x[0]===m.cd).map(x => ({s,at:n,n:x[1]}))));
   const total = id => asked.filter(a => a.s.id===id).reduce((n,a) => n+a.n,0), max = Math.max(FULL,...asked.map(a => a.n));
-  const branches = mine.map(c => {
-    const role = c.k==='special' ? '위원' : roleOf(c,m.cd), subs = c.subs.filter(s => s.m.includes(m.cd));
-    return {html:committeeNode(c.n,role,'is-branch'), leaves:[
-      ...c.seats.filter(id => D.seats.has(id)).map(id => { const n = asked.filter(a => a.s.id===id && flat(a.at)===flat(c.n)).reduce((v,a) => v+a.n,0); return {html:seatNode(D.seats.get(id),n ? '질의 '+num(n)+'건' : '','is-small'), w:n/max}; }),
-      ...subs.map(s => ({html:node({url:href(c.n)+'?'+new URLSearchParams({소위:s.id}), t:s.n, s:s.head===m.cd ? '소위원장' : '소위원회 위원', cls:'is-small'})}))]};
+  /* 오른쪽은 주로 맡은 상임위, 왼쪽은 함께 맡은 위원회(실선)와 지금 소속은 아니지만 질의한 위원회(점선) */
+  const at = name => asked.filter(a => flat(a.at)===flat(name)).sort(byAnswers), sum = list => list.reduce((n,a) => n+a.n,0);
+  const minister = (s, n) => ({html:seatNode(s,n ? '질의 '+num(n)+'건' : '','is-small'), w:n/max});
+  const branches = mine.map((c,i) => {
+    const role = c.k==='special' ? '위원' : roleOf(c,m.cd), here = at(c.n), own = c.seats.filter(id => D.seats.has(id));
+    return {side:i ? 'l' : 'r', w:sum(here)/max, html:committeeNode(c.n,[role,here.length && '질의 '+num(sum(here))+'건'].filter(Boolean).join(' · '),'is-branch'), leaves:[
+      ...own.map(id => minister(D.seats.get(id),sum(here.filter(a => a.s.id===id)))),
+      ...(own.length ? [] : here.slice(0,2).map(a => minister(a.s,a.n))),
+      ...c.subs.filter(s => s.m.includes(m.cd)).map(s => ({html:node({url:href(c.n)+'?'+new URLSearchParams({소위:s.id}), t:s.n, s:s.head===m.cd ? '소위원장' : '소위원회 위원', cls:'is-small'})}))]};
   });
+  const past = [...new Set(asked.map(a => a.at))].filter(n => !mine.some(c => flat(c.n)===flat(n))).map(n => ({n,list:at(n)})).sort((a,b) => sum(b.list)-sum(a.list)).slice(0,Math.max(1,4-mine.length));   // 왼쪽은 세 갈래 안팎으로 둔다
+  for (const p of past){
+    const c = [...D.of.values()].find(x => flat(x.n)===flat(p.n)), line = '질의 '+num(sum(p.list))+'건';
+    branches.push({side:'l', soft:true, w:sum(p.list)/max, html:c ? committeeNode(c.n,line,'is-branch') : node({t:p.n,s:line,cls:'is-branch is-plain'}), leaves:p.list.slice(0,2).map(a => ({...minister(a.s,a.n),soft:true}))});
+  }
   const rows = [...D.seats.values()].map(s => ({s,n:total(s.id)})).filter(x => x.n).sort(byAnswers);
   const twin = [...D.people.values()].filter(x => x.name===m.name).length>1;
   const row = x => UI.row({href:'#/정부/'+encodeURIComponent(x.s.slug)+'/상임위', t:esc(x.s.name), s:esc(official(x.s)+' · '+asked.filter(a => a.s.id===x.s.id).sort(byAnswers).map(a => a.at.replace(/위원회$/,'')+' '+a.n).join(', ')), v:num(x.n)+'건', variant:'compact'});
   host.innerHTML = '<div class="cm cm-tab">'
-    +(mine.length ? sec('소속 위원회',mindmap({label:m.name+' 의원의 위원회 관계도',root:node({src:m.ph && 'local/'+m.ph, photo:true, t:m.name, s:m.party, cls:'is-root'}),branches}),mine.length+'곳')
+    +(mine.length ? sec('소속 위원회',mindmap({label:m.name+' 의원의 위원회 관계도',root:node({src:m.ph && 'local/'+m.ph, photo:true, t:m.name, s:m.party, cls:'is-root'}),branches})
+        +legend([['line','지금 소속 위원회'],past.length && ['soft','지금 소속은 아니지만 질의한 위원회'],asked.length && ['bold','굵을수록 질의가 많아요']].filter(Boolean)),mine.length+'곳')
       : sec('소속 위원회',note('지금 속한 위원회가 없어요. 국회의장은 상임위원이 될 수 없고, 총리나 장관을 겸한 의원은 상임위원을 사임할 수 있어요.')))
     +(twin ? note('같은 이름의 의원이 있어서 장관에게 질의한 기록은 가리지 못했어요.')
       : rows.length ? sec('질의한 장관','<div class="ui-list rowset">'+rows.slice(0,8).map(row).join('')+'</div>'+(rows.length>8 ? UI.acc('나머지 장관',rows.length-8+'명','<div class="ui-list rowset">'+rows.slice(8).map(row).join('')+'</div>') : '')+note('지금 총리나 장관이 자리를 맡은 뒤 국회 영상회의록에 올라온 질의와 답변 장면만 셌어요. 예전 장관에게 한 질의는 들어 있지 않아요.'),dot(D.to)+'까지') : '')
