@@ -2004,6 +2004,7 @@ function route0(e){
   if ((m = hsh.match(/^#\/대통령(?:\/([^\/?]+))?\/?(?:\?(.*))?$/))) return renderPresident(m[1]||'', m[2]||'');
   if ((m = hsh.match(/^#\/정부\/(대통령|법안)(\/[^?]*)?(\?.*)?$/))){ location.replace(m[1]==='법안' ? '#/대통령/법안'+(m[3]||'') : '#/대통령'+(m[2]||'').replace(/\/$/,'')+(m[3]||'')); return; }
   if ((m = hsh.match(/^#\/정부(?:\/([^\/?]+))?(?:\/([^\/?]+))?\/?(?:\?(.*))?$/))) return renderGov(m[1]||'', m[2]||'', m[3]||'');
+  if ((m = hsh.match(/^#\/위원회(?:\/([^\/?]+))?\/?(?:\?(.*))?$/))) return renderCommittee(m[1]||'', m[2]||'');
   if (/^#\/의원(\?|$)/.test(hsh)) return renderAssembly();
   if ((m = hsh.match(/^#\/발언\/?(?:\?(.*))?$/))) return renderSpeech(m[1]||'');
   if (billHome) return renderBills();
@@ -2043,6 +2044,12 @@ function renderGov(slug, sec, query){
   if (window.DogamGov) return window.DogamGov.render(APP, slug, sec, query);
   APP.innerHTML = '<div class="skel" style="height:300px"></div>';
   if (document.readyState!=='complete') addEventListener('load', function(){ if (/^#\/정부(\/|\?|$)/.test(decodeURIComponent(location.hash||''))) route(); }, {once:true});
+}
+/* 위원회 화면은 committee.js가 그린다 */
+function renderCommittee(name, query){
+  if (window.DogamCommittee && window.DogamPresident) return window.DogamCommittee.render(APP, name, query);
+  APP.innerHTML = '<div class="skel" style="height:300px"></div>';
+  if (document.readyState!=='complete') addEventListener('load', function(){ if (/^#\/위원회(\/|\?|$)/.test(decodeURIComponent(location.hash||''))) route(); }, {once:true});
 }
 /* 발언 모아 보기는 speech.js가 그린다. 카드와 검색 부품은 president.js 것을 쓴다 */
 function renderSpeech(query){

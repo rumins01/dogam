@@ -61,7 +61,7 @@ const MemberProfile = (() => {
   }
   function basics(m) {
     const home = webUrl(m.home), mail = /^[^\s@<>"]+@[^\s@<>"]+$/.test(m.email || '') ? m.email : '', born = /^\d{4}/.exec(m.bth || '')?.[0];
-    const rows = [['당선', escape(m.units)], ['출생', born ? born+'년' : ''], ['위원회', escape(m.cmts || m.cmt)], ['의원실', [m.addr, m.tel].filter(Boolean).map(escape).join(' · ')],
+    const rows = [['당선', escape(m.units)], ['출생', born ? born+'년' : ''], ['위원회', DogamCommittee.links(DogamCommittee.split(m))], ['의원실', [m.addr, m.tel].filter(Boolean).map(escape).join(' · ')],
       ['이메일', mail ? `<a href="mailto:${escape(mail)}">${escape(mail)}</a>` : ''], ['홈페이지', home ? `<a href="${escape(home)}" target="_blank" rel="noopener">바로가기 <i aria-hidden="true">↗</i></a>` : '']].filter(row => row[1]);
     return section('basics', '기본 정보', '', `<dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`);
   }

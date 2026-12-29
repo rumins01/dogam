@@ -57,6 +57,7 @@ const MemberRecords = (() => {
     const {member,meta} = context;
     const generation = meta?.gen || String(LOCAL_V);
     const layouts = {speech:renderMemberSpeech,assets:renderMemberAssets,news:renderMemberNews,profile:MemberProfile.render,schedule:MemberSchedule.render};
+    if (key==='committee') { host.classList.add('member-record'); return DogamCommittee.member(host,context); }
     const layout = layouts[key];
     if (!layout) throw new Error('지원하지 않는 기록 탭');
 

@@ -48,7 +48,7 @@ function drawList(root, G){
     +`<p class="gv-check">국무총리와 20개 부처 · ${day(G.checked)} 확인</p>`
     +(stale ? '<p class="gv-stale" role="note">현직 확인이 오래됐어요. 최신 명단은 각 부처 누리집에서 확인해 주세요.</p>' : '')
     +P().searchBox(history.state?.govFind||'','이름, 부처 검색')
-    +'<div class="rec-grid" role="group" aria-label="기록 찾기">'+recordCard('govSpeech','발언',['총리·장관이 한 말',short(G.latest)].filter(Boolean))+recordCard('presBills','법안',['정부 제출'])+'</div></header>'
+    +'<div class="rec-grid" role="group" aria-label="기록 찾기">'+recordCard('govSpeech','발언',['총리·장관이 한 말',short(G.latest)].filter(Boolean))+recordCard('presBills','법안',['정부 제출'])+recordCard('committees','상임위',['부처를 맡은 위원회'])+'</div></header>'
     +'<div class="ui-list rowset gv-heads">'+ministerRow(pm)+'</div><p class="rec-all"><a href="#/대통령">대통령 '+esc(G.pres.name)+' 보기'+UI.CHEV+'</a></p></div>'
     +`<section class="gv-depts" aria-labelledby="gvDepts"><div class="gv-dh"><h2 class="ui-h2" id="gvDepts">부처 ${ministers.length}곳</h2><small>정부조직법 순서</small></div><div class="ui-list rowset">${ministers.map(ministerRow).join('')}</div></section>`
     +'<p class="ui-cnt gv-count" role="status"></p>';
@@ -72,13 +72,14 @@ function drawList(root, G){
 /* ---- 직위 상세: 구역 ---- */
 const has = {
   '':() => true,
+  상임위:() => true,
   발언:g => KINDS.some(([k]) => g[k].length),
   법안:g => g.bills.length,
   국정과제:g => g.tasks.length,
   재산:g => g.asset,
   의원시절:g => g.mp?.st==='was',
 };
-const SECS = [['','프로필'],['발언','발언'],['법안','법안'],['국정과제','국정과제'],['재산','재산'],['의원시절','의원 시절']];
+const SECS = [['','프로필'],['상임위','상임위'],['발언','발언'],['법안','법안'],['국정과제','국정과제'],['재산','재산'],['의원시절','의원 시절']];
 const speechUrl = id => SPEECH+encodeURIComponent(id), pressUrl = id => PRESS+encodeURIComponent(id);
 const speaker = w => UI.speaker({name:w.name, line:officeOf(w), photo:w.photo?.src});
 const toldCard = (x, head, terms) => P().quoteCard({text:x.s, date:x.d, title:x.t, tag:x.k==='speech' ? '연설문' : '보도자료', href:(x.k==='speech' ? speechUrl : pressUrl)(x.id), head}, terms);
@@ -133,12 +134,23 @@ function sources(g){
 function meetBlock(g){
   return g.meet.length ? block('주재한 국무회의 '+num(g.meet.length)+'회','<div data-part="meet"></div>',' id="gvMeet"') : '';
 }
+/* 상임위 자료는 의원 화면과 같은 부품(committee.js)이 그린다. 못 받으면 이 칸만 다시 시도한다 */
+const wait = '<p class="gv-note" role="status">상임위 자료를 불러오는 중이에요.</p>';
+function committee(host, g, kind){
+  window.DogamCommittee[kind](host,g).catch(err => {
+    if (!host.isConnected) return;
+    console.error(err);
+    host.innerHTML = '<p class="gv-note" role="alert">상임위 자료를 불러오지 못했어요.</p><button class="ui-btn sm" type="button">다시 시도</button>';
+    host.querySelector('button').onclick = () => { host.innerHTML = wait; committee(host,g,kind); };
+  });
+}
 function profile(g){
   const s = seat(g.id), w = g.who, n = g.num, base = s.href;
   const said = [...g.speech.map(x => ({k:'speech', s:x.q[0], d:x.d, t:x.t, id:x.id})), ...g.told].sort((a,b) => b.d.localeCompare(a.d)).slice(0,3);
   const scene = g.qa.length ? 'qa' : 'hear';
   const after = g.bills.filter(b => !b.pre);
-  return (has.발언(g) ? block('발언', (said.length ? said.map(x => toldCard(x,speaker(w))).join('') : sub(KINDS.find(k => k[0]===scene)[1])+rows(g[scene].slice(0,3).map(x => sceneRow(g,scene,x)).join('')))+more(base+'/발언','발언 모두 보기')) : '')
+  return block('담당 상임위','<div data-committee>'+wait+'</div>'+more(base+'/상임위','질의한 의원과 다른 상임위 보기'))
+    +(has.발언(g) ? block('발언', (said.length ? said.map(x => toldCard(x,speaker(w))).join('') : sub(KINDS.find(k => k[0]===scene)[1])+rows(g[scene].slice(0,3).map(x => sceneRow(g,scene,x)).join('')))+more(base+'/발언','발언 모두 보기')) : '')
     +meetBlock(g)
     +(g.bills.length ? block('정부 법안', (after.length ? '' : note(startWord(w)+' 뒤에 낸 법안은 아직 없어요.')+sub(startWord(w)+' 전에 낸 법안'))+rows((after.length ? after : g.bills).slice(0,3).map(x => P().govRow(x)).join(''))+more(base+'/법안','법안 모두 보기')) : '')
     +(g.tasks.length ? block('국정과제', rows(g.tasks.slice(0,3).map(x => taskRow(g.id,x)).join(''))+more(base+'/국정과제','국정과제 모두 보기')) : '')
@@ -147,6 +159,8 @@ function profile(g){
     +(g.none.length ? block('없는 기록','<dl class="gv-none">'+g.none.map(([k,why]) => `<div><dt>${esc(k)}</dt><dd>${esc(why)}</dd></div>`).join('')+'</dl>') : '');
 }
 const PAGES = {
+  상임위:{title:g => g.who.name+' '+roleOf(g.who)+(roleOf(g.who)==='총리' ? '와' : '과')+' 국회 상임위',
+    html:() => '<div data-committee>'+wait+'</div>', after:(root,g) => committee(root.querySelector('[data-committee]'),g,'seat')},
   발언:{title:g => g.who.name+' '+roleOf(g.who)+' 발언',
     html:(g,q) => P().searchBox(q.get('q')||'','발언, 행사, 질의자 검색')+'<div data-part="filters"></div><div data-part="list"></div>',
     update(g,q,put){
@@ -200,6 +214,7 @@ function drawSeat(root, g, sec, query){
   const own = page?.html(g,query)||'';
   root.innerHTML = rail(g,sec)+'<div class="pr-main">'+(page ? (/^<h1/.test(own) ? '' : `<h1 class="ui-h1">${esc(title)}</h1>`)+own : profile(g))+sources(g)+'</div>';
   page?.after?.(root,g);
+  if (!sec) committee(root.querySelector('[data-committee]'),g,'seatCard');
   const kinds = KINDS.filter(([k]) => g[k].length);
   wire(root, {path:s.href+(sec ? '/'+sec : ''), query, kind0:kinds[0]?.[0], update(put){
     page?.update?.(g,query,put);

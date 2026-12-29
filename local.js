@@ -70,6 +70,8 @@ function localSearchItems(add){
     headUniq(L).forEach(function(z){ var x = z.x; items.push({t:x.name+' '+x.title, s:(z.sido||'')+' '+x.area+' · '+x.party, k:x.name+' '+x.title+' '+(z.sido||'')+' '+x.area+' '+nameOfCd(z.cd), href:headHref(z.cd, z.i), person:1, photo:x.photo}); });
     (D.govs||[]).forEach(function(g){ items.push({t:g.name+' 시·도지사', s:g.region+' · '+g.party, k:g.name+' 시·도지사 '+g.region+' '+g.key, href:govHref(g.key), person:1, photo:g.photo}); });
     loadMembers().then(function(M){
+      var cms = {}; M.list.forEach(function(m){ DogamCommittee.split(m).forEach(function(n){ cms[n] = (cms[n]||0)+1; }); });
+      Object.keys(cms).forEach(function(n){ items.push({t:n, s:'위원 '+cms[n]+'명 · 조직도와 담당 장관', href:DogamCommittee.href(n)}); });
       add(items.concat(M.list.map(function(m){ return {t:m.name+' 의원', s:m.party+' · '+(m.prop?'비례대표':m.dist), k:m.name+' 의원 '+m.party+' '+m.dist+' '+(m.cmt||''), href:memHref(m), person:1, photo:m.ph?'local/'+m.ph:null}; })));
     }, function(){ add(items, 'members'); });
   }, function(){ add([], 'local'); });
@@ -1498,7 +1500,7 @@ function hubEntries(owner){
 }
 /* 국회의원 명부 위 배너 (2026-12-29). 나와 같은 표결, 관심 의원, 발언, 법안 순서로 놓고 한 번에 3.3장이 보인다. 저절로 넘어가지는 않는다 */
 function finderRoll(){
-  const cards=[finderCard('matching'),finderCard('favorites'),finderRecord('speech','memberSpeech','발언'),finderRecord('bills','bills','법안')];
+  const cards=[finderCard('matching'),finderCard('favorites'),finderCard('committees'),finderRecord('speech','memberSpeech','발언'),finderRecord('bills','bills','법안')];
   const arrow=(step,label)=>'<button type="button" class="rec-roll-go" data-roll="'+step+'" aria-label="'+label+'">'+UI.CHEV+'</button>';
   return '<div class="rec-grid rec-roll" role="group" aria-label="의원 찾기와 기록">'+'<div class="rec-finder">'+cards.join('')+'</div>'+arrow(-1,'이전 카드')+arrow(1,'다음 카드')+'</div>';
 }
@@ -1556,6 +1558,7 @@ const finderArt={
   matching:finderPortrait(1.75)+finderPortrait(25.25)+'<g class="rec-art-on"><circle cx="10.25" cy="26.5" r="5.75"/><circle cx="33.75" cy="26.5" r="5.75"/></g><path class="rec-art-mark" d="m7.6 26.6 1.9 1.9 3.4-3.7M31.1 26.6l1.9 1.9 3.4-3.7"/>',
   favorites:finderPortrait(9.25)+'<path class="rec-art-star" d="m29 14.6 2.55 5.2 5.75.83-4.16 4.05.98 5.72L29 27.7l-5.12 2.7.98-5.72-4.16-4.05 5.75-.83z"/>',
   speech:finderPortrait(1.75)+'<path class="rec-art-on" d="M25.5 4.5h14A3.5 3.5 0 0 1 43 8v8a3.5 3.5 0 0 1-3.5 3.5H30l-5 4.4V19.4A3.5 3.5 0 0 1 22 16V8a3.5 3.5 0 0 1 3.5-3.5Z"/><path class="rec-art-mark" d="M27 9.75h11M27 14.25h7"/>',
+  committees:'<g class="rec-art-on"><circle cx="22" cy="7" r="4.6"/></g><path d="M22 11.6v5M8 21v-4.4h28V21M22 16.6V21"/><rect x="2.5" y="21" width="11" height="9" rx="2.2"/><rect x="16.5" y="21" width="11" height="9" rx="2.2"/><rect x="30.5" y="21" width="11" height="9" rx="2.2"/>',
   bills:'<path d="M11.5 3.75h12l6.5 6.5v17a2.5 2.5 0 0 1-2.5 2.5h-16a2.5 2.5 0 0 1-2.5-2.5v-21a2.5 2.5 0 0 1 2.5-2.5Z"/><path d="M23.5 3.75v6.5H30M14 15.5h9M14 20.5h6"/><g class="rec-art-on"><circle cx="30" cy="25" r="7"/></g><path class="rec-art-mark" d="m26.8 25.1 2.3 2.3 4.1-4.5"/>'
 };
 /* 한 사람이나 문서만 있는 그림은 가운데에 그려 두었다. 글과 왼쪽 줄이 맞게 보는 자리를 옮긴다 */
@@ -1565,6 +1568,7 @@ function finderRecord(kind,id,title){
   return '<a class="rec-card" href="'+navHref(id)+'" data-rec-kind="'+kind+'" data-rec-place="asm"><span class="rec-card-copy"><strong>'+title+UI.CHEV+'</strong><small data-rec-value></small></span>'+finderSvg(kind)+'</a>';
 }
 function finderText(id){
+  if(id==='committees')return {title:'위원회',note:'상임위 조직도와 담당 장관'};
   if(id==='favorites'){
     const n=new Set(lsArr(STAR_K).filter(cd=>!MEMBERS||MEMBERS.list.some(m=>m.cd===cd))).size;
     return n?{title:'관심 의원 '+n+'명',note:'발의, 표결, 발언 소식 보기',on:true}:{title:'관심 의원',note:'의원 화면의 별표로 담아요'};
@@ -2293,13 +2297,13 @@ function renderMemberSummary(name, el, opt){
     var SAME_NA = '자료 없음(같은 이름 의원 '+(m.same||2)+'명)';
     var spTxt = (m.spNA || (X && X.same && X.sp==null)) ? SAME_NA : X && X.sp!=null ? '위원 발언 '+X.sp.toLocaleString()+'구간'+(X.spc?' · 회의 진행 '+X.spc.toLocaleString()+'구간':'')+(X.spo?' · 다른 자리 '+X.spo.toLocaleString()+'구간':'') : '회의 발언 '+(m.sp||0)+'구간';
     var trends = memberTrends(J,X);
-    var rows = [['의정활동','표결 기록', m.tot ? m.tot.toLocaleString()+'건 중 참여 '+(m.tot-m.absent).toLocaleString()+'건' : '기록 없음'], ['의정활동','법안', (m.pn||0)+'건'+(pa!=null?' · 가결·대안반영 '+pa+'건':'')], ['발언','발언', spTxt], ['재산','재산', m.at!=null ? '신고 재산 '+amanW(m.at) : (m.assetNote || '신고 자료 없음')], ['뉴스','뉴스', m.nwNA ? '보도 수 '+SAME_NA : '최근 5년 보도 '+(m.nw||0)+'건']].map(function(r){ return {t:r[1], s:r[2], act:'mem-tab', attrs:' data-mtab="'+r[0]+'"'}; });
+    var rows = [['위원회','위원회', cm2.length ? cm2[0]+(cm2.length>1?' 외 '+(cm2.length-1)+'곳':'') : '소속 위원회 없음'], ['의정활동','표결 기록', m.tot ? m.tot.toLocaleString()+'건 중 참여 '+(m.tot-m.absent).toLocaleString()+'건' : '기록 없음'], ['의정활동','법안', (m.pn||0)+'건'+(pa!=null?' · 가결·대안반영 '+pa+'건':'')], ['발언','발언', spTxt], ['재산','재산', m.at!=null ? '신고 재산 '+amanW(m.at) : (m.assetNote || '신고 자료 없음')], ['뉴스','뉴스', m.nwNA ? '보도 수 '+SAME_NA : '최근 5년 보도 '+(m.nw||0)+'건']].map(function(r){ return {t:r[1], s:r[2], act:'mem-tab', attrs:' data-mtab="'+r[0]+'"'}; });
     rows.push({t:'일정', s:'회의, 토론회, 기자회견'});
     rows.push({href:'#/성적표/'+encodeURIComponent(m.cd), t:'의정 활동표', s:'회기별 기록과 분포'});
     rows.push({t:'겸직·약력', s:'겸직, 소개한 청원, 약력'});
     var srcH = '<p class="ui-fine">'+(J && J.meta.src ? esc(J.meta.src) : '열린국회정보 OpenAPI')+'</p>'+(per ? '<p class="ui-fine">본회의 표결 기간 '+esc(per.from)+'~'+esc(per.to)+' · '+(per.n ? per.n.toLocaleString() : '')+'건</p>' : '')+(J && J.meta.gen ? '<p class="ui-fine">자료 생성 '+esc(J.meta.gen)+'</p>' : '');
     el.innerHTML = UI.person({kind:'mem',tabs:true,
-      head:{media:m.prop||!m.sg?'':UI.factMedia({kind:'district',id:m.sg,label:m.sido?m.sido+'에서 '+m.dist.replace(m.sido+' ','')+' 선거구의 위치':m.dist+' 선거구',size:'person'}),photo:m.ph?'local/'+m.ph:null, name:m.name, party:m.party, line:UI.psq(m.party)+esc(m.prop?'비례대표':m.dist)+(m.reele?' · '+esc(m.reele):'')+' · '+esc(m.party), sub: cm2.length ? '위원회 · '+esc(cm2.slice(0,2).join(', '))+(cm2.length>2?' 외 '+(cm2.length-2)+'곳':'') : '', status: X && X.gap ? {tag:'중간 합류', meta:''} : null},
+      head:{media:m.prop||!m.sg?'':UI.factMedia({kind:'district',id:m.sg,label:m.sido?m.sido+'에서 '+m.dist.replace(m.sido+' ','')+' 선거구의 위치':m.dist+' 선거구',size:'person'}),photo:m.ph?'local/'+m.ph:null, name:m.name, party:m.party, line:UI.psq(m.party)+esc(m.prop?'비례대표':m.dist)+(m.reele?' · '+esc(m.reele):'')+' · '+esc(m.party), sub: cm2.length ? '위원회 · '+DogamCommittee.links(cm2.slice(0,2))+(cm2.length>2?' 외 '+(cm2.length-2)+'곳':'') : '', status: X && X.gap ? {tag:'중간 합류', meta:''} : null},
       viz:viz,
       stats:[{label:'대표발의', num:(m.pn||0)+'건'}, {label:'가결·대안반영', num: pa!=null ? pa+'건' : (m.pp!=null ? m.pp+'건' : null)}, {label:'당과 다른 표', num: m.cdn ? (m.cdd||0)+'/'+m.cdn+'건' : null}],
       trends:trends, rows:rows,

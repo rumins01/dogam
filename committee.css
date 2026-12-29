@@ -1,0 +1,113 @@
+/* 위원회 화면 (2026-12-29). 관계도(.cm-map)와 조직도(.cm-pyr)는 의원, 장관, 위원회 화면이 함께 쓴다 */
+/* 의원 상세는 --accent를 정당색으로 바꾼다. 관계도는 넓은 면을 칠하므로 뿌리에서 정해진 기본 강조색을 쓴다 */
+:root{--cm-accent:var(--accent)}
+.cm{--accent:var(--cm-accent);word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;color:var(--ink)}
+.cm :is(ul,ol){margin:0;padding:0;list-style:none}
+.cm-lead{margin:4px 0 0;font-size:16px;line-height:1.6;color:var(--ink2)}
+.cm-lead a,.cm-link{display:inline-block;margin:-12px 0;padding:12px 0;color:var(--cm-accent);font-weight:650;text-underline-offset:3px}
+.cm-sec{margin-top:30px;scroll-margin-top:calc(var(--navH,56px) + 12px)}
+.cm-tab .cm-sec:first-child{margin-top:8px}
+.cm-sh{display:flex;align-items:baseline;gap:8px;margin-bottom:12px}
+#app .cm-sh .ui-h2,.cm-sh .ui-h2{margin:0}
+.cm-sh small{color:var(--ink2);font-size:14px}
+.cm-note{margin:10px 0 0;color:var(--ink2);font-size:14px;line-height:1.6}
+.cm-count{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0 0;font-size:15px;line-height:1.5;color:var(--ink2)}
+.cm-count b{color:var(--ink)}
+.cm-pick{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14px;color:var(--ink2)}
+.cm-pick span{flex:none}
+.cm-pick select{min-height:44px;min-width:0;max-width:340px;flex:1}
+
+/* 칸 */
+.cm-node{position:relative;display:inline-flex;align-items:center;gap:9px;box-sizing:border-box;min-height:44px;max-width:100%;padding:6px 12px 6px 8px;border:1px solid var(--rule);border-radius:10px;background:var(--panel);color:var(--ink);text-decoration:none;text-align:start}
+.cm-node:not(:has(.ui-ph)){padding-inline:12px}
+a.cm-node:hover{border-color:var(--accent)}
+.cm :is(a,button,select):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cm-node .ui-ph{flex:none;width:32px;height:39px;margin:0;border-radius:5px;overflow:hidden}
+.cm-node .ui-ph img{width:100%;height:100%;object-fit:cover;object-position:50% 0}
+.cm-ini{display:flex;align-items:center;justify-content:center;background:var(--bg2);color:var(--ink2);font-weight:700}
+.cm-tx{display:block;min-width:0}
+.cm-node b{display:block;font-size:15px;font-weight:700;line-height:1.35;letter-spacing:-.025em}
+.cm-node small{display:block;font-size:13px;line-height:1.4;color:var(--ink2);letter-spacing:-.02em}
+.cm-node.is-small b{font-size:14px}
+.cm-node.is-small small{white-space:nowrap}
+.cm-node.is-plain{background:transparent;border-style:dashed}
+.cm-node.is-branch{border-color:color-mix(in srgb,var(--accent) 45%,var(--rule))}
+.cm-node.is-branch.is-plain{border-color:var(--rule)}
+.cm-node.is-root{border-color:var(--accent);background:var(--accent);color:var(--bg)}
+.cm-node.is-root small{color:inherit}
+.cm-node.is-root b{font-size:17px}
+
+/* 관계도: 좁으면 아래로, 720px부터 양옆으로 뻗는다 */
+.cm-sec,.cm-tab{container-type:inline-size;min-width:0}
+.cm-map{--mm:tall;position:relative;isolation:isolate}
+.cm-lines{position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible;pointer-events:none}
+.cm-lines path,.cm-legend path{fill:none;stroke:color-mix(in srgb,var(--accent) 52%,var(--rule));stroke-linecap:round}
+.mm-side .mm-branch{padding:12px 0 0 28px}
+.mm-leaves{padding-left:28px!important}
+.mm-leaves>li{padding-top:7px}
+@container (min-width:720px){
+  .cm-map{--mm:wide;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:0 44px}
+  .mm-root{grid-area:1/2;max-width:190px}
+  .cm-map:not(:has([data-side=l])){grid-template-columns:auto minmax(0,1fr)}
+  .cm-map:not(:has([data-side=l])) .mm-root{grid-column:1}
+  .cm-map:not(:has([data-side=l])) .mm-side{grid-column:2}
+  .mm-side[data-side=r]{grid-area:1/3}
+  .mm-side[data-side=l]{grid-area:1/1}
+  .mm-side .mm-branch{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 34px;align-items:center;padding:7px 0}
+  .mm-side .mm-branch>.cm-node{justify-self:start}
+  .mm-leaves{padding:0!important}
+  .mm-leaves>li{padding:3px 0}
+  .mm-side[data-side=l] .mm-branch{direction:rtl}
+  .mm-side[data-side=l] .mm-branch>*{direction:ltr}
+  .mm-side[data-side=l] .mm-leaves>li{text-align:end}
+}
+/* 720에서 900 사이: 의원 칸은 글자만큼만 쓰고 남는 폭을 위원회 이름에 준다 */
+@container (min-width:720px) and (max-width:900px){
+  .cm-map{column-gap:30px}
+  .mm-side .mm-branch{grid-template-columns:minmax(0,1fr) max-content;column-gap:22px}
+}
+.cm-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:16px!important;font-size:13px;line-height:1.5;color:var(--ink2)}
+.cm-legend li{display:flex;align-items:center;gap:7px}
+.cm-legend svg{flex:none}
+
+/* 조직도: 아래로 갈수록 넓어진다 */
+.cm-pyr>ol{display:grid;justify-items:center;gap:0}
+.cm-lv{position:relative;box-sizing:border-box;width:100%;padding:12px;border:1px solid var(--rule);border-radius:12px;background:var(--panel)}
+.cm-lv+.cm-lv{margin-top:18px}
+.cm-lv+.cm-lv::before{content:"";position:absolute;left:50%;top:-19px;height:18px;border-left:2px solid color-mix(in srgb,var(--accent) 52%,var(--rule))}
+.cm-lv[data-lv=chair]{max-width:240px;border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--panel))}
+.cm-lv[data-lv=sec]{max-width:460px;background:color-mix(in srgb,var(--accent) 5%,var(--panel))}
+.cm-lv[data-lv=sub]{max-width:760px}
+.cm-lt{margin:0 0 9px;font-size:14px;font-weight:700;text-align:center}
+.cm-lt small{font-size:13px;font-weight:400;color:var(--ink2)}
+.cm-row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.cm-row.is-start{justify-content:flex-start}
+.cm-row li{min-width:0;max-width:100%}
+.cm-node.is-chair .ui-ph{width:44px;height:54px}
+.cm-node.is-chair b{font-size:17px}
+.cm-subs{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.cm-sub{min-height:44px;padding:9px 10px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;text-align:start;word-break:keep-all;cursor:pointer}
+.cm-sub:hover{border-color:var(--accent)}
+.cm-sub b{display:block;font-size:14px;line-height:1.4;letter-spacing:-.03em}
+.cm-sub small{display:block;margin-top:2px;font-size:13px;line-height:1.4;color:var(--ink2)}
+.cm-sub[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:var(--bg)}
+.cm-sub[aria-pressed=true] small{color:inherit}
+.cm-picked{margin:8px 0 0;font-size:13px;text-align:center;color:var(--ink2)}
+.cm-picked:empty{display:none}
+.cm-party+.cm-party{margin-top:14px}
+.cm .cm-party h3{margin:0 0 7px;font-size:14px;font-weight:650;line-height:1.4}
+.cm-party h3 small{font-size:13px;font-weight:400;color:var(--ink2)}
+.cm-faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px}
+.cm-node.is-face{display:flex;flex-direction:column;gap:4px;padding:6px 2px 5px;text-align:center;background:var(--bg)}
+.cm-node.is-face .ui-ph{width:44px;height:54px}
+.cm-node.is-face b{font-size:14px;font-weight:650}
+/* 소위원회를 고르면 그 위원만 도드라지고 나머지는 사진 색을 뺀다. 글자 대비는 그대로 둔다 */
+.cm-pyr[data-picked] [data-cd]:not([data-on]) .ui-ph{filter:grayscale(1);opacity:.45}
+.cm-pyr[data-picked] [data-cd]:not([data-on]) .cm-node{color:var(--ink2);border-color:transparent;background:transparent}
+.cm-pyr [data-on]>.cm-node{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.cm-pyr [data-head]>.cm-node::after{content:"소위원장";position:absolute;top:-14px;left:50%;transform:translateX(-50%);padding:1px 6px;border-radius:9px;background:var(--accent);color:var(--bg);font-size:12px;font-weight:650;line-height:1.4;white-space:nowrap}
+.cm-jobs{display:flex;flex-wrap:wrap;gap:7px}
+.cm-jobs li{padding:6px 11px;border:1px solid var(--rule);border-radius:999px;font-size:14px;line-height:1.45}
+.cm .rec-all{margin-top:14px}
+@media(min-width:1000px){html[data-ui=web] #app .pg.cm{display:block;max-width:none}}
+@media(prefers-contrast:more){.cm-lines path{stroke:var(--accent)}}

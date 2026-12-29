@@ -1,7 +1,7 @@
 /* 로그 허용 목록. 화면(track.js)과 수집 서버(data-center)가 이 파일 하나를 함께 쓴다.
    여기 없는 이벤트, 속성, 값은 보내지도 저장하지도 않는다. 이름, 동네, 검색어, 법안, 문항, 찬반 답, 주소 원문은 넣지 않는다. */
 globalThis.DG_LOG = (() => {
-  const screens = ['home','president','assembly','gov','leaders','neighborhood','district','speech','presSpeech','memberSpeech','govSpeech','leaderQuotes','bills','presBills','partyVotes','presPledges','pledges','matching','favorites','report','compare','budget','council','economy','shops','brands','tax','dots','pledgeStats','areaStats','insight','localEconomy'];
+  const screens = ['home','president','assembly','gov','leaders','neighborhood','district','speech','presSpeech','memberSpeech','govSpeech','leaderQuotes','bills','presBills','committees','partyVotes','presPledges','pledges','matching','favorites','report','compare','budget','council','economy','shops','brands','tax','dots','pledgeStats','areaStats','insight','localEconomy'];
   /* [구역 이름, 화면(* = 모든 화면), 선택자, 누름만 세면 1]. 위에 있는 것부터 맞춰 본다. 코드에 data-log를 단 구역은 이 표보다 먼저 본다 */
   const map = [
     ['chat','*','#dg-chat',1], ['menu_all','*','#iaMenu,.ia-menu-sheet',1], ['top_search','*','#iaAppSearch,.finder-sheet,header.top .searchbox',1],
@@ -36,7 +36,7 @@ globalThis.DG_LOG = (() => {
   /* 노출은 재지 않고 누름만 세는 구역. eng_*는 안에 띄운 국회 기록 화면이라 보였는지 알 수 없다 */
   const clickOnly = [...map.filter(x => x[3]).map(x => x[0]), ...planted.filter(x => x.startsWith('eng_'))];
   const kinds = ['member','minister','leader','presrecord','bill','area','region','money','council','shop','brand','report'];
-  const panels = ['votes','bills','speech','assets','news','report','profile','schedule','pledges','quotes','budget','council','people','sources'];
+  const panels = ['committee','votes','bills','speech','assets','news','report','profile','schedule','pledges','quotes','budget','council','people','sources'];
   const method = ['native','copy','image'], round = 'number';
   /* 2026-12-14부터 Mixpanel에도 보내는 이벤트. 이름과 속성을 바꾸지 않는다 */
   const shared = {
