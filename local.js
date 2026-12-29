@@ -2291,6 +2291,7 @@ function renderMemberSummary(name, el, opt){
     var spTxt = (m.spNA || (X && X.same && X.sp==null)) ? SAME_NA : X && X.sp!=null ? '위원 발언 '+X.sp.toLocaleString()+'구간'+(X.spc?' · 회의 진행 '+X.spc.toLocaleString()+'구간':'')+(X.spo?' · 다른 자리 '+X.spo.toLocaleString()+'구간':'') : '회의 발언 '+(m.sp||0)+'구간';
     var trends = memberTrends(J,X);
     var rows = [['의정활동','표결 기록', m.tot ? m.tot.toLocaleString()+'건 중 참여 '+(m.tot-m.absent).toLocaleString()+'건' : '기록 없음'], ['의정활동','법안', (m.pn||0)+'건'+(pa!=null?' · 가결·대안반영 '+pa+'건':'')], ['발언','발언', spTxt], ['재산','재산', m.at!=null ? '신고 재산 '+amanW(m.at) : (m.assetNote || '신고 자료 없음')], ['뉴스','뉴스', m.nwNA ? '보도 수 '+SAME_NA : '최근 5년 보도 '+(m.nw||0)+'건']].map(function(r){ return {t:r[1], s:r[2], act:'mem-tab', attrs:' data-mtab="'+r[0]+'"'}; });
+    rows.push({t:'일정', s:'회의, 토론회, 기자회견'});
     rows.push({href:'#/성적표/'+encodeURIComponent(m.cd), t:'의정 활동표', s:'회기별 기록과 분포'});
     rows.push({t:'겸직·약력', s:'겸직, 소개한 청원, 약력'});
     var srcH = '<p class="ui-fine">'+(J && J.meta.src ? esc(J.meta.src) : '열린국회정보 OpenAPI')+'</p>'+(per ? '<p class="ui-fine">본회의 표결 기간 '+esc(per.from)+'~'+esc(per.to)+' · '+(per.n ? per.n.toLocaleString() : '')+'건</p>' : '')+(J && J.meta.gen ? '<p class="ui-fine">자료 생성 '+esc(J.meta.gen)+'</p>' : '');

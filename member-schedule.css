@@ -1,0 +1,58 @@
+.member-schedule { container-type:inline-size; min-width:0; padding:0 0 20px; color:var(--ink); font-variant-numeric:tabular-nums }
+.member-schedule :is(h4,h5,p,ul) { margin:0 }
+.member-schedule button { font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent }
+.member-schedule :is(a,button,summary,li):focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:6px }
+.ms-section { padding:20px 0; border-top:1px solid var(--rule) }
+.ms-section:first-child { padding-top:6px; border-top:0 }
+.ms-section>header { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:6px }
+.ms-section h4 { font-size:15px; font-weight:700; letter-spacing:-.025em }
+.ms-section>header span { font-size:13px; color:var(--ink2) }
+.member-schedule h5 { margin:14px 0 0; font-size:13px; font-weight:650; color:var(--ink2) }
+.member-schedule h5 em { margin-left:4px; font-style:normal; font-weight:700; color:var(--accent) }
+.ms-list { list-style:none; padding:0 }
+.ms-list li { display:grid; grid-template-columns:84px minmax(0,1fr); gap:2px 12px; padding:10px 0; border-bottom:1px solid var(--rule2) }
+.ms-list li:last-child { border-bottom:0 }
+.ms-list b { font-size:14px; font-weight:600; line-height:1.5; overflow-wrap:anywhere }
+.ms-list b a { display:block; min-height:44px; margin:-10px 0; padding:10px 0; color:inherit; text-decoration:none }
+.ms-list b a:hover { text-decoration:underline; text-underline-offset:3px }
+.ms-list b i { font-style:normal; color:var(--ink2) }
+.ms-list small { grid-column:2; font-size:13px; line-height:1.55; color:var(--ink2); overflow-wrap:anywhere }
+.ms-tag { display:flex; align-items:center; gap:6px; align-self:start; font-size:12.5px; line-height:21px; color:var(--ink2); white-space:nowrap }
+.ms-tag::before,.ms-dot { content:""; flex:none; width:7px; height:7px; border-radius:50%; background:var(--ms-tone); box-shadow:inset 0 0 0 1.5px var(--ms-line,var(--ms-tone)) }
+.ms-hall { --ms-tone:var(--ink) } .ms-meet { --ms-tone:var(--accent) }
+.ms-event { --ms-tone:var(--accent) }
+.ms-dot.ms-event,.ms-event.ms-tag::before { border-radius:1px }   /* 위원회와 같은 색, 네모로 가른다 */
+.ms-press { --ms-tone:transparent; --ms-line:var(--accent) }
+.ms-trip { --ms-tone:transparent; --ms-line:var(--ink) } .ms-blog { --ms-tone:var(--ink3) }
+.ms-filters { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 4px }
+.ms-filters button { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 12px; border:1px solid var(--rule); border-radius:8px; background:var(--panel); font-size:13.5px }
+.ms-filters button[aria-pressed=true] { border-color:var(--accent); color:var(--accent); font-weight:650 }
+.ms-month { display:flex; align-items:center; justify-content:space-between; margin:8px 0 }
+.ms-month b { font-size:15px; font-weight:700 }
+.ms-month button { width:44px; height:44px; border:0; background:none; font-size:22px; line-height:1 }
+.ms-month button:disabled { color:var(--ink3); opacity:.45; cursor:default }
+.ms-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); text-align:center }
+.ms-dow { padding:4px 0; font-size:12px; color:var(--ink2) }
+.ms-day { display:flex; flex-direction:column; align-items:center; gap:3px; min-width:0; min-height:46px; padding:5px 0 0; border:0; border-radius:8px; background:none; font-size:14px }
+span.ms-day { color:var(--ink2) }
+button.ms-day { font-weight:650 }
+button.ms-day:hover { background:var(--bg2) }
+.ms-day>span { min-width:26px; line-height:24px; border-radius:12px }
+.ms-day.is-today>span { box-shadow:inset 0 0 0 1.5px var(--accent); color:var(--accent) }
+.ms-day[aria-pressed=true] { background:var(--accent-soft) }
+.ms-day i { display:flex; gap:3px; height:7px }
+.ms-day u { width:6px; height:6px; text-decoration:none }
+.ms-result { margin-top:12px; border-top:1px solid var(--rule2) }
+.ms-count { display:flex; align-items:center; justify-content:space-between; min-height:44px; font-size:13px; color:var(--ink2) }
+.ms-count+h5 { margin-top:0 }
+.ms-count button,.ms-more { min-height:44px; border:0; background:none; padding:0; font-size:13px; font-weight:650; color:var(--accent)!important }
+.ms-none { padding:6px 0; font-size:13px; line-height:1.65; color:var(--ink2) }
+.ms-source { border-top:1px solid var(--rule); padding-top:8px }
+.ms-source summary { display:flex; align-items:center; min-height:44px; cursor:pointer; font-size:13px; font-weight:650; list-style:none }
+.ms-source summary::-webkit-details-marker { display:none }
+.ms-source summary::after { content:""; width:7px; height:7px; margin:-4px 0 0 8px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg) }
+.ms-source[open] summary::after { margin-top:4px; transform:rotate(225deg) }
+.ms-source p { margin-bottom:8px; font-size:13px; line-height:1.7; color:var(--ink2) }
+/* 320px 화면에서도 날짜 한 칸이 44px이 되도록 달력만 양옆 여백으로 넓힌다 */
+@container (max-width:308px) { .ms-grid { margin-inline:-16px } }
+@container (max-width:340px) { .ms-list li { grid-template-columns:minmax(0,1fr) } .ms-list small { grid-column:1 } }

@@ -2,7 +2,7 @@
 const MemberRecords = (() => {
   const slices = new Map();
   let assetTypes;
-  const PROFILE_V = '20261229';   // 자료를 다시 만들면 올린다
+  const PROFILE_V = '20261229', SCHEDULE_V = '20261229';   // 자료를 다시 만들면 올린다
 
   async function json(url) {
     const response = await fetch(url);
@@ -26,12 +26,12 @@ const MemberRecords = (() => {
   }
 
   /* 새로 들어온 의원은 자료가 아직 없을 수 있다. 없는 것(404)과 불러오지 못한 것을 가른다 */
-  async function memberProfile(code) {
-    const response = await fetch('profiles/'+encodeURIComponent(code)+'.json?v='+PROFILE_V);
+  async function own(folder, code, version, lists) {
+    const response = await fetch(folder+'/'+encodeURIComponent(code)+'.json?v='+version);
     if (response.status === 404) return null;
     if (!response.ok) throw new Error('의원 자료 응답 '+response.status);
     const data = await response.json();
-    if (data.cd !== code || !Array.isArray(data.o) || !Array.isArray(data.p) || !Array.isArray(data.b)) throw new Error('선택한 의원과 자료가 일치하지 않습니다');
+    if (data.cd !== code || lists.some(name => !Array.isArray(data[name]))) throw new Error('선택한 의원과 자료가 일치하지 않습니다');
     return data;
   }
 
@@ -53,18 +53,20 @@ const MemberRecords = (() => {
   async function render(host, key, context) {
     const {member,meta} = context;
     const generation = meta?.gen || String(LOCAL_V);
-    const layouts = {speech:renderMemberSpeech,assets:renderMemberAssets,news:renderMemberNews,profile:MemberProfile.render};
+    const layouts = {speech:renderMemberSpeech,assets:renderMemberAssets,news:renderMemberNews,profile:MemberProfile.render,schedule:MemberSchedule.render};
     const layout = layouts[key];
     if (!layout) throw new Error('지원하지 않는 기록 탭');
 
-    const [slice,labels,profile] = await Promise.all([
+    const [slice,labels,profile,schedule,plenary] = await Promise.all([
       memberSlice(member.cd, generation),
       key==='assets' ? assetLabels(generation) : null,
-      key==='profile' ? memberProfile(member.cd) : null,
+      key==='profile' ? own('profiles',member.cd,PROFILE_V,['o','p','b']) : null,
+      key==='schedule' ? own('schedule',member.cd,SCHEDULE_V,['c','m','s','r','a']) : null,
+      key==='schedule' ? json('schedule/plenary.json?v='+SCHEDULE_V) : null,
     ]);
     if (!host.isConnected) return;
     host.classList.add('member-record');
-    return layout(host,{...context,slice,assetTypes:labels,profile});
+    return layout(host,{...context,slice,assetTypes:labels,profile,schedule,plenary});
   }
 
   return {render,memberSlice};
