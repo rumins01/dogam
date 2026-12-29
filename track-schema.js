@@ -36,7 +36,7 @@ globalThis.DG_LOG = (() => {
   /* 노출은 재지 않고 누름만 세는 구역. eng_*는 안에 띄운 국회 기록 화면이라 보였는지 알 수 없다 */
   const clickOnly = [...map.filter(x => x[3]).map(x => x[0]), ...planted.filter(x => x.startsWith('eng_'))];
   const kinds = ['member','minister','leader','presrecord','bill','area','region','money','council','shop','brand','report'];
-  const panels = ['votes','bills','speech','assets','news','report','pledges','quotes','budget','council','people','sources'];
+  const panels = ['votes','bills','speech','assets','news','report','profile','pledges','quotes','budget','council','people','sources'];
   const method = ['native','copy','image'], round = 'number';
   /* 2026-12-14부터 Mixpanel에도 보내는 이벤트. 이름과 속성을 바꾸지 않는다 */
   const shared = {
