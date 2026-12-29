@@ -184,6 +184,8 @@ function loadMembers(){
 }
 /* ---------- 2차 개편: 그림에 쓰는 자료 (공용 선택자) ---------- */
 /* 동명이인 재산: 이름으로 붙은 같은 재산 값이 두 사람에게 들어가 있으면, 재보궐로 들어온 쪽(기록이 짧은 쪽)은 비운다 */
+/* 종전 신고가 없으면 증감도 없다. 0으로 채우지 않는다 */
+function assetDelta(m){ return m.at!=null && m.ap!=null ? m.at-m.ap : null; }
 function memFix(j){
   var by = {}; (j.list||[]).forEach(function(m){ (by[m.name] = by[m.name] || []).push(m); });
   var mx = Math.max.apply(null, (j.list||[]).map(function(m){ return m.tot||0; })) || 1;
@@ -265,7 +267,7 @@ var MSORT = [
   ['prop','대표발의 많은 순', function(a,b){ return b.pn-a.pn; }],
   ['cdef','당론 이탈 높은 순', function(a,b){ return (b.cdef||0)-(a.cdef||0); }],
   ['asset','재산 많은 순', function(a,b){ return (b.at||-1e15)-(a.at||-1e15); }],
-  ['again','1년 새 재산 증가 순', function(a,b){ return ((b.at!=null?b.at-b.ap:-1e15))-((a.at!=null?a.at-a.ap:-1e15)); }]
+  ['again','1년 새 재산 증가 순', function(a,b){ return (assetDelta(b)??-1e15)-(assetDelta(a)??-1e15); }]
 ];
 function mcard(m, sortKey){
   var h = '<a class="mcard" href="'+memHref(m)+'" style="--pc:var(--ink3)" aria-label="'+esc(m.name)+' · '+esc(m.party)+' · '+esc(m.dist)+' 상세 보기">';
@@ -277,8 +279,8 @@ function mcard(m, sortKey){
     h += '<div class="mmix"><i class="vy" style="width:'+(m.yes/sum*100).toFixed(1)+'%"></i><i class="vn" style="width:'+(m.no/sum*100).toFixed(1)+'%"></i><i class="va" style="width:'+(m.abs/sum*100).toFixed(1)+'%"></i></div>';
     h += '<div class="mleg"><span><i class="vy"></i>찬성 '+Math.round(m.yes/sum*100)+'%</span><span><i class="vn"></i>반대 '+Math.round(m.no/sum*100)+'%</span><span><i class="va"></i>기권 '+Math.round(m.abs/sum*100)+'%</span></div></div>';
   } else h += '<div class="macard none">표결 · 이제 막 등원했어요</div>';
-  if (m.at!=null){ var d=m.at-m.ap;
-    h += '<div class="macard"><div class="marow"><span class="mal">재산</span><b>'+fmtWon(m.at*1000)+'</b><em class="'+(d>=0?'pos':'neg')+'">'+(d>=0?'+':'')+fmtWon(d*1000)+'</em></div></div>'; }
+  if (m.at!=null){ var d=assetDelta(m);
+    h += '<div class="macard"><div class="marow"><span class="mal">재산</span><b>'+fmtWon(m.at*1000)+'</b>'+(d==null?'':'<em class="'+(d>=0?'pos':'neg')+'">'+(d>=0?'+':'')+fmtWon(d*1000)+'</em>')+'</div></div>'; }
   var badge = {prop:['대표발의', m.pn+'건'], cdef:['당론 이탈', (m.cdef!=null?m.cdef:0)+'%']}[sortKey];
   if (badge) h += '<div class="msb"><span>'+badge[0]+'</span><b>'+esc(badge[1])+'</b></div>';
   h += '</a>';
@@ -387,10 +389,11 @@ function drawMember(x, M, L, tab){
     h += '</div></section>';
   }
   if (x.asset){
-    var d = x.asset.t - x.asset.p;
+    var d = assetDelta({at:x.asset.t, ap:x.asset.p});
     h += '<section><h2>재산 <small>'+esc((M.meta.ameta||{}).src||'국회공보')+'</small></h2><div class="grid g2">';
     h += '<div class="stat"><b>'+fmtWon(x.asset.t*1000)+'</b><span>신고 재산 총액</span></div>';
-    h += '<div class="stat"><b class="'+(d>=0?'pos':'neg')+'">'+(d>=0?'+':'')+fmtWon(d*1000)+'</b><span>1년 새 변동 · 종전 '+fmtWon(x.asset.p*1000)+'</span></div></div></section>';
+    if (d!=null) h += '<div class="stat"><b class="'+(d>=0?'pos':'neg')+'">'+(d>=0?'+':'')+fmtWon(d*1000)+'</b><span>1년 새 변동 · 종전 '+fmtWon(x.asset.p*1000)+'</span></div>';
+    h += '</div></section>';
   }
   if (x.bio && x.bio.length){
     h += '<section><details class="metric"><summary>약력</summary><div class="body">'+x.bio.map(esc).join('<br>')+'</div></details></section>';
@@ -430,10 +433,10 @@ function memberTab(x, tab, M){
   } else if (tab==='재산'){
     if (!x.asset){ h += '<section><p class="muted">이 의원의 재산 공개 자료가 없어요. 장관 겸직 등은 정부공직자윤리위원회가 따로 공개해요.</p></section>'; }
     else {
-      var d = x.asset.t - x.asset.p;
+      var d = assetDelta({at:x.asset.t, ap:x.asset.p});
       h += '<section><h2>재산 <small>'+esc((M.meta.ameta||{}).src||'국회공보')+' · 단위 천원을 원으로 바꿔 표시</small></h2><div class="grid g3">';
       h += '<div class="stat"><b>'+fmtWon(x.asset.t*1000)+'</b><span>신고 재산 총액</span></div>';
-      h += '<div class="stat"><b class="'+(d>=0?'pos':'neg')+'">'+(d>=0?'+':'')+fmtWon(d*1000)+'</b><span>1년 새 변동 · 종전 '+fmtWon(x.asset.p*1000)+'</span></div>';
+      if (d!=null) h += '<div class="stat"><b class="'+(d>=0?'pos':'neg')+'">'+(d>=0?'+':'')+fmtWon(d*1000)+'</b><span>1년 새 변동 · 종전 '+fmtWon(x.asset.p*1000)+'</span></div>';
       h += '<div class="stat"><b>'+(x.assetItems||[]).length+'건</b><span>신고 항목</span></div></div>';
       if ((x.assetCats||[]).length){
         h += '<div class="rule-card" style="margin-top:14px"><h3>종류별</h3><table class="tn" style="margin-top:6px">'+x.assetCats.map(function(c){ return '<tr><td>'+esc(c.k)+'</td><td class="right">'+fmtWon(c.v*1000)+'</td></tr>'; }).join('')+'</table><div class="fine">채무는 총액에서 빼는 항목이에요.</div></div>';
@@ -1424,7 +1427,7 @@ var MS_SORT = [
   ['defect_a','당과 다른 표 비율 낮은 순', measurementOrder(m=>m.cdn ? m.cdef : null,true)],
   ['asset','재산 많은 순', function(a,b){ return (b.at==null?-1e15:b.at)-(a.at==null?-1e15:a.at); }],
   ['asset_a','재산 적은 순', function(a,b){ return (a.at==null?1e15:a.at)-(b.at==null?1e15:b.at); }],
-  ['again','1년 새 많이 는 순', function(a,b){ return (b.at==null?-1e15:b.at-b.ap)-(a.at==null?-1e15:a.at-a.ap); }],
+  ['again','1년 새 많이 는 순', function(a,b){ return (assetDelta(b)??-1e15)-(assetDelta(a)??-1e15); }],
   ['news','5년 보도 많은 순', measurementOrder(m=>m.nwNA ? null : m.nw)]
 ];
 const memberDefaults = {sort:'rec', party:'', sido:'', q:'', star:false, big:false, lim:20};
@@ -1438,7 +1441,7 @@ var CHO19 = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','
 function choStr(s){ var o=''; for (var i=0;i<(s||'').length;i++){ var c=s.charCodeAt(i); o += (c>=0xAC00&&c<=0xD7A3) ? CHO19[Math.floor((c-0xAC00)/588)] : s[i]; } return o; }
 function stickyTop(){ var n = document.querySelector('nav.tabs'), hd = document.querySelector('header'); var b = 0; [hd, n].forEach(function(el){ if (!el) return; var cs = getComputedStyle(el); if (cs.position==='sticky'||cs.position==='fixed') b = Math.max(b, el.getBoundingClientRect().bottom); }); return Math.max(0, Math.round(b)); }
 function msBadge(m, k){
-  var A = m.at!=null ? m.at-m.ap : null;
+  var A = assetDelta(m);
   var map = {reele:['선수', m.reele||'–'], age:['생년', m.by?m.by+'년':'–'], age_a:['생년', m.by?m.by+'년':'–'], prop:['대표발의', m.pn+'건'], rate:['발의 성사율', m.pn && m.pr!=null ? m.pr+'%' : '산출 불가'],
     speech:['회의 발언 수', m.spNA ? '자료 없음' : m.sp+'구간'], ptt:['청원 소개', m.pt+'건'], defect:['당과 다른 표', m.cdn && m.cdef!=null ? m.cdef+'%' : '기록 없음'], defect_a:['당과 다른 표', m.cdn && m.cdef!=null ? m.cdef+'%' : '기록 없음'], again:['1년 새 변동', A==null?'–':(A>=0?'+':'')+amanW(A)], news:['5년 보도', m.nwNA ? '자료 없음' : m.nw+'건']};
   var v = map[k]; return v ? '<div class="msb"><span>'+v[0]+'</span><b>'+esc(String(v[1]))+'</b></div>' : '';
@@ -1462,9 +1465,9 @@ function msCard(m, stars, cmps, metric){
     h += '<div class="mleg"><span><i class="vy"></i>찬성 '+Math.round(m.yes/sum*100)+'%</span><span><i class="vn"></i>반대 '+Math.round(m.no/sum*100)+'%</span><span><i class="va"></i>기권 '+Math.round(m.abs/sum*100)+'%</span></div></div>';
   } else h += '<div class="macard none" data-tip="재보궐·승계로 새로 합류한 의원이에요. 첫 표결부터 자동으로 쌓여요.">표결 · 이제 막 등원했어요</div>';
   if (m.at!=null){
-    var d = m.at-m.ap, s2 = Math.max(1,(m.are||0)+(m.afi||0)+(m.aet||0));
+    var d = assetDelta(m), s2 = Math.max(1,(m.are||0)+(m.afi||0)+(m.aet||0));
     var ag = function(v,c,nm){ return v>0?'<i class="'+c+'" style="width:'+(v/s2*100).toFixed(1)+'%" data-tip="'+nm+' '+amanW(v)+' · 자산의 '+Math.round(v/s2*100)+'%"></i>':''; };
-    h += '<div class="macard" data-tip="신고 재산 '+amanW(m.at)+' · 종전 '+amanW(m.ap)+' · 1년 새 '+(d>=0?'+':'')+amanW(d)+'"><div class="marow"><span class="mal">재산</span><b>'+amanW(m.at)+'</b><em class="'+(d>=0?'pos':'neg')+'">'+(d>=0?'▲':'▼')+amanW(Math.abs(d))+'</em>'+'</div>';
+    h += '<div class="macard" data-tip="신고 재산 '+amanW(m.at)+(d==null?'':' · 종전 '+amanW(m.ap)+' · 1년 새 '+(d>=0?'+':'')+amanW(d))+'"><div class="marow"><span class="mal">재산</span><b>'+amanW(m.at)+'</b>'+(d==null?'':'<em class="'+(d>=0?'pos':'neg')+'">'+(d>=0?'▲':'▼')+amanW(Math.abs(d))+'</em>')+'</div>';
     h += '<div class="mmix">'+ag(m.are,'are','부동산')+ag(m.afi,'afi','금융')+ag(m.aet,'aet','기타')+'</div>';
     h += '<div class="mleg"><span><i class="are"></i>부동산 '+Math.round((m.are||0)/s2*100)+'%</span><span><i class="afi"></i>금융 '+Math.round((m.afi||0)/s2*100)+'%</span><span><i class="aet"></i>기타 '+Math.round((m.aet||0)/s2*100)+'%</span></div></div>';
   } else h += '<div class="macard none" data-tip="재산 신고 자료가 없어요 (장관 겸직 등은 정부공직자윤리위원회 공개)">재산 · –</div>';
@@ -1776,7 +1779,7 @@ function membersSection(boxId){
       });
     }
     function rowVal(m){
-      var A = m.at!=null ? m.at-m.ap : null;
+      var A = assetDelta(m);
       switch(rowKey()){
         case 'reele': return esc(m.reele||'');
         case 'age': case 'age_a': return m.by ? m.by+'년생' : '';
@@ -2707,7 +2710,7 @@ function assemblyFoot(elId){
   el.innerHTML = '<details class="fold asmfoot"><summary>자료와 기준 <span class="muted" style="font-weight:500">· 내려받기</span></summary><div class="fine" style="line-height:1.75; margin-top:8px">'
     + '· 표결·법안: 열린국회정보 Open API(국회사무처), 공공누리 제1유형<br>'
     + '· 발언: 국회회의록시스템 국정감사 회의록, 언론 기사 속 큰따옴표 인용(본문은 저장하지 않음)<br>'
-    + '· 재산: 국회공직자윤리위원회 정기 재산변동 공개(장관 겸직 등 미수록 의원은 따로 공개돼요)<br>'
+    + '· 재산: 국회공직자윤리위원회 공개(국회공보). 총리·장관·차관이던 의원은 정부 관보<br>'
     + '· 사진: 국회 홈페이지 프로필 · 지역구 경계: 오마이뉴스 2024_22_elec_map(MIT) · 뉴스: Google News 검색 결과 제목·링크<br>'
     + '· <b>표결 참여율</b>은 본회의 출석률이 아니라 기명표결에 실제 참여한 비율이에요. <b>당론 이탈률</b>은 같은 정당 다수와 다르게 투표한 비율로, 이 사이트가 계산한 값이에요. <b>쟁점 표결</b>은 반대가 10표 이상 나온 표결이에요.<br>'
     + '· 내려받기: <a class="lk" href="#" id="dgCsv">의원 299명 지표 CSV</a> · <a class="lk" href="dogam-a.json" download>전체 데이터 JSON (1/2)</a> · <a class="lk" href="dogam-b.json" download>(2/2)</a><br>'
@@ -2715,7 +2718,7 @@ function assemblyFoot(elId){
     + '</div></details>';
   document.getElementById('dgNoTrack').onclick = function(e){ e.preventDefault(); if (localStorage.getItem('dogam.noTrack')==='1') localStorage.removeItem('dogam.noTrack'); else localStorage.setItem('dogam.noTrack','1'); dgToast(localStorage.getItem('dogam.noTrack')==='1' ? '통계 수집을 껐어요. 다음 방문부터 기록하지 않아요.' : '통계 수집을 다시 켰어요.'); assemblyFoot(elId); el.querySelector('details').open = true; };
   document.getElementById('dgCsv').onclick = function(e){ e.preventDefault(); loadMembers().then(function(M){
-    var cols = [['이름','name'],['정당','party'],['지역구','dist'],['선수','reele'],['위원회','cmt'],['표결 참여율(%)','part'],['기명표결 수','tot'],['불참','absent'],['당론 이탈률(%)','cdef'],['쟁점 비교 건수','cdn'],['쟁점 이탈 건수','cdd'],['대표발의','pn'],['발의 성사','pp'],['발언 구간','sp'],['청원 소개','pt'],['5년 보도','nw'],['재산(만원)','at'],['직전 재산(만원)','ap']];
+    var cols = [['이름','name'],['정당','party'],['지역구','dist'],['선수','reele'],['위원회','cmt'],['표결 참여율(%)','part'],['기명표결 수','tot'],['불참','absent'],['당론 이탈률(%)','cdef'],['쟁점 비교 건수','cdn'],['쟁점 이탈 건수','cdd'],['대표발의','pn'],['발의 성사','pp'],['발언 구간','sp'],['청원 소개','pt'],['5년 보도','nw'],['재산(천원)','at'],['직전 재산(천원)','ap'],['재산 공개일(정기 공개가 아닐 때)','ax']];
     var q = function(v){ v = v==null ? '' : String(v); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
     var csv = '\ufeff' + cols.map(function(c){ return c[0]; }).join(',') + '\n' + M.list.map(function(m){ return cols.map(function(c){ return q(c[1]==='dist' && m.prop ? '비례대표' : m[c[1]]); }).join(','); }).join('\n');
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'})); a.download = '정치인도감_의원299명_지표.csv'; document.body.appendChild(a); a.click(); a.remove();
@@ -3431,12 +3434,12 @@ function drawMy(L, cd, dong, opt){
     hh += m.cdn ? vzBullet({label:'당론 이탈률', val:m.cdef, max:Math.max(25, mx(function(z){ return z.cdn>=20?z.cdef:null; })), median:S.medCdef, txt:(m.cdef||0)+'%', color:'#B98A2E', note:'당내 비교가 가능한 쟁점 '+(m.cdn||0)+'건 중 '+(m.cdd||0)+'건을 같은 당 다수와 다르게'}) : vzBullet({label:'당론 이탈률', val:0, max:1, txt:'집계 전', note:'당내 비교가 가능한 쟁점 표결이 아직 없어요.'});
     hh += vzBullet({label:'회의 발언 구간', val:m.sp, max:mx(function(z){ return z.sp; }), median:med(function(z){ return z.sp; }), txt:(m.sp||0)+'건', rank:rk(function(z){ return z.sp; }), n:299});
     if (m.at==null) hh += vzBullet({label:'신고 재산', val:0, max:1, txt:'자료 없음', note:'장관 겸직 등으로 정부공직자윤리위원회가 따로 공개해요.'});
-    if (m.at!=null) hh += vzBullet({label:'신고 재산', val:m.at, max:mx(function(z){ return z.at; }), median:med(function(z){ return z.at; }), txt:amanW(m.at), rank:rk(function(z){ return z.at; }), n:M.list.filter(function(z){ return z.at!=null; }).length, color:'var(--ink3)', note:'1년 새 '+((m.at-m.ap)>=0?'+':'−')+amanW(Math.abs(m.at-m.ap))});
+    if (m.at!=null) hh += vzBullet({label:'신고 재산', val:m.at, max:mx(function(z){ return z.at; }), median:med(function(z){ return z.at; }), txt:amanW(m.at), rank:rk(function(z){ return z.at; }), n:M.list.filter(function(z){ return z.at!=null; }).length, color:'var(--ink3)', note:assetDelta(m)==null ? '올해 새로 공개된 신고라 1년 새 증감이 없어요.' : '1년 새 '+(assetDelta(m)>=0?'+':'−')+amanW(Math.abs(assetDelta(m)))});
     hh += '</div>';
     if (m.tot) hh += vzBox('본회의 표결 '+m.tot.toLocaleString()+'건에서', '22대 국회 기명표결 전체', vzStack([{k:'찬성', v:m.yes||0, c:'#1F7A4D'}, {k:'반대', v:m.no||0, c:'#B42318'}, {k:'기권', v:m.abs||0, c:'#B98A2E'}, {k:'불참', v:m.absent||0, c:'#C9C3BA'}], {suf:'건', label:'표결 구성'}));
     if (X.cvote) hh += vzBox('찬반이 갈린 쟁점 표결에서', '반대가 10표 이상 나온 표결', vzStack([{k:'찬성', v:X.cvote.y||0, c:'#1F7A4D'}, {k:'반대', v:X.cvote.n||0, c:'#B42318'}, {k:'기권', v:X.cvote.a||0, c:'#B98A2E'}, {k:'불참', v:X.cvote.x||0, c:'#C9C3BA'}], {suf:'건'}));
     if (X.propRes){ var PR = {'가결':'#1F7A4D','대안반영':'#3E63DD','수정가결':'#0E9384','계류':'#C9C3BA','폐기':'#B42318','철회':'#8A8580','부결':'#D1495B'}; hh += vzBox('대표발의 '+(m.pn||0)+'건은 지금', '처리 결과별', vzStack(Object.keys(X.propRes).map(function(k){ return {k:k, v:X.propRes[k], c:PR[k]||'#999'}; }), {suf:'건'})); }
-    if (X.assetCats && X.assetCats.length){ var AC = ['#A8763E','#3F6A9E','#0F9D6B','#8B5CF6','#8A8580','#14B8A6'], debt = X.assetCats.filter(function(z){ return /채무/.test(z.k); }).reduce(function(a2,z){ return a2+(+z.v||0); }, 0)*1000; hh += vzBox('재산은 무엇으로', '국회공보 정기 재산변동 공개 · 비율은 채무를 빼기 전 자산 합계 기준', vzStack(X.assetCats.filter(function(z){ return !/채무/.test(z.k) && z.v>0; }).map(function(x2, i2){ return {k:x2.k, v:x2.v*1000, c:AC[i2%AC.length]}; }), {unit:'won', pct:true})+(debt?'<div class="vzkv"><span>채무 <b class="neg">−'+fmtWon(debt)+'</b></span><span>순재산 <b>'+amanW(m.at)+'</b></span></div>':'')); }
+    if (X.assetCats && X.assetCats.length){ var AC = ['#A8763E','#3F6A9E','#0F9D6B','#8B5CF6','#8A8580','#14B8A6'], debt = X.assetCats.filter(function(z){ return /채무/.test(z.k); }).reduce(function(a2,z){ return a2+(+z.v||0); }, 0)*1000; hh += vzBox('재산은 무엇으로', '공직자 재산 공개 · 비율은 채무를 빼기 전 자산 합계 기준', vzStack(X.assetCats.filter(function(z){ return !/채무/.test(z.k) && z.v>0; }).map(function(x2, i2){ return {k:x2.k, v:x2.v*1000, c:AC[i2%AC.length]}; }), {unit:'won', pct:true})+(debt?'<div class="vzkv"><span>채무 <b class="neg">−'+fmtWon(debt)+'</b></span><span>순재산 <b>'+amanW(m.at)+'</b></span></div>':'')); }
     if (rep.bills && rep.bills.length) hh += vzBox('최근 대표발의', '', '<ul class="plist">'+rep.bills.map(function(x2){ return '<li><a class="lk" href="'+esc(x2.link)+'" target="_blank" rel="noopener">'+esc(x2.name)+'</a> <span class="muted tn">'+esc(x2.dt)+'</span></li>'; }).join('')+'</ul>');
     if (rep.cv && rep.cv.length) hh += vzBox('최근 쟁점 표결에서의 선택', '', '<ul class="plist">'+rep.cv.map(function(x2){ return '<li><b class="'+(x2.r==='찬성'?'pos':x2.r==='반대'?'neg':'muted')+'">'+esc(x2.r)+'</b> '+esc(x2.name)+' <span class="muted tn">'+esc(x2.dt)+' · 찬 '+x2.y+' 반 '+x2.n+'</span></li>'; }).join('')+'</ul>');
     hh += '</div>'+fxSlot('report', {mcd:rep.cd})+'<div class="pfoot rowset"><a class="rc" data-r="compact" href="#/성적표/'+esc(rep.cd)+'">'+esc(rep.name)+' 의원 의정 활동표</a><a class="rc" data-r="compact" href="'+memHref(m.cd?m:{name:rep.name, cd:rep.cd})+'">'+esc(rep.name)+' 의원 상세 기록</a><a class="chip sm" href="#/매칭">내 표결과 비교 찾기</a></div>';
@@ -3864,7 +3867,7 @@ var HD_METRICS = [
   ['pn','대표발의', function(m){ return m.pn; }, function(v){ return Math.round(v)+'건'; }, '직접 대표로 낸 법안 수예요.'],
   ['cdef','당론 이탈률', function(m){ return m.cdn>=20 ? m.cdef : null; }, function(v){ return v.toFixed(1)+'%'; }, '찬반이 갈린 표결에서 같은 당 다수와 다르게 투표한 비율이에요. 비교 가능한 표결이 20건 이상인 의원만 셌어요.'],
   ['sp','회의 발언', function(m){ return m.spNA ? null : m.sp; }, function(v){ return Math.round(v)+'구간'; }, '국회 영상회의록에서 본회의·상임위·국정감사·특위 등 모든 회의의 발언 구간 수예요.'],
-  ['at','신고 재산', function(m){ return m.at; }, function(v){ return amanW(v); }, '국회공보 정기 재산변동 공개 기준이에요.']
+  ['at','신고 재산', function(m){ return m.at; }, function(v){ return amanW(v); }, '가장 최근에 공개된 재산 신고예요. 대부분 2025년 말 기준이고, 올해 들어온 의원은 의원이 된 뒤 낸 신고예요.']
 ];
 function homeData(elId, only){
   var el = document.getElementById(elId); if (!el) return;

@@ -136,7 +136,8 @@ const MatchProfile = (() => {
       host.setAttribute('aria-busy','true');
       blocksWithNodes.forEach(([node,count,layout]) => { node.hidden=false; node.innerHTML=loading(count,layout); });
       const {m} = row;
-      const slice = await MemberRecords.memberSlice(m.cd, meta?.gen || String(LOCAL_V)).catch(() => null);
+      const [base, extra] = await Promise.all([MemberRecords.memberSlice(m.cd, meta?.gen || String(LOCAL_V)), MemberRecords.assetExtra(m).catch(() => null)]).catch(() => [null]);
+      const slice = base && extra ? {...base,assetExtra:extra} : base;
       if (!active()) return;
       blocksWithNodes.forEach(([node,,,content]) => {
         try { node.innerHTML = slice ? content(m,slice,profile) : ''; }

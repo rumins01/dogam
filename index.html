@@ -1598,8 +1598,8 @@ html[data-ui=web] header.top:has(#iaMenu) #iaMenu{flex:none}
       return runScript(text[0]);
     }).then(function(){
       // 동시에 내려받되 의존하는 순서대로 실행한다. 부분 로드 후 재시도는 새 문서에서 한다.
-      const files=['viz.js?v=10','ui.js?v=54','ui-app.js?v=17','ui-web.js?v=22','match-questions.js?v=3','match-share.js?v=3','match-profile.js?v=7','match-rank.js?v=2',
-        'member-speech.js?v=5','member-assets.js?v=5','member-news.js?v=4','member-profile.js?v=1','member-schedule.js?v=1','member-records.js?v=4','member-leadership.js?v=1','local.js?v=146','directory.js?v=1',
+      const files=['viz.js?v=10','ui.js?v=54','ui-app.js?v=17','ui-web.js?v=22','match-questions.js?v=3','match-share.js?v=3','match-profile.js?v=8','match-rank.js?v=2',
+        'member-speech.js?v=5','member-assets.js?v=6','member-news.js?v=4','member-profile.js?v=1','member-schedule.js?v=1','member-records.js?v=5','member-leadership.js?v=1','local.js?v=147','directory.js?v=1',
         'front.js?v=2','home.js?v=3','fx_report.js?v=13','fx_budget.js?v=15','fx_council.js?v=12','app.js?v=135'];
       function script(src, independent=false){
         return new Promise(function(resolve,reject){

@@ -2,7 +2,7 @@
 const MemberRecords = (() => {
   const slices = new Map();
   let assetTypes;
-  const PROFILE_V = '20261229', SCHEDULE_V = '20261229';   // 자료를 다시 만들면 올린다
+  const PROFILE_V = '20261229', SCHEDULE_V = '20261229', ASSET_V = '20261229';   // 자료를 다시 만들면 올린다
 
   async function json(url) {
     const response = await fetch(url);
@@ -35,6 +35,9 @@ const MemberRecords = (() => {
     return data;
   }
 
+  /* 국회공보 정기 공개에 없는 의원의 재산은 관보나 국회공보 수시 공개에서 따로 읽는다 */
+  const assetExtra = member => member.ax ? own('asset-extra', member.cd, ASSET_V, ['cats','items']) : Promise.resolve(null);
+
   function assetLabels(generation) {
     if (assetTypes?.generation === generation) return assetTypes.pending;
     const pending = json('full/core.json?gen='+encodeURIComponent(generation)).then(data => {
@@ -57,17 +60,18 @@ const MemberRecords = (() => {
     const layout = layouts[key];
     if (!layout) throw new Error('지원하지 않는 기록 탭');
 
-    const [slice,labels,profile,schedule,plenary] = await Promise.all([
+    const [slice,labels,profile,schedule,plenary,extra] = await Promise.all([
       memberSlice(member.cd, generation),
       key==='assets' ? assetLabels(generation) : null,
       key==='profile' ? own('profiles',member.cd,PROFILE_V,['o','p','b']) : null,
       key==='schedule' ? own('schedule',member.cd,SCHEDULE_V,['c','m','s','r','a']) : null,
       key==='schedule' ? json('schedule/plenary.json?v='+SCHEDULE_V) : null,
+      key==='assets' ? assetExtra(member) : null,
     ]);
     if (!host.isConnected) return;
     host.classList.add('member-record');
-    return layout(host,{...context,slice,assetTypes:labels,profile,schedule,plenary});
+    return layout(host,{...context,slice:extra ? {...slice,assetExtra:extra} : slice,assetTypes:labels,profile,schedule,plenary});
   }
 
-  return {render,memberSlice};
+  return {render,memberSlice,assetExtra};
 })();

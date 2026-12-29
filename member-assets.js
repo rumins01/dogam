@@ -9,6 +9,7 @@ const MemberAssets = (() => {
     return sign + (n >= 1e9 ? `${(n / 1e9).toLocaleString('ko-KR', {maximumFractionDigits:2})}조` : n >= 100000 ? `${(n / 100000).toLocaleString('ko-KR', {maximumFractionDigits:1})}억` : n >= 10000 ? `${(n / 10000).toLocaleString('ko-KR', {maximumFractionDigits:1})}천만` : n >= 10 ? `${(n / 10).toLocaleString('ko-KR', {maximumFractionDigits:1})}만` : `${n.toLocaleString('ko-KR')}천원`);
   };
   function model({member, slice, assetTypes = {}}) {
+    if (slice?.assetExtra) return official(slice.assetExtra);
     const asset = slice?.add?.assets?.[member.cd];
     if (!asset || member.at == null) return {missing:true, note:member.assetNote || '공개된 재산 자료가 없습니다.'};
     return shape(asset, assetTypes.categories || [], assetTypes.relations || []);
@@ -170,6 +171,18 @@ async function renderMemberAssets(host, options) {
   host.classList.add('member-assets');
   if (data.missing) {
     host.innerHTML = `<div class="ma-empty"><h3>공개된 재산 자료가 없어요</h3><p>${e(data.note)}</p><p>자료가 없는 경우는 재산 0원과 다릅니다.</p></div>`;
+    return;
+  }
+  const extra = options.slice?.assetExtra;
+  if (extra) {
+    const dot = day => day.replaceAll('-','.'), regular = extra.kind === '정기', before = extra.items.some(item => item[5] != null);
+    render(host, data, {
+      change:!regular ? `${dot(extra.pub)} 공개` : extra.diff === 0 ? '1년 전 신고와 같음' : `1년 새 ${money(Math.abs(extra.diff))} ${extra.diff > 0 ? '증가' : '감소'}`,
+      recordNote:before ? '항목을 펼치면 종전 금액과 변동 사유를 볼 수 있어요.' : '항목을 펼치면 자세한 신고 내용을 볼 수 있어요.', reasonLabel:before ? '변동 사유' : '비고',
+      source:[extra.as === '국회의원' ? '' : `${e(extra.as)} 신분으로 낸 신고예요.`, `${extra.at ? dot(extra.at)+' 기준, ' : ''}${dot(extra.pub)} ${e(extra.kind)} 공개`, e(extra.note || '')].filter(Boolean).join('<br>'),
+      link:`<a href="${e(extra.src.u)}" target="_blank" rel="noopener">${e(extra.src.t)} ↗</a>`
+    });
+    if (extra.as !== '국회의원') host.querySelector('.ma-eyebrow').textContent += ` · 신고 당시 ${extra.as}`;
     return;
   }
   const {delta} = data, meta = options.meta?.ameta || options.meta || {};
