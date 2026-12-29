@@ -28,6 +28,8 @@ A+'section.pg[data-pg="match"] .mxhero{display:none}',
 A+'section.pg[data-pg="match"]:not(:has(.mxq)) .mxhero{display:block}',
 '/* 사람 요약(단체장, #app 안): 행동 줄은 탭바 위 고정 */',
 A+'#app section.pg[data-pg="person"] .pg-act{position:fixed;left:0;right:0;bottom:var(--tabbarH,0px);z-index:44;background:var(--bg);border-top:1px solid var(--rule2);padding:6px 20px calc(6px + env(safe-area-inset-bottom,0px));margin:0}',
+/* 의원 화면은 주 단추가 없어 비교 단추가 남는 폭을 채운다 */
+A+'#app .pg-act>[data-act="mem-cmp"],#memSum .pg-act>[data-act="mem-cmp"]{flex:1 1 auto!important}',
 A+'#app section.pg[data-pg="person"]{padding-bottom:76px}',
 '@media (min-width:840px){'+A+'section.pg[data-pg="person"]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;align-items:start}'+A+'section.pg[data-pg="person"]>.pg-hd{grid-column:1;grid-row:1}'+A+'section.pg[data-pg="person"]>.ps-records{grid-column:1/-1;grid-row:2}'+A+'section.pg[data-pg="person"]>.pg-viz{grid-column:2;grid-row:1 / span 3}'+A+'section.pg[data-pg="person"]>.pg-list{grid-column:1;grid-row:2}'+A+'section.pg[data-pg="person"]>.pg-stat{grid-column:1;grid-row:3}'+A+'section.pg[data-pg="person"]>.pg-src{grid-column:2;grid-row:3}'+A+'#app section.pg[data-pg="person"] .pg-act{left:auto;width:calc(50% - 14px)}}',
 '/* 아주 좁은 폭: 행 안 위치 띠는 숨기고 값만 */',

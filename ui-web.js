@@ -306,18 +306,12 @@ html[data-ui="web"] .ui-sheet.web-pop{width:min(320px,calc(100vw - 24px))}
           document.title = text+' · 정치인 도감';
           UI.header();
         },
-        onFull(cd,tab,button) {
-          if (active?.stage !== stage) return;
-          const opener = button || (stage.contains(sheetAnchor) ? sheetAnchor : stage.contains(document.activeElement) ? document.activeElement : $('#msFull',stage));
-          ENG.retSum = {name,ret:active.base,via:false,focusId:opener?.id,tab,opener,detailUrl:location.hash,scrollTop:active.el.scrollTop};
-          openSheet(cd,tab,{replace:false,ret:active.base});
-        },
       });
     }
     if (active?.stage !== stage || (!focus.focusId && !focus.focusTab && !focus.focusEl)) return;
     const id = focus.focusId && document.getElementById(focus.focusId);
     const tab = $$('[data-mtab]',stage).find(a => a.dataset.mtab === focus.focusTab);
-    (stage.contains(focus.focusEl) ? focus.focusEl : stage.contains(id) ? id : tab || $('#msFull',stage))?.focus({preventScroll:true});
+    (stage.contains(focus.focusEl) ? focus.focusEl : stage.contains(id) ? id : tab || $('#msStar',stage))?.focus({preventScroll:true});
     if(focus.scrollTop)active.el.scrollTop=focus.scrollTop;
   }
   async function renderLeader(route, stage) {

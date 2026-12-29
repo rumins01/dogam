@@ -1080,14 +1080,6 @@ function mountPersonTabs(root, opts) {
       panel.setAttribute('aria-busy','false');live.textContent='기록을 불러오지 못했어요';
       const error=document.createElement('div');error.className='ps-tab-error';error.innerHTML='<p class="ui-fine">기록을 불러오지 못했어요.</p><button type="button" class="ui-btn">다시 시도</button>';
       error.querySelector('button').onclick=()=>{opts.retry?.();select(key,'retry');};
-      if (opts.openFull) {
-        const full=document.createElement('button');
-        full.type='button';
-        full.className='ui-btn';
-        full.textContent='전체 기록 열기';
-        full.onclick=()=>opts.openFull(key,full);
-        error.append(full);
-      }
       if (engine) panel.prepend(error); else panel.replaceChildren(error);
     }
   }

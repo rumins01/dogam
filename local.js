@@ -2111,7 +2111,7 @@ function openCmpOverlay(pushed){
   else if (ENG.ready){ go(); return; }
   ENG.afterReady = go;
 }
-/* 의원 요약 한 장 (2026-12-05): #/의원/{이름} 은 먼저 요약을 보이고, "전체 기록 보기"로 지금의 엔진 상세 창 */
+/* 의원 요약 한 장 (2026-12-05): #/의원/{이름} 은 요약과 기록 탭 한 화면. 예전 전체 기록 창으로 가는 단추는 2026-12-29에 뺐고, 표결 기록·법안 탭만 엔진을 안에 띄운다 */
 var MEMSUM = null;
 function memSumRemove(){ var el = document.getElementById('memSum'); if (el) el.remove(); document.body.classList.remove('memsum-on'); if (el && typeof UI!=='undefined' && UI.inertBg && !UI.isSheet()) UI.inertBg(false); var fz = MEMSUM && MEMSUM.focus && MEMSUM.focus.isConnected && MEMSUM.focus!==document.body ? MEMSUM.focus : (MEMSUM && MEMSUM.cd ? document.querySelector('#app [data-mcd="'+MEMSUM.cd+'"]') : null); if (fz) try{ fz.focus({preventScroll:true}); }catch(e){} MEMSUM = null; if (typeof UI!=='undefined') UI.header(); }
 /* ===== 사람 상세 (2026-12-05 계약 2): 의원·단체장 모두 UI.person 틀 ===== */
@@ -2133,7 +2133,7 @@ function prefetchEngine(cd){
 function frameM(){ try{ return new URLSearchParams(ENG.frame.contentWindow.location.search).get('m'); }catch(e){ return ENG.fm || null; } }
 
 /* 의원 요약: el 안에 section[data-pg=person]을 그리고 동작까지 붙여요.
-   opt: {onFull(cd, tab, btn), onPick(cd), onTitle(text), focusId, focusTab, closeBtn} */
+   opt: {onPick(cd), onTitle(text), focusId, focusTab, closeBtn} */
 /* 사람 인라인 기록. 기존 전체 기록 엔진과 독립된 iframe 하나만 유지한다. */
 const MEMBER_FULL_TABS = {votes:'의정활동',bills:'의정활동',speech:'발언',assets:'재산',news:'뉴스'};
 function memberPanelAdapter(m, root) {
@@ -2298,18 +2298,15 @@ function renderMemberSummary(name, el, opt){
       viz:viz,
       stats:[{label:'대표발의', num:(m.pn||0)+'건'}, {label:'가결·대안반영', num: pa!=null ? pa+'건' : (m.pp!=null ? m.pp+'건' : null)}, {label:'당과 다른 표', num: m.cdn ? (m.cdd||0)+'/'+m.cdn+'건' : null}],
       trends:trends, rows:rows,
-      acts:[{kind:'star', id:'msStar', act:'mem-star', on:on, label:'관심 의원 '+(on?'해제':'담기')}, {kind:'cmp', id:'msCmp', act:'mem-cmp', on:cm}, {kind:'main', id:'msFull', act:'mem-full', label:'전체 기록 보기'}],
+      acts:[{kind:'star', id:'msStar', act:'mem-star', on:on, label:'관심 의원 '+(on?'해제':'담기')}, {kind:'cmp', id:'msCmp', act:'mem-cmp', on:cm}],
       src:UI.acc('자료와 기준', '출처 · 기간', srcH)});
     var sec = el.querySelector('section.pg'); sec.dataset.cd = m.cd;
-    var full = function(tab, btn){ if (opt.onFull) return opt.onFull(m.cd, tab, btn); };
-    el.querySelector('#msFull').onclick = function(){ full(null, this); };
     var engine=memberPanelAdapter(m,sec);
-    const openFull = (key,button) => full(MEMBER_FULL_TABS[key] || null,button);
     UI.mountPersonTabs(sec, {
-      engine:engine.select, retry:engine.dispose, dispose:engine.dispose, openFull,
+      engine:engine.select, retry:engine.dispose, dispose:engine.dispose,
       render(host,key) {
         if (key==='report') return mountMemberReport(host,m.cd);
-        return MemberRecords.render(host,key,{member:m,report:X,meta:M.meta,reportMeta:J?.meta,openFull});
+        return MemberRecords.render(host,key,{member:m,report:X,meta:M.meta,reportMeta:J?.meta});
       }
     });
     el.querySelector('#msStar').onclick = function(){ var st = lsArr(STAR_K), i = st.indexOf(m.cd); if (i>=0) st.splice(i,1); else st.push(m.cd); lsSet(STAR_K, st); ENG.dirty = true; var o2 = i<0; this.setAttribute('aria-pressed', o2); this.setAttribute('aria-label', '관심 의원 '+(o2?'해제':'담기')); this.querySelector('svg').setAttribute('fill', o2?'currentColor':'none'); this.classList.toggle('on', o2); UI.toast(o2 ? '관심 의원에 담았어요' : '관심 의원에서 뺐어요'); var b2 = document.getElementById('mcards'); if (b2 && b2.__redraw) b2.__redraw(); };
@@ -2334,11 +2331,6 @@ function memSummary(name, opt){
   renderMemberSummary(name, bd, {
     onTitle:function(t){ var tt = document.getElementById('msTitle'); if (tt) tt.textContent = t; },
     onPick:function(k){ var r0 = MEMSUM; memSumRemove(); try{ history.replaceState(null, '', '#/의원/'+encodeURIComponent(k)); }catch(e){} memSummary(k, {ret:r0?r0.ret:'#/의원', viaLink:r0?r0.via:false}); },
-    onFull:function(cd, tab, btn){
-      if (ENG.sheet || !wrap.isConnected) return;
-      ENG.retSum = {wrap, detailUrl:location.hash, focus:btn, scrollTop:wrap.scrollTop, stamp:memberMarkStamp()};
-      openSheet(cd, tab||null, {replace:false, ret:MEMSUM?.ret||'#/의원'});
-    }
   }).then(function(sec){
     if (!MEMSUM || MEMSUM.name!==name) return;
     if (sec && sec.dataset.cd) MEMSUM.cd = sec.dataset.cd;

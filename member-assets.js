@@ -20,6 +20,18 @@ const MemberAssets = (() => {
     return {asset, composition, sum, categories, relations, previous:finite(asset.p), delta:finite(asset.t) && finite(asset.p) ? asset.t - asset.p : null,
       rows:(asset.i || []).map(([category,relation,kind,description,value,previous,reason]) => ({category, relation:relations[relation] || '관계 미상', kind, description, value, previous, reason}))};
   }
+  /* 명의별 순재산. 본인, 배우자, 자녀, 부모 순서로 놓고 채무가 더 많은 명의는 음수 그대로 둔다. 금액이 없는 고지거부·등록제외 가족은 이름만 따로 모은다 */
+  const KIN = ['본인','배우자','장남','차남','삼남','사남','장녀','차녀','삼녀','사녀','부','모','조부','조모'];
+  function owners({asset, relations, categories, rows}) {
+    const rank = name => { const i = KIN.indexOf(name); return i < 0 ? KIN.length : i; };
+    const hidden = {refused:new Set(), excluded:new Set()};
+    for (const row of rows) if (categories[row.category] === '고지거부') hidden[/등록\s*제외/.test(row.kind+row.description) ? 'excluded' : 'refused'].add(row.relation);
+    const blank = new Set([...hidden.refused, ...hidden.excluded]);   /* 총리·장관 자료는 금액 없는 가족이 0으로 들어온다 */
+    const list = (asset.r || []).filter(([id,value]) => finite(value) && !(value === 0 && blank.has(relations[id]))).map(([id,value]) => ({id, label:relations[id] || '관계 미상', value}))
+      .sort((a,b) => rank(a.label) - rank(b.label));
+    const max = Math.max(0, ...list.map(item => Math.abs(item.value)));
+    return {list:list.map(item => ({...item, width:max ? Math.abs(item.value) / max * 100 : 0})), refused:[...hidden.refused], excluded:[...hidden.excluded]};
+  }
   /* 총리·장관 자료 {total,diff,cats,items}를 의원 재산과 같은 꼴로 바꾼다. diff가 없으면 종전 순재산도 비워 두고 0으로 채우지 않는다 */
   function official({total, diff, cats, items}) {
     const label = name => ALIAS[name] || name, unique = list => [...new Set(list)];
@@ -106,30 +118,38 @@ const MemberAssets = (() => {
   }
   /* 재산 화면 전체. 의원과 총리·장관이 함께 쓴다. 신고 내역이 없는 자료는 종류별 목록까지만 그린다 */
   function render(host, data, {change, recordNote, reasonLabel = '변동 사유', source, link = '', listed = true}) {
-    const {asset:a, composition, sum, rows, categories, relations} = data;
+    const {composition, sum, rows, categories, relations} = data;
     host.classList.add('member-assets');
     /* 색은 큰 것부터 다섯 가지. 그 뒤는 한 색으로 묶어 같은 색이 다른 종류에 되풀이되지 않게 한다 */
     const tone = index => 'ma-k'+Math.min(index,5);
+    const {list:people, refused, excluded} = owners(data);
     const share = value => (value / sum * 100).toLocaleString('ko-KR', {maximumFractionDigits:1}) + '%';
     host.innerHTML = `${hero(data, {change, filter:listed})}
     <section class="ma-section ma-assets"><div class="ma-section-title"><h4>종류별 자산</h4><span>채무 제외</span></div>
       ${composition.length ? `<div class="ma-composition" aria-hidden="true">${composition.map((item,index)=>`<span class="${tone(index)}" style="width:${item.value/sum*100}%" title="${escape(item.label)} ${escape(exact(item.value))}">${icon(item.label)}</span>`).join('')}</div><div class="ma-types">${composition.map((item,index)=>`<${listed ? `button type="button"` : 'div'} class="ma-type${index === 0 ? ' ma-type-major' : ''}"${listed ? ` data-category="${item.id}" aria-pressed="false"` : ''}><i class="as-tile ${tone(index)}">${icon(item.label)}</i><span>${escape(item.label)}</span><small>${share(item.value)}</small><strong>${amount(item.value)}</strong><span aria-hidden="true">${listed ? '›' : ''}</span></${listed ? 'button' : 'div'}>`).join('')}</div>` : '<p class="ma-explain">자산 종류별 자료가 없습니다.</p>'}
     </section>
+    ${people.length ? `<section class="ma-section ma-owners"><div class="ma-section-title"><h4>누구 명의일까</h4><span>채무를 뺀 금액</span></div>
+      <div class="ma-owner-list">${people.map(item=>`<${listed ? `button type="button"` : 'div'} class="ma-owner"${listed ? ` data-relation="${item.id}" aria-pressed="false"` : ''}><span>${escape(item.label)}</span><i class="ma-owner-track" aria-hidden="true"><b${item.value < 0 ? ' class="is-minus"' : ''} style="width:${item.width.toFixed(2)}%"></b></i><strong>${amount(item.value)}</strong><span aria-hidden="true">${listed ? '›' : ''}</span></${listed ? 'button' : 'div'}>`).join('')}</div>
+      ${people.some(item=>item.value < 0) ? '<p class="ma-explain">빗금 막대는 재산보다 채무가 많은 명의예요.</p>' : ''}${refused.length ? `<p class="ma-explain">고지거부로 금액이 공개되지 않은 가족: ${escape(refused.join(', '))}</p>` : ''}${excluded.length ? `<p class="ma-explain">등록 대상에서 제외된 가족: ${escape(excluded.join(', '))}</p>` : ''}
+    </section>` : ''}
     ${listed ? `<section class="ma-section ma-records"><div class="ma-section-title"><h4 data-record-title tabindex="-1">신고 내역 ${rows.length}건</h4><button type="button" class="ma-reset" hidden>전체 보기</button></div><p class="ma-explain">${escape(recordNote)}</p><div class="ma-record-list"></div></section>` : ''}
-    <details class="ma-source"><summary>${a.r?.length ? '명의별 합계 · ' : ''}자료 기준</summary><dl>${(a.r || []).map(([id,value])=>`<div><dt>${escape(relations[id] || '관계 미상')}</dt><dd>${amount(value)}</dd></div>`).join('')}</dl><p>본인과 신고 대상 가족의 순재산을 합산했습니다. 고지거부 항목은 공개 금액에 포함되지 않습니다.</p><p>${source}</p><p>금액은 원자료의 천원을 억·만 단위로 반올림했습니다. ${listed ? '신고 내역에서 천원 단위 원래 금액을 확인할 수 있어요.' : ''}</p>${link}</details>`;
+    <details class="ma-source"><summary>자료 기준</summary><p>본인과 신고 대상 가족의 순재산을 합산했습니다. 고지거부 항목은 공개 금액에 포함되지 않습니다.</p><p>${source}</p><p>금액은 원자료의 천원을 억·만 단위로 반올림했습니다. ${listed ? '신고 내역에서 천원 단위 원래 금액을 확인할 수 있어요.' : ''}</p>${link}</details>`;
     if (!listed) return;
-    let selected = null;
+    let selected = null;   /* 한 번에 하나만 고른다: {category} 또는 {relation} */
+    const filters = [...host.querySelectorAll('[data-category],[data-relation]')];
+    const target = ({dataset}) => dataset.relation === undefined ? {category:Number(dataset.category)} : {relation:Number(dataset.relation)};
+    const same = (x,y) => !!x && !!y && x.category === y.category && x.relation === y.relation;
     const list = host.querySelector('.ma-record-list');
     const recordTitle = host.querySelector('[data-record-title]');
     function drawRecords() {
-      const visible = selected === null ? rows : rows.filter(row => row.category === selected);
-      recordTitle.textContent = `${selected === null ? '신고 내역' : categories[selected] || '기타'} ${visible.length}건`;
+      const visible = selected === null ? rows : selected.relation === undefined ? rows.filter(row => row.category === selected.category) : rows.filter(row => row.relation === relations[selected.relation]);
+      recordTitle.textContent = `${selected === null ? '신고 내역' : selected.relation === undefined ? categories[selected.category] || '기타' : `${relations[selected.relation]} 명의`} ${visible.length}건`;
       host.querySelector('.ma-reset').hidden = selected === null;
-      host.querySelectorAll('[data-category]').forEach(button => button.setAttribute('aria-pressed',String(Number(button.dataset.category) === selected)));
+      filters.forEach(button => button.setAttribute('aria-pressed',String(same(target(button), selected))));
       list.innerHTML = visible.length ? visible.map(row => `<details class="ma-record"><summary><i class="as-tile">${icon(categories[row.category])}</i><span><small>${escape(row.relation)} · ${escape(categories[row.category] || '기타')}</small><b>${escape(row.kind || categories[row.category] || '신고 항목')}</b></span><strong>${amount(row.value)}</strong></summary><div class="ma-record-body"><p>${escape(row.description || '세부 설명 없음')}</p><dl><div><dt>현재 신고</dt><dd>${escape(exact(row.value))}</dd></div><div><dt>종전 신고</dt><dd>${escape(exact(row.previous))}</dd></div></dl>${row.reason ? `<p>${escape(reasonLabel)} · ${escape(row.reason)}</p>` : ''}</div></details>`).join('') : '<p class="ma-explain">이 종류의 세부 내역이 없습니다.</p>';
     }
-    host.querySelectorAll('[data-category]').forEach(button => button.addEventListener('click', () => {
-      selected = selected === Number(button.dataset.category) ? null : Number(button.dataset.category);
+    filters.forEach(button => button.addEventListener('click', () => {
+      selected = same(target(button), selected) ? null : target(button);
       drawRecords();
       recordTitle.focus({preventScroll:true});
       host.querySelector('.ma-records').scrollIntoView({block:'start',behavior:'auto'});
@@ -141,7 +161,7 @@ const MemberAssets = (() => {
     });
     drawRecords();
   }
-  return {escape, exact, money, amount, model, official, waterfall, icon, ICONS, hero, render};
+  return {escape, exact, money, amount, model, official, owners, waterfall, icon, ICONS, hero, render};
 })();
 
 async function renderMemberAssets(host, options) {

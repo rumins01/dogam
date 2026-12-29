@@ -276,6 +276,37 @@
   outline:2px solid var(--accent,#225b94);
   outline-offset:3px
 }
+/* 명의별 순재산: 이름, 가장 큰 명의를 100%로 둔 막대, 금액 */
+.ma-owner-list { display:grid }
+.member-assets :is(button,div).ma-owner {
+  display:grid;
+  grid-template-columns:56px minmax(0,1fr) minmax(65px,auto) 8px;
+  align-items:center;
+  gap:11px;
+  width:100%;
+  min-height:44px;
+  padding:9px 4px;
+  border:0;
+  border-bottom:1px solid var(--rule2,#edf0f3);
+  border-radius:0;
+  background:transparent;
+  color:inherit;
+  text-align:left;
+  font:inherit;
+  font-size:13px;
+}
+.member-assets button.ma-owner { cursor:pointer }
+.member-assets button.ma-owner:hover,
+.member-assets button.ma-owner[aria-pressed=true] { background:var(--accent-soft,#edf3fa) }
+.member-assets button.ma-owner[aria-pressed=true] { box-shadow:inset 2px 0 var(--ma-blue) }
+.ma-owner strong { text-align:right; font-size:13px; white-space:nowrap }
+.ma-owner-track { display:block; height:12px; border-radius:4px; overflow:hidden; background:var(--bg2) }
+.ma-owner-track b { display:block; height:100%; min-width:2px; border-radius:4px; background:var(--ma-blue) }
+.ma-owner-track b[style="width:0.00%"] { min-width:0 }
+.ma-owner-track b.is-minus {
+  background:repeating-linear-gradient(135deg, var(--ink2) 0 1px, var(--bg2) 1px 5px);
+  box-shadow:inset 0 0 0 1px var(--ink2);
+}
 .ma-reset {
   font:inherit;
   font-size:13px;
@@ -337,15 +368,15 @@
   line-height:1.75;
   overflow-wrap:anywhere
 }
-.ma-record-body dl,.ma-source dl {
+.ma-record-body dl {
   margin:10px 0
 }
-.ma-record-body dl>div,.ma-source dl>div {
+.ma-record-body dl>div {
   display:flex;
   justify-content:space-between;
   gap:12px
 }
-.ma-record-body dd,.ma-source dd {
+.ma-record-body dd {
   margin:0
 }
 .ma-source {
